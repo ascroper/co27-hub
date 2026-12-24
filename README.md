@@ -2,6 +2,7 @@
 
 CLUB OWNER 2027(CO27) 공식 홍보·로드맵 정적 페이지입니다.
 
+- **공식 홈페이지**: https://co27-official.netlify.app/
 - **게임 플레이**: https://co27.netlify.app/
 - **디스코드 (버그 제보 · 밸런스 의견 · 업데이트 소식)**: https://discord.gg/B7MZZzfbdW
 
