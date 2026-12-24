@@ -9,7 +9,12 @@
 <meta property="og:description" content="축구 감독·구단 경영 시뮬레이션 게임 — 2027.01.01 UPDATE 02-A 로드맵 및 디스코드 커뮤니티">
 <meta property="og:type" content="website">
 <title>CLUB OWNER 2027 (CO27) — 축구 감독·구단 경영 시뮬레이션</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1117'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%2322c55e' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2322c55e'/%3E%3C/svg%3E">
+<meta property="og:image" content="https://ascroper.github.io/co27-hub/logo.jpg">
+<meta property="og:image:width" content="1254">
+<meta property="og:image:height" content="1254">
+<meta property="og:image:alt" content="CLUB OWNER 2027 (CO27) 공식 로고">
+<link rel="icon" type="image/jpeg" href="./logo.jpg">
+<link rel="apple-touch-icon" href="./logo.jpg">
 <style>
   :root {
     --bg-0: #0b1117;
@@ -87,18 +92,15 @@
     letter-spacing: 0.04em;
     font-size: 15px;
   }
-  .brand-mark {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    display: grid;
-    place-items: center;
-    background: var(--green-soft);
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    object-fit: cover;
+    display: block;
     border: 1px solid var(--green-line);
-    color: var(--green);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.08);
+    background: #070d1c;
   }
   .nav {
     display: flex;
@@ -157,6 +159,18 @@
 
   /* ---------- Hero ---------- */
   .hero { padding: clamp(44px, 9vw, 96px) 0 clamp(36px, 6vw, 64px); }
+  .hero-logo {
+    display: block;
+    width: clamp(88px, 14vw, 120px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 24px;
+    object-fit: cover;
+    margin-bottom: 22px;
+    border: 1px solid var(--green-line);
+    box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.07), 0 14px 36px rgba(0, 0, 0, 0.45);
+    background: #070d1c;
+  }
   .eyebrow {
     display: inline-flex;
     align-items: center;
@@ -426,7 +440,7 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="#top" aria-label="CLUB OWNER 2027 홈">
-      <span class="brand-mark" aria-hidden="true">CO</span>
+      <img class="brand-logo" src="./logo.jpg" alt="" width="36" height="36">
       <span>CLUB OWNER 2027</span>
     </a>
     <nav class="nav" aria-label="주요 메뉴">
@@ -444,6 +458,7 @@
   <!-- ================= HERO ================= -->
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap">
+      <img class="hero-logo" src="./logo.jpg" alt="CLUB OWNER 2027 (CO27) 로고" width="120" height="120">
       <span class="eyebrow"><span class="dot" aria-hidden="true"></span>2027.01.01 · UPDATE 02-A 진행 중</span>
       <h1 id="hero-title">CLUB OWNER <span class="accent">2027</span></h1>
       <p class="subtitle">축구 감독·구단 경영 시뮬레이션 게임 <span aria-hidden="true">·</span> CO27</p>

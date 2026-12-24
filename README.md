@@ -19,6 +19,7 @@ CLUB OWNER 2027(CO27) 공식 홍보·로드맵 정적 페이지입니다.
 ## 기술
 
 - 단일 `index.html` (순수 HTML + 인라인 CSS, JavaScript·외부 CDN·웹폰트 없음)
+- 공식 로고 `logo.jpg` (파비콘·애플 터치 아이콘·OG 이미지·헤더·히어로)
 - 모바일 iPhone Safari 노치 대응 (`viewport-fit=cover`, `env(safe-area-inset-*)`)
 - 데스크톱(1366×768 포함)·모바일 반응형
 - GitHub Pages로 `main` 브랜치 루트(`/`)에서 배포
