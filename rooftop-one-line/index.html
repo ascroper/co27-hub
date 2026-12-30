@@ -1450,15 +1450,15 @@ body.mode-2d .move-ui{display:none}
       drawPaperBase();
       tx.clearRect(0, 0, 512, 512);
       tx.fillStyle = '#2a315c';
-      tx.font = "34px 'Gowun Dodum','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+      tx.font = "40px 'Gowun Dodum','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
       tx.textAlign = 'center';
       var lines = [''];
       for (var ti = 0; ti < text.length; ti++) {
         var ch = text.charAt(ti);
-        if (tx.measureText(lines[lines.length - 1] + ch).width > 400) lines.push('');
+        if (tx.measureText(lines[lines.length - 1] + ch).width > 420) lines.push('');
         lines[lines.length - 1] += ch;
       }
-      for (var ln = 0; ln < lines.length; ln++) tx.fillText(lines[ln], 256, 270 + (ln - (lines.length - 1) / 2) * 48);
+      for (var ln = 0; ln < lines.length; ln++) tx.fillText(lines[ln], 256, 268 + (ln - (lines.length - 1) / 2) * 52);
       textTex.needsUpdate = true;
       textMat.opacity = 1;
     }
@@ -1830,7 +1830,7 @@ body.mode-2d .move-ui{display:none}
       var cpx = walkPos.x, cpy = walkPos.y, cpz = walkPos.z, cyaw = 0, cpitch = WALK_PITCH, cfov = fovWalk();
       if (ls > 0) {
         var lxp = clamp(av.x, -2.4, 2.4) + .1;                   // 난간 쪽으로 다가가는 자리 (남산타워·달이 프레임에 들어오는 구도)
-        var lzp = clamp(av.z - 1.15, -2.8, -.25);
+        var lzp = av.z > 0.05 ? -.25 : clamp(av.z - 1.15, -2.8, -.9);   // 전구줄 높이가 달과 겹치는 중간대(-0.9~-0.25)는 건너뛴다
         cpx += (lxp - cpx) * ls; cpy += (1.75 - cpy) * ls; cpz += (lzp - cpz) * ls;
         cyaw += (LEAN_YAW - cyaw) * ls;
         cpitch += (leanPitch() - cpitch) * ls;
@@ -1907,7 +1907,7 @@ body.mode-2d .move-ui{display:none}
               plane.quaternion.copy(flatQ2).slerp(aim, ease(u / .12));
             }
           }
-          plane.scale.setScalar((1 - .32 * ease((el - 2.2) / .15)) * Math.min(1, el * 3) * (1 - ease((u - .8) / .2)));
+          plane.scale.setScalar((1 + .2 * (1 - ease((el - 2.4) / .25))) * (1 - .32 * ease((el - 2.2) / .15)) * Math.min(1, el * 3) * (1 - ease((u - .8) / .2)));
           if (u > 0) {
             tailAt = plane.position;
             var from = trailPrev || plane.position;
