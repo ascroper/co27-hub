@@ -603,7 +603,7 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
     resize();
 
     var basic = function (c, o) { var p = { color: c }; if (o) for (var k in o) p[k] = o[k]; return new T.MeshBasicMaterial(p); };
-    var lit = function (c) { return new T.MeshLambertMaterial({ color: c, flatShading: true }); };
+    var lit = function (c) { return new T.MeshLambertMaterial({ color: c }); };
     function add(geo, mat, x, y, z) { var m = new T.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m); return m; }
     function box(w, h, d, m, x, y, z) { return add(new T.BoxGeometry(w, h, d), m, x, y, z); }
     scene.add(new T.HemisphereLight(0x8fa6ff, 0x1a1420, .75));
@@ -840,7 +840,8 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
       a.col.setHex(ambPalette[Math.floor(R(0, 3))]);
       a.headMat.color.copy(a.col);
       a.active = true;
-      a.line.visible = true; a.pts.visible = true; a.sprite.visible = true;
+      // 위치·색을 계산하기 전에 보이지 않게 둔다 (원점에 잠깐 나타나는 빛무리 방지)
+      a.line.visible = false; a.pts.visible = false; a.sprite.visible = false;
     }
     function ambPoint(a, u) {
       return [
@@ -870,8 +871,8 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
           if (!REDUCE && !flying) {
             a.wait -= dt;
             if (a.wait <= 0) spawnAmbient(a, 0);
-          }
-          continue;
+            else continue;
+          } else continue;
         }
         if (!REDUCE) {
           a.progress += dt / a.dur;
@@ -904,6 +905,7 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
         a.ptsMat.opacity = .40 * op;
         a.headMat.opacity = .42 * env * op;
         a.sprite.position.set(hx, hy, hz);
+        a.line.visible = true; a.pts.visible = true; a.sprite.visible = true;
       }
     }
 
