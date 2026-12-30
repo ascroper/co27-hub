@@ -31,7 +31,7 @@ button{touch-action:manipulation}
 :focus-visible{outline:2px solid #9fd8ff;outline-offset:2px}
 
 /* 3D scene canvas */
-#gl{position:fixed;left:0;top:0;z-index:0;display:block;touch-action:none;width:100%;height:100%}
+#gl{position:fixed;left:0;top:0;z-index:0;display:block;touch-action:none;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* 2D fallback scene */
 .fallback{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(180deg,#0A0F24 0%,#1B2447 100%);pointer-events:none}
@@ -2613,6 +2613,7 @@ body.mode-2d .move-ui{display:none}
     cv.addEventListener('pointerup', dragEnd);
     cv.addEventListener('pointercancel', dragEnd);
     cv.addEventListener('lostpointercapture', dragEnd);
+    cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // 꾹 누른 채로 오래 드래그해도 길게 누르기 메뉴/취소가 끼어들지 않게
 
     function joyMove(e) {
       var r = joyEl.getBoundingClientRect();
