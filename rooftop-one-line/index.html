@@ -22,7 +22,7 @@
 <meta name="twitter:image" content="https://ascroper.github.io/co27-hub/rooftop-one-line/og-1200x630.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0F24'/%3E%3Ccircle cx='45' cy='19' r='8' fill='%23FFF1CF'/%3E%3Cpath d='M11 39l42-15-15 32-8-13-19 5 8-9z' fill='%23FFD08A'/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:dark;--sat:env(safe-area-inset-top, 0px);--sar:env(safe-area-inset-right, 0px);--sab:env(safe-area-inset-bottom, 0px);--sal:env(safe-area-inset-left, 0px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#0a0f24;color:#eef1ff;font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif;-webkit-text-size-adjust:100%}
@@ -57,7 +57,7 @@ body.flying .fb-trails{opacity:.35}
 
 /* UI overlay */
 .ui{position:fixed;inset:0;z-index:10;pointer-events:none}
-.topbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:calc(13px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) 0 calc(16px + env(safe-area-inset-left,0px))}
+.topbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:calc(13px + var(--sat,0px)) calc(16px + var(--sar,0px)) 0 calc(16px + var(--sal,0px))}
 .brand{display:flex;flex-direction:column;gap:3px;padding-top:5px;text-shadow:0 1px 8px rgba(5,8,20,.85)}
 .brand-title{font-size:15px;font-weight:600;line-height:1.2;letter-spacing:-.01em;color:rgba(238,241,255,.94)}
 .brand-count{font-size:11.5px;line-height:1.3;color:#8E99BC;letter-spacing:.005em}
@@ -76,10 +76,13 @@ body.flying .fb-trails{opacity:.35}
 .sound-btn[aria-pressed="true"] .slash{display:none}
 .sound-btn .sound-lbl{white-space:nowrap}
 
-#toast{position:absolute;left:50%;top:calc(66px + env(safe-area-inset-top,0px));z-index:20;transform:translate(-50%,-6px);max-width:calc(100vw - 36px);padding:11px 20px;border-radius:999px;background:rgba(238,241,255,.96);color:#17204A;font-size:14.5px;font-weight:500;line-height:1.35;letter-spacing:-.01em;text-align:center;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 8px 24px rgba(4,7,20,.28);transition:opacity .36s ease,transform .36s ease,visibility .36s}
+#toast{position:absolute;left:50%;top:calc(66px + var(--sat,0px));z-index:20;transform:translate(-50%,-6px);max-width:calc(100vw - 36px);padding:11px 20px;border-radius:999px;background:rgba(238,241,255,.96);color:#17204A;font-size:14.5px;font-weight:500;line-height:1.35;letter-spacing:-.01em;text-align:center;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 8px 24px rgba(4,7,20,.28);transition:opacity .36s ease,transform .36s ease,visibility .36s}
 #toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 
-.dock{position:absolute;left:0;right:0;bottom:0;z-index:12;margin:0 auto;max-width:460px;display:flex;flex-direction:column;gap:8px;padding:0 calc(14px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));pointer-events:none}
+/* Step 2-E: 하단 단일 기준 좌표계 — .bottom-wrap(flex column, 화면 바닥 기준) 안에서 move-ui가 dock 바로 위에 16px 간격으로 자연 배치된다.
+   window.innerHeight/100dvh 계산을 완전히 제거 → iOS Safari에서 100dvh·safe-area·innerHeight가 달라도 조이스틱·기대기·앉기가 dock 뒤로 밀려 겹치는 일이 구조적으로 불가능 */
+.bottom-wrap{position:absolute;left:0;right:0;bottom:0;z-index:12;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.dock{position:relative;width:100%;max-width:460px;display:flex;flex-direction:column;gap:8px;padding:0 calc(14px + var(--sar,0px)) calc(12px + var(--sab,0px)) calc(14px + var(--sal,0px));pointer-events:none}
 .dock > *{pointer-events:auto}
 form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
 #t{flex:1;min-width:0;height:50px;padding:0 18px;border-radius:25px;border:1px solid rgba(142,153,188,.36);background:#121A33;color:#EEF1FF;font-size:16px;line-height:1.2;letter-spacing:-.01em;-webkit-appearance:none;appearance:none;outline:none;box-shadow:0 4px 18px rgba(4,7,20,.25);transition:border-color .2s,box-shadow .2s}
@@ -102,7 +105,7 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
 /* info sheet — 밤하늘 위 종이쪽지 (테두리 박스 0, 반투명 블러) */
 .backdrop{position:fixed;inset:0;z-index:30;background:rgba(4,7,20,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .22s ease}
 .backdrop.on{opacity:1}
-.sheet{position:fixed;left:50%;bottom:0;z-index:31;width:min(100%,460px);max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;background:rgba(10,15,36,.66);-webkit-backdrop-filter:blur(18px) saturate(115%);backdrop-filter:blur(18px) saturate(115%);border:0;border-radius:22px 22px 0 0;padding:12px calc(24px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(24px + env(safe-area-inset-left,0px));color:#EEF1FF;box-shadow:0 -1px 0 rgba(255,255,255,.07),0 -18px 60px rgba(2,4,14,.42);opacity:0;transform:translate(-50%,18px);transition:opacity .22s ease,transform .24s ease}
+.sheet{position:fixed;left:50%;bottom:0;z-index:31;width:min(100%,460px);max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;background:rgba(10,15,36,.66);-webkit-backdrop-filter:blur(18px) saturate(115%);backdrop-filter:blur(18px) saturate(115%);border:0;border-radius:22px 22px 0 0;padding:12px calc(24px + var(--sar,0px)) calc(12px + var(--sab,0px)) calc(24px + var(--sal,0px));color:#EEF1FF;box-shadow:0 -1px 0 rgba(255,255,255,.07),0 -18px 60px rgba(2,4,14,.42);opacity:0;transform:translate(-50%,18px);transition:opacity .22s ease,transform .24s ease}
 .sheet.on{opacity:1;transform:translate(-50%,0)}
 .sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -137,20 +140,20 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
 .sheet-close-btn:active{color:#EEF1FF}
 
 /* Step 2-D: 걷기 조이스틱 · 상황별 기대기/앉기 버튼 (입력바 바로 위 · 안전 간격 16px+ · 고정/이동 모드) */
-.move-ui{position:absolute;left:0;right:0;bottom:calc(121px + env(safe-area-inset-bottom,0px));z-index:11;margin:0 auto;max-width:560px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 calc(18px + env(safe-area-inset-right,0px)) 0 calc(18px + env(safe-area-inset-left,0px));pointer-events:none;opacity:1;transition:opacity .2s ease}
+.move-ui{position:relative;width:100%;max-width:560px;margin:0 auto 16px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 calc(18px + var(--sar,0px)) 0 calc(18px + var(--sal,0px));pointer-events:none;opacity:1;transition:opacity .2s ease}
 body.typing .move-ui,body.flying .move-ui{opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s linear .2s}
 body.mode-2d .move-ui{display:none}
 body.joy-float .joy{position:fixed;left:0;top:0;width:112px;height:112px;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .16s ease,visibility 0s linear .16s}
 body.joy-float .joy.show{opacity:.88;visibility:visible;transition:opacity .12s ease}
 body.joy-float .joy-knob{width:46px;height:46px;margin:-23px 0 0 -23px}
 body.joy-float .move-ui .ctx-btns{margin-left:auto}
-.desk-hint{position:absolute;left:50%;top:calc(72px + env(safe-area-inset-top,0px));transform:translateX(-50%);margin:0;padding:7px 14px;border-radius:999px;background:rgba(15,23,48,.5);border:1px solid rgba(142,153,188,.26);color:rgba(238,241,255,.82);font-size:12.5px;line-height:1.3;letter-spacing:.005em;white-space:nowrap;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:deskHint 8.5s ease both}
+.desk-hint{position:absolute;left:50%;top:calc(72px + var(--sat,0px));transform:translateX(-50%);margin:0;padding:7px 14px;border-radius:999px;background:rgba(15,23,48,.5);border:1px solid rgba(142,153,188,.26);color:rgba(238,241,255,.82);font-size:12.5px;line-height:1.3;letter-spacing:.005em;white-space:nowrap;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:deskHint 8.5s ease both}
 body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opacity .2s ease}
 @keyframes deskHint{0%{opacity:0}7%{opacity:1}80%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media (hover:none),(pointer:coarse){.desk-hint{display:none}}
 @media (max-width:759px){.desk-hint{display:none}}
 @media (max-height:500px){
-  .dock{gap:4px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  .dock{gap:4px;padding-bottom:calc(8px + var(--sab,0px))}
   #t{height:42px;font-size:15px;padding:0 16px}
   #b{height:42px;min-width:78px;padding:0 16px;font-size:15px}
   .safe-note{font-size:11.5px;line-height:1.3}
@@ -161,7 +164,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
   .sheet{max-height:94dvh}
   .sheet-note{line-height:1.55}
   .sheet-rule{margin:10px 0 8px}
-  .desk-hint{top:calc(14px + env(safe-area-inset-top,0px))}
+  .desk-hint{top:calc(14px + var(--sat,0px))}
 }
 @media (max-height:600px){
   .sheet{padding-top:8px}
@@ -205,7 +208,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
 }
 </style>
 </head>
-<body data-app="rooftop-one-line" data-step="2d">
+<body data-app="rooftop-one-line" data-step="2e">
 
 <!-- 2D fallback scene (shown only when WebGL is unavailable) -->
 <div id="fallback" class="fallback" hidden aria-hidden="true">
@@ -301,6 +304,17 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
   <div id="toast" role="status" aria-live="polite">오늘 밤 서울 하늘로 보냈어요</div>
   <p id="deskHint" class="desk-hint" aria-hidden="true">드래그로 둘러보기 · WASD로 걷기</p>
 
+  <div class="bottom-wrap" id="bottomWrap">
+  <div class="move-ui" id="moveUI">
+    <div class="joy" id="joy" role="group" aria-label="걷기 조이스틱">
+      <div class="joy-knob" id="joyKnob"></div>
+    </div>
+    <div class="ctx-btns" id="ctxBtns">
+      <button id="sitBtn" class="ctx-btn" type="button" aria-pressed="false" aria-hidden="true" tabindex="-1" aria-label="평상에 앉아 밤하늘 보기">앉기</button>
+      <button id="leanBtn" class="ctx-btn" type="button" aria-pressed="false" aria-hidden="true" tabindex="-1" aria-label="난간에 기대어 밤하늘 보기">기대기</button>
+    </div>
+  </div>
+
   <div class="dock" id="dock">
     <section id="calm109" class="calm-panel" role="status" aria-live="polite" aria-label="도움 안내" hidden>
       <div class="calm-text">
@@ -316,15 +330,6 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     </form>
     <p class="safe-note">쓴 문장은 어디에도 저장되지 않아요</p>
   </div>
-
-  <div class="move-ui" id="moveUI">
-    <div class="joy" id="joy" role="group" aria-label="걷기 조이스틱">
-      <div class="joy-knob" id="joyKnob"></div>
-    </div>
-    <div class="ctx-btns" id="ctxBtns">
-      <button id="sitBtn" class="ctx-btn" type="button" aria-pressed="false" aria-hidden="true" tabindex="-1" aria-label="평상에 앉아 밤하늘 보기">앉기</button>
-      <button id="leanBtn" class="ctx-btn" type="button" aria-pressed="false" aria-hidden="true" tabindex="-1" aria-label="난간에 기대어 밤하늘 보기">기대기</button>
-    </div>
   </div>
 </div>
 
@@ -629,9 +634,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     if (!CRISIS_RE.test(text)) return;
     $('calmUrgent').hidden = !URGENT_RE.test(text);
     $('calm109').hidden = false;
-    layoutMoveUI();
   }
-  $('calmClose').addEventListener('click', function () { $('calm109').hidden = true; layoutMoveUI(); });
+  $('calmClose').addEventListener('click', function () { $('calm109').hidden = true; });
 
   // 안내 시트
   var infoBtn = $('infoBtn'), sheet = $('infoSheet'), backdrop = $('sheetBackdrop');
@@ -730,7 +734,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       [146.83, 220.00, 261.63, 349.23],
       [130.81, 196.00, 246.94, 329.63]
     ];
-    var BELL_NOTES = [440.00, 493.88, 523.25, 587.33, 659.25, 783.99];
+    // Step 2-E: 따뜻한 중저음 위주(329~523Hz, E4·G4·A4·B4·C5) — 높은 음(783.99Hz)은 제거해 얇은 고주파 톤이 남지 않는다
+    var BELL_NOTES = [329.63, 392.00, 440.00, 493.88, 523.25];
     var btn = $('soundBtn');
     var on = false, ctx = null, master = null;
     var gen = 0;
@@ -857,8 +862,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       padLP.connect(dSend); dSend.connect(delay); delay.connect(dLP);
       dLP.connect(dFb); dFb.connect(delay); dLP.connect(dOut); dOut.connect(master);
 
-      // 3) 벨/펠트 피아노: lowpass 1100Hz → master (+같은 딜레이)
-      bellLP = hold(ctx.createBiquadFilter()); bellLP.type = 'lowpass'; bellLP.frequency.value = 1100; bellLP.Q.value = 0.4;
+      // 3) 벨/펠트 피아노: lowpass 800Hz(Step 2-E 따뜻한 로우패스) → master (+같은 딜레이)
+      bellLP = hold(ctx.createBiquadFilter()); bellLP.type = 'lowpass'; bellLP.frequency.value = 800; bellLP.Q.value = 0.4;
       bellLP.connect(master);
       bellLP.connect(dSend);
     }
@@ -901,19 +906,19 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       bellIdx++;
       if (Math.random() < 0.4) f = BELL_NOTES[Math.floor(Math.random() * BELL_NOTES.length)];
       var t = ctx.currentTime + 0.04;
-      var decay = 2.1 + Math.random() * 1.0;
+      var decay = 2.4 + Math.random() * 0.9;
       var g = hold(ctx.createGain());
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(BELL_PEAK, t + 0.014);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      g.gain.linearRampToValueAtTime(BELL_PEAK, t + 0.045);              // 완만한 어택(0.045s) — 뾰족한 어택·클릭 없음
+      g.gain.exponentialRampToValueAtTime(BELL_PEAK * 0.42, t + 0.5);     // 부드러운 1차 감쇠
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay);             // 긴 여운
+      // Step 2-E: 배음 오실레이터(f*2.004) 제거 → 단일 사인 톤 + 따뜻한 로우패스(800Hz)
+      //   (예전 o2가 o1과 미세 맥놀이를 일으켜 iPhone 소형 스피커에서 얇은 '모기소리'처럼 들리던 원인)
       var o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = f;
-      var o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2.004;
-      var g2 = hold(ctx.createGain()); g2.gain.value = 0.26;
-      o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(bellLP);
-      o1.start(t); o2.start(t);
-      o1.stop(t + decay + 0.05); o2.stop(t + decay + 0.05);
-      track(o1); track(o2);
-      onEnded(o1, [o2, g, g2]);
+      o1.connect(g); g.connect(bellLP);
+      o1.start(t); o1.stop(t + decay + 0.05);
+      track(o1);
+      onEnded(o1, [g]);
     }
     function scheduleBell() {
       var gap = 3400 + Math.random() * 3600;             // 3.4~7.0초마다 가끔 한 음
@@ -1107,7 +1112,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       if (!hiddenPending && padTimer && bellTimer) return;
       hiddenPending = false;
       stats.restores++;
-      // 복귀: resume 후 0.15초 뒤 0.0001 → MASTER_MAX 를 0.18초 페이드인 (버퍼 클릭·DC 팝 차단)
+      // 복귀: resume 후 0.12초 뒤 0.0001 → MASTER_MAX 를 0.25초 페이드인 (버퍼 클릭·DC 팝 차단)
       clearTimeout(fadeTimer);
       fadeTimer = setTimeout(function () {
         if (!on || !ctx || ctx.state !== 'running' || !master) return;
@@ -1115,10 +1120,10 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         try {
           master.gain.cancelScheduledValues(t);
           master.gain.setValueAtTime(0.0001, t);
-          master.gain.linearRampToValueAtTime(MASTER_MAX, t + 0.18);
+          master.gain.linearRampToValueAtTime(MASTER_MAX, t + 0.25);
           stats.fadesIn++;
         } catch (e) {}
-      }, 150);
+      }, 120);
       if (!padTimer) padTimer = later(function () { padTimer = 0; playChord(); }, 420);
       if (!bellTimer) bellTimer = later(function () { bellTimer = 0; playBell(); scheduleBell(); }, 900);
     }
@@ -1127,6 +1132,14 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       if (document.hidden) return;
       var st = ctx.state;
       if (st === 'suspended' || st === 'interrupted') {
+        // Step 2-E: resume 직전에 마스터 게인을 0.0001로 고정해 둔다 → 재개 순간 출력단에 남은 신호가 없어
+        //   하드 틱/팝(스펙트로그램의 11.8kHz 수직 스파이크)이 생기지 않는다. 복귀 후 천천히(0.25s) 올린다.
+        if (master) {
+          try {
+            master.gain.cancelScheduledValues(ctx.currentTime);
+            master.gain.setValueAtTime(0.0001, ctx.currentTime);
+          } catch (e) {}
+        }
         stats.resumeCalls++;
         try {
           var p = ctx.resume();
@@ -1144,20 +1157,21 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       if (!ctx || !on) return;
       if (hidden) {
         if (hiddenPending) return;
-        // ① 먼저 40ms 동안 마스터를 부드럽게 뮤트 → ② 60ms 뒤 suspend (삐잉·클릭·DC 팝 차단)
+        // ① 먼저 80ms 동안 마스터를 부드럽게 뮤트 → ② 160ms 뒤 suspend (삐잉·클릭·DC 팝 차단)
         hiddenPending = true;
         clearTimers(); cancelSfx();
         clearTimeout(visTimer);
         if (ctx.state === 'running') {
           var cur = master ? master.gain.value : 0.0001;
-          fadeMaster(0.0001, 0.04, cur);
+          fadeMaster(0.0001, 0.08, cur);
           stats.mutes++; stats.fadeOuts++;
           visTimer = setTimeout(function () {
             if (!ctx || !on) return;
             if (!force && !document.hidden) return;
+            if (master) { try { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(0.0001, ctx.currentTime); } catch (e) {} }
             stats.suspendCalls++;
             try { var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-          }, 70);
+          }, 160);
         }
       } else {
         clearTimeout(visTimer);
@@ -1332,36 +1346,27 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     else fly2D(text, finishSend, arrival2D);
   });
 
-  // 키보드가 올라오면 하단 입력줄도 같이 올린다.
-  var dock = $('dock'), moveUI = $('moveUI'), vv = window.visualViewport;
-  // 조이스틱·기대기 버튼을 입력바(dock) 위로 안전 간격 16px 이상 띄운다 — 입력바·안내 문구와 절대 겹침 0
-  function layoutMoveUI() {
-    if (!moveUI || !dock) return;
-    var top = dock.getBoundingClientRect().top;
-    var h = window.innerHeight || document.documentElement.clientHeight || 0;
-    var b = Math.round(h - top + 16);
-    moveUI.style.bottom = (b > 0 ? b : 0) + 'px';
-  }
+  // Step 2-E: 조이스틱·기대기·앉기 버튼은 이제 .bottom-wrap(flex column) 안에서 #dock 바로 위에 흐름 배치된다
+  //   → window.innerHeight·100dvh·safe-area 계산을 쓰지 않으므로 iOS Safari에서 조이스틱/버튼이 dock 뒤로 밀려 겹치지 않는다.
+  //   키보드가 올라올 때만 visualViewport로 가려진 높이만큼 래퍼 전체(입력바+move-ui)를 올린다.
+  var bottomWrap = $('bottomWrap'), dock = $('dock'), moveUI = $('moveUI'), vv = window.visualViewport;
   function adjustDock() {
-    if (vv) {
-      var gap = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      dock.style.bottom = gap > 0 ? gap + 'px' : '';
-    }
-    layoutMoveUI();
+    if (!bottomWrap || !vv) return;
+    var cur = parseFloat(bottomWrap.style.bottom) || 0;
+    var baseBottom = bottomWrap.getBoundingClientRect().bottom + cur;    // bottom:0 기준 래퍼 바닥 좌표
+    var gap = Math.round(baseBottom - vv.height - (vv.offsetTop || 0));
+    if (gap < 80) gap = 0;                                                // 주소창·툴바 미세 차이는 무시(키보드만 올림)
+    bottomWrap.style.bottom = gap > 0 ? gap + 'px' : '';
   }
   if (vv) {
     vv.addEventListener('resize', adjustDock);
     vv.addEventListener('scroll', adjustDock);
   }
-  window.addEventListener('resize', layoutMoveUI);
-  window.addEventListener('load', layoutMoveUI);
-  window.addEventListener('orientationchange', function () { setTimeout(layoutMoveUI, 60); setTimeout(layoutMoveUI, 320); });
-  if (typeof ResizeObserver !== 'undefined') {
-    try { new ResizeObserver(layoutMoveUI).observe(dock); } catch (e) {}
-  }
+  window.addEventListener('resize', adjustDock);
+  window.addEventListener('orientationchange', function () { setTimeout(adjustDock, 60); setTimeout(adjustDock, 320); });
   var mainInput = $('t');
   mainInput.addEventListener('focus', function () { document.body.classList.add('typing'); });
-  mainInput.addEventListener('blur', function () { document.body.classList.remove('typing'); setTimeout(layoutMoveUI, 80); });
+  mainInput.addEventListener('blur', function () { document.body.classList.remove('typing'); setTimeout(adjustDock, 80); });
   // 비행 중(버튼이 disabled 라도) Enter 를 누르면 '곧 날아가요'를 한 번만 보여 준다 — 연타 차단은 그대로
   mainInput.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
@@ -1370,7 +1375,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       if (!busyToastShown) { busyToastShown = true; showToastText(BUSY_TOAST_TEXT, 1600); }
     }
   });
-  layoutMoveUI();
+  adjustDock();
   // ---------- 2D fallback ----------
   var fbBuilt = false;
   var cardTimers = [];
@@ -1530,6 +1535,11 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       return null;
     }
     ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    // Step 2-E: PBR 재질 + ACES 필름 톤매핑 (노출 1.12 — 실측 튜닝: 어둡지도 탁하지도 않게)
+    try {
+      ren.toneMapping = T.ACESFilmicToneMapping;
+      ren.toneMappingExposure = 1.12;
+    } catch (e) {}
     var cv = ren.domElement;
     cv.id = 'gl';
     cv.setAttribute('aria-hidden', 'true');
@@ -1595,18 +1605,100 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
 
     var basic = function (c, o) { var p = { color: c }; if (o) for (var k in o) p[k] = o[k]; return new T.MeshBasicMaterial(p); };
     var lit = function (c) { return new T.MeshLambertMaterial({ color: c }); };
+    // ---------- Step 2-E: PBR(물리 기반) 재질 헬퍼 + 캔버스 절차 텍스처(외부 파일 0) ----------
+    function std(c, o) { var p = { color: c, roughness: .88, metalness: 0 }; if (o) for (var k in o) p[k] = o[k]; return new T.MeshStandardMaterial(p); }
+    function newCanvas(w2, h2) { var c2 = document.createElement('canvas'); c2.width = w2; c2.height = h2; return c2; }
+    function canvasTex(c2, rx, ry) {
+      var t2 = new T.CanvasTexture(c2);
+      t2.wrapS = t2.wrapT = T.RepeatWrapping;
+      if (rx) t2.repeat.set(rx, ry || rx);
+      return t2;
+    }
+    // 미세 결(스페클) 텍스처 — 우레탄 바닥·콘크리트 등
+    function makeSpeckCanvas(base, lights, darks, count, smin, smax, seed) {
+      var c2 = newCanvas(256, 256), g2 = c2.getContext('2d'), r2 = seededRnd(seed);
+      g2.fillStyle = base; g2.fillRect(0, 0, 256, 256);
+      for (var i2 = 0; i2 < count; i2++) {
+        g2.fillStyle = r2() < .5 ? lights : darks;
+        g2.globalAlpha = .05 + r2() * .16;
+        var s2 = smin + r2() * (smax - smin);
+        g2.fillRect(r2() * 256, r2() * 256, s2, s2);
+      }
+      g2.globalAlpha = 1;
+      return c2;
+    }
+    // 러프니스 맵(그린 채널) 캔버스 — roughness = material.roughness × tex.g
+    function makeRoughCanvas(base, amp, seed) {
+      var c2 = newCanvas(128, 128), g2 = c2.getContext('2d'), r2 = seededRnd(seed);
+      g2.fillStyle = 'rgb(' + base + ',' + base + ',' + base + ')'; g2.fillRect(0, 0, 128, 128);
+      for (var i2 = 0; i2 < 1200; i2++) {
+        var v2 = Math.max(0, Math.min(255, base + Math.round((r2() - .5) * 2 * amp)));
+        g2.fillStyle = 'rgb(' + v2 + ',' + v2 + ',' + v2 + ')';
+        g2.globalAlpha = .55;
+        g2.fillRect(r2() * 128, r2() * 128, 1 + r2() * 4, 1 + r2() * 4);
+      }
+      g2.globalAlpha = 1;
+      return c2;
+    }
+    // 따뜻한 나무 결 텍스처 (평상)
+    function makeWoodCanvas(seed) {
+      var c2 = newCanvas(128, 256), g2 = c2.getContext('2d'), r2 = seededRnd(seed);
+      g2.fillStyle = '#9a6b43'; g2.fillRect(0, 0, 128, 256);
+      for (var i2 = 0; i2 < 34; i2++) {
+        var x2 = r2() * 128;
+        g2.strokeStyle = r2() < .55 ? 'rgba(58,34,17,.22)' : 'rgba(236,198,150,.16)';
+        g2.lineWidth = .6 + r2() * 1.8;
+        g2.beginPath(); g2.moveTo(x2, 0);
+        g2.bezierCurveTo(x2 + (r2() - .5) * 10, 64, x2 + (r2() - .5) * 10, 170, x2 + (r2() - .5) * 6, 256);
+        g2.stroke();
+      }
+      var kg = g2.createLinearGradient(0, 0, 128, 0);
+      kg.addColorStop(0, 'rgba(40,22,10,.22)'); kg.addColorStop(.12, 'rgba(40,22,10,0)');
+      kg.addColorStop(.88, 'rgba(40,22,10,0)'); kg.addColorStop(1, 'rgba(40,22,10,.22)');
+      g2.fillStyle = kg; g2.fillRect(0, 0, 128, 256);
+      return c2;
+    }
+    // 밤 한강 물 텍스처 (잔물결)
+    function makeWaterCanvas(seed) {
+      var c2 = newCanvas(256, 128), g2 = c2.getContext('2d'), r2 = seededRnd(seed);
+      var wg2 = g2.createLinearGradient(0, 0, 0, 128);
+      wg2.addColorStop(0, '#0b1838'); wg2.addColorStop(.55, '#0e1d44'); wg2.addColorStop(1, '#0a1430');
+      g2.fillStyle = wg2; g2.fillRect(0, 0, 256, 128);
+      for (var i2 = 0; i2 < 90; i2++) {
+        var y2 = r2() * 128, lw2 = 10 + r2() * 60;
+        g2.strokeStyle = r2() < .5 ? 'rgba(120,150,230,.10)' : 'rgba(8,12,30,.22)';
+        g2.lineWidth = .6 + r2() * 1.2;
+        g2.beginPath(); g2.moveTo(r2() * 256, y2); g2.lineTo(r2() * 256 + lw2, y2 + (r2() - .5) * 2); g2.stroke();
+      }
+      return c2;
+    }
+    // 옥상 우레탄 바닥 (roughness≈0.72 + 미세 결) · 평상 나무(0.82) · 콘크리트 난간·화분(0.85)
+    var roofMap = canvasTex(makeSpeckCanvas('#2f5c4c', '#7aa993', '#1c3c32', 2600, 1, 3, 501), 5, 5);
+    var roofRough = canvasTex(makeRoughCanvas(184, 26, 502), 5, 5);
+    var roofMat = new T.MeshStandardMaterial({ map: roofMap, roughnessMap: roofRough, roughness: 1.0, metalness: 0 });
+    var woodMat = new T.MeshStandardMaterial({ map: canvasTex(makeWoodCanvas(503), 1, 1.2), roughness: .82, metalness: 0 });
+    var concMap = canvasTex(makeSpeckCanvas('#70758f', '#9aa1bd', '#4a4f6b', 2000, 1, 3, 504), 3, 3);
+    var concRough = canvasTex(makeRoughCanvas(216, 26, 505), 3, 3);
+    var concMat = new T.MeshStandardMaterial({ map: concMap, roughnessMap: concRough, roughness: 1.0, metalness: 0 });
+    var concDarkMat = new T.MeshStandardMaterial({ map: concMap, color: 0x9aa0bc, roughnessMap: concRough, roughness: 1.0, metalness: 0 });
+    var railMat = new T.MeshStandardMaterial({ color: 0x9aa3c4, roughness: .55, metalness: .15 });
+    var planterMat = new T.MeshStandardMaterial({ map: concMap, color: 0xa4794f, roughnessMap: concRough, roughness: 1.0, metalness: 0 });
+    var leafMat = new T.MeshStandardMaterial({ color: 0x3a7350, roughness: .92, metalness: 0 });
     function add(geo, mat, x, y, z) { var m = new T.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m); return m; }
     function box(w, h, d, m, x, y, z) { return add(new T.BoxGeometry(w, h, d), m, x, y, z); }
-    scene.add(new T.HemisphereLight(0x8fa6ff, 0x1a1420, .78));
-    var warm = new T.PointLight(0xffb96b, .95, 9);
+    scene.add(new T.HemisphereLight(0x8fa6ff, 0x1a1420, .33));
+    var warm = new T.PointLight(0xffb96b, .48, 9);
     warm.position.set(-1.8, 2.4, -2);
     scene.add(warm);
-    var moonFill = new T.DirectionalLight(0xbcd0ff, .45);          // 달빛 — 캐릭터 뒤·옆면이 죽지 않게
+    var moonFill = new T.DirectionalLight(0xbcd0ff, .21);          // 달빛 — 캐릭터 뒤·옆면이 죽지 않게
     moonFill.position.set(6, 12, 9);
     scene.add(moonFill);
-    var frontFill = new T.DirectionalLight(0xffe6c2, .24);         // 전구줄의 따뜻한 앞빛
+    var frontFill = new T.DirectionalLight(0xffe6c2, .12);         // 전구줄의 따뜻한 앞빛
     frontFill.position.set(-4, 5, -10);
     scene.add(frontFill);
+    var rimLight = new T.DirectionalLight(0x9fc6ff, .22);          // Step 2-E: 캐릭터 실루엣 가장자리를 살리는 차가운 림라이트
+    rimLight.position.set(-2.5, 4.5, -9);
+    scene.add(rimLight);
 
     // 둥근 빛 점 (캔버스로 생성)
     var dc = document.createElement('canvas');
@@ -1616,11 +1708,33 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     gr.addColorStop(0, '#fff'); gr.addColorStop(.35, '#fffa'); gr.addColorStop(1, '#fff0');
     dg.fillStyle = gr; dg.fillRect(0, 0, 32, 32);
     var dot = new T.CanvasTexture(dc);
+    // Step 2-E: 네온 블룸용 부드러운 방사형 글로우 텍스처(128px) — 가산 블렌딩 스프라이트의 헤일로
+    var glowCv = newCanvas(128, 128);
+    (function () {
+      var gg = glowCv.getContext('2d');
+      var rg = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+      rg.addColorStop(0, 'rgba(255,255,255,1)');
+      rg.addColorStop(.18, 'rgba(255,255,255,.72)');
+      rg.addColorStop(.42, 'rgba(255,255,255,.26)');
+      rg.addColorStop(.72, 'rgba(255,255,255,.07)');
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128);
+    })();
+    var softTex = new T.CanvasTexture(glowCv);
+    // 가산 블렌딩 네온 글로우 스프라이트 (depthWrite off · 안개 무시 · 톤매핑 제외 → 선명한 발광 헤일로)
+    function glow(matOrTex, color, opacity, sx, sy, x, y, z, parent) {
+      var sm2 = matOrTex && matOrTex.isMaterial ? matOrTex : new T.SpriteMaterial({ map: matOrTex || softTex, color: color, transparent: true, opacity: opacity, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false });
+      var sp2 = new T.Sprite(sm2);
+      sp2.position.set(x, y, z);
+      sp2.scale.set(sx, sy === undefined ? sx : sy, 1);
+      (parent || scene).add(sp2);
+      return sp2;
+    }
     function points(pos, col, size, o) {
       var geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
       geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-      var p2 = new T.Points(geo, new T.PointsMaterial({ size: size, map: dot, vertexColors: true, transparent: true, opacity: (o === undefined ? 1 : o), depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+      var p2 = new T.Points(geo, new T.PointsMaterial({ size: size, map: dot, vertexColors: true, transparent: true, opacity: (o === undefined ? 1 : o), depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
       p2.frustumCulled = false;
       scene.add(p2);
       return p2;
@@ -1641,7 +1755,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       sc.push(scol.r, scol.g, scol.b);
     }
     sg.setAttribute('color', new T.Float32BufferAttribute(sc, 3));
-    add(sg, basic(0xffffff, { vertexColors: true, side: T.BackSide, fog: false }), 0, 0, 0);
+    add(sg, basic(0xffffff, { vertexColors: true, side: T.BackSide, fog: false, toneMapped: false }), 0, 0, 0);
     var p = [], c = [];
     for (var i = 0; i < 620; i++) {
       var a = R(0, 6.283), el = R(.05, 1.42);
@@ -1649,8 +1763,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       tint(c, 0xdfe6ff, R(.3, 1));
     }
     points(p, c, 1.3);
-    add(new T.SphereGeometry(3, 24, 16), basic(0xfff1cf, { fog: false }), 28, 48, -130);
-    var moonHalo = new T.Sprite(new T.SpriteMaterial({ map: dot, color: 0xfff1cf, transparent: true, opacity: .18, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+    add(new T.SphereGeometry(3, 24, 16), basic(0xfff1cf, { fog: false, toneMapped: false }), 28, 48, -130);
+    var moonHalo = new T.Sprite(new T.SpriteMaterial({ map: dot, color: 0xfff1cf, transparent: true, opacity: .18, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
     moonHalo.position.set(28, 48, -131.2);
     moonHalo.scale.setScalar(14);
     scene.add(moonHalo);
@@ -1668,7 +1782,11 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       var wc = document.createElement('canvas');
       wc.width = wc.height = 256;
       var wg = wc.getContext('2d');
+      var ec = document.createElement('canvas');
+      ec.width = ec.height = 256;
+      var eg = ec.getContext('2d');                    // Step 2-E: emissiveMap — 켜진 창만 발광(벽·어두운 창은 검정)
       wg.fillStyle = opt.wall; wg.fillRect(0, 0, 256, 256);
+      eg.fillStyle = '#000'; eg.fillRect(0, 0, 256, 256);
       var wrnd = seededRnd(opt.seed);
       var n = opt.cols, cell = 256 / n;
       var ww = cell * opt.wid, wh = cell * opt.hgt;
@@ -1679,28 +1797,50 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
           if (wr < opt.lit) {
             var warmWin = wrnd() > opt.cool;
             var al = 0.5 + wrnd() * 0.5;
+            var eSt;
+            var eA = Math.min(1, al + .22);          // 발광은 창 가장자리까지 또렷하게
             if (warmWin) {
               var gg = Math.floor(178 + wrnd() * 46);
-              wg.fillStyle = 'rgba(255,' + gg + ',' + Math.floor(96 + wrnd() * 50) + ',' + al.toFixed(2) + ')';
+              var bb = Math.floor(96 + wrnd() * 50);
+              wg.fillStyle = 'rgba(255,' + gg + ',' + bb + ',' + al.toFixed(2) + ')';
+              eSt = 'rgba(255,' + gg + ',' + bb + ',' + eA.toFixed(2) + ')';
             } else {
               wg.fillStyle = 'rgba(182,220,255,' + (al * 0.92).toFixed(2) + ')';
+              eSt = 'rgba(170,214,255,' + eA.toFixed(2) + ')';
             }
             wg.fillRect(wx, wy, ww, wh);
-            if (wrnd() < 0.28) { wg.fillStyle = 'rgba(9,13,32,.6)'; wg.fillRect(wx, wy, ww, wh * (0.3 + wrnd() * 0.3)); }   // 반쯤 내린 블라인드
+            eg.fillStyle = eSt; eg.fillRect(wx, wy, ww, wh);
+            if (wrnd() < 0.28) {                     // 반쯤 내린 블라인드
+              wg.fillStyle = 'rgba(9,13,32,.6)'; wg.fillRect(wx, wy, ww, wh * (0.3 + wrnd() * 0.3));
+              eg.fillStyle = 'rgba(0,0,0,.62)'; eg.fillRect(wx, wy, ww, wh * (0.3 + wrnd() * 0.3));
+            }
           } else {
             wg.fillStyle = 'rgba(8,12,30,.5)';
             wg.fillRect(wx, wy, ww, wh);
           }
         }
       }
+      var anis = Math.min(4, ren.capabilities.getMaxAnisotropy ? ren.capabilities.getMaxAnisotropy() : 1);
       var wtx = new T.CanvasTexture(wc);
-      wtx.wrapS = wtx.wrapT = T.RepeatWrapping;
-      wtx.anisotropy = Math.min(4, ren.capabilities.getMaxAnisotropy ? ren.capabilities.getMaxAnisotropy() : 1);
-      return wtx;
+      wtx.wrapS = wtx.wrapT = T.RepeatWrapping; wtx.anisotropy = anis;
+      var etx = new T.CanvasTexture(ec);
+      etx.wrapS = etx.wrapT = T.RepeatWrapping; etx.anisotropy = anis;
+      return { map: wtx, emi: etx };
     }
-    var texNear = makeWindowTex({ seed: 11, cols: 6, wid: .62, hgt: .44, lit: .28, cool: .10, wall: '#141a33' });
-    var texMid = makeWindowTex({ seed: 23, cols: 8, wid: .58, hgt: .46, lit: .40, cool: .16, wall: '#10162f' });
-    var texFar = makeWindowTex({ seed: 37, cols: 12, wid: .56, hgt: .46, lit: .36, cool: .22, wall: '#0c1229' });
+    var texNear = makeWindowTex({ seed: 11, cols: 6, wid: .62, hgt: .44, lit: .28, cool: .10, wall: '#3a4474' });
+    var texMid = makeWindowTex({ seed: 23, cols: 8, wid: .58, hgt: .46, lit: .40, cool: .16, wall: '#2e3764' });
+    var texFar = makeWindowTex({ seed: 37, cols: 12, wid: .56, hgt: .46, lit: .36, cool: .22, wall: '#262f58' });
+    // PBR 빌딩 재질: 어두운 콘크리트 외벽(roughness 0.85 · metalness 0) + 창문 emissiveMap 발광
+    function bldMat(tex, glass) {
+      return new T.MeshStandardMaterial({
+        map: tex.map, emissiveMap: tex.emi, emissive: 0xffffff, emissiveIntensity: glass ? 1.5 : 1.25,
+        vertexColors: true, roughness: glass ? 0.25 : 0.85, metalness: glass ? 0.35 : 0.0
+      });
+    }
+    var matNear = bldMat(texNear, false);
+    var matMid = bldMat(texMid, false), matMidGlass = bldMat(texMid, true);
+    var matFar = bldMat(texFar, false), matFarGlass = bldMat(texFar, true);
+    var glassTarget = null;      // addBuilding 이 이 배열로 보내면 유리 오피스 메시로 분리된다
 
     // 여러 박스를 하나의 BufferGeometry로 병합 (재질·텍스처별 1 draw call)
     var _mm4 = new T.Matrix4(), _mq = new T.Quaternion(), _msc = new T.Vector3(1, 1, 1), _mp = new T.Vector3();
@@ -1735,7 +1875,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       _mq.setFromAxisAngle(UP, rotY || 0);
       _mp.set(x, topY - h / 2, z);
       _mm4.compose(_mp, _mq, _msc);
-      parts.push({
+      (glassTarget || parts).push({
         geo: new T.BoxGeometry(w, h, d), matrix: _mm4.clone(), color: color, topK: topK === undefined ? 0.72 : topK,
         uv: function (u, v, ny) {
           if (Math.abs(ny) > 0.5) return [GUT, GUT];
@@ -1785,7 +1925,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       nearRoofs.push({ x: xN, z: zN, w: wN, d: dN, top: topN, rot: rotN });
       cityLog.near++; cityLog.total++;
     }
-    var nearMesh = new T.Mesh(mergeParts(nearParts), new T.MeshBasicMaterial({ map: texNear, vertexColors: true }));
+    var nearMesh = new T.Mesh(mergeParts(nearParts), matNear);
     nearMesh.frustumCulled = false;
     scene.add(nearMesh);
 
@@ -1820,7 +1960,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         }
       }
     }
-    var propMesh = new T.Mesh(mergeParts(propParts), new T.MeshBasicMaterial({ vertexColors: true }));
+    var propMesh = new T.Mesh(mergeParts(propParts), new T.MeshStandardMaterial({ vertexColors: true, roughness: .84, metalness: 0.0 }));
     propMesh.frustumCulled = false;
     scene.add(propMesh);
     var antGeo = new T.BufferGeometry();
@@ -1829,8 +1969,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     antennas.frustumCulled = false;
     scene.add(antennas);
 
-    // 2) 중경 (반경 35~64m · 360° · 한강 밴드 회피) + 강변(근둑) 저층 열
-    var midParts = [];
+    // 2) 중경 (반경 35~64m · 360° · 한강 밴드 회피) + 강변(근둑) 저층 열 — 3채마다 1채는 유리 오피스(metalness .35 · roughness .25)
+    var midParts = [], midGlass = [], midRoofs = [];
     var guardM = 0;
     while (cityLog.mid < 52 && guardM++ < 5000) {
       var angM = cr(0, Math.PI * 2), rM = cr(35, 64);
@@ -1843,8 +1983,11 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       if (hitsOwnRoof(xM, zM, hxM, hzM)) continue;
       var topM = -3.4 + (rM - 35) / 29 * 5.8 + cr(-1.1, 1.1);
       var hM = topM - GROUND_Y;
+      glassTarget = (cityLog.mid % 3 === 0) ? midGlass : null;
       addBuilding(midParts, wM, hM, dM, xM, topM, zM, rotM, wM / 12.0, hM / 22.4, cr(0, 2), cr(0, 2), 0xffffff, 0.55);
-      recordBld(xM, zM, hxM, hzM); cityLog.mid++; cityLog.total++;
+      glassTarget = null;
+      recordBld(xM, zM, hxM, hzM); midRoofs.push({ x: xM, z: zM, w: wM, d: dM, top: topM, rot: rotM });
+      cityLog.mid++; cityLog.total++;
     }
     for (var wb = 0; wb < 26; wb++) {                             // 근둑 강변 저층 가로 (대로 바로 뒤)
       var wxr = -104 + wb * 8.2 + cr(-1.5, 1.5);
@@ -1857,12 +2000,17 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       addBuilding(midParts, ww, wh, wd, wxr, wtop, wzN, wrot, ww / 12.0, wh / 22.4, cr(0, 2), cr(0, 2), 0xd6dcf4, 0.55);
       recordBld(wxr, wzN, wext[0], wext[1]); cityLog.mid++; cityLog.total++;
     }
-    var midMesh = new T.Mesh(mergeParts(midParts), new T.MeshBasicMaterial({ map: texMid, vertexColors: true }));
+    var midMesh = new T.Mesh(mergeParts(midParts), matMid);
     midMesh.frustumCulled = false;
     scene.add(midMesh);
+    if (midGlass.length) {
+      var midGlassMesh = new T.Mesh(mergeParts(midGlass), matMidGlass);
+      midGlassMesh.frustumCulled = false;
+      scene.add(midGlassMesh);
+    }
 
     // 3) 원경 도시 (반경 74~128m · 360° 원형 스카이라인 · 정면 강 건너·남산 자리는 비워 across 도시로 채움)
-    var farParts = [];
+    var farParts = [], farGlass = [];
     var guardF = 0;
     while (cityLog.far < 84 && guardF++ < 8000) {
       var angF = cr(0, Math.PI * 2), rF = cr(74, 128);
@@ -1874,15 +2022,22 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       if (rectHitsWater(xF, zF, hxF, hzF)) continue;
       var topF = -3.6 + (rF - 74) / 54 * 15.5 + cr(-2.0, 2.6);
       var hF = topF - GROUND_Y;
+      glassTarget = (cityLog.far % 4 === 0) ? farGlass : null;
       addBuilding(farParts, wF, hF, dF, xF, topF, zF, rotF, wF / 14.0, hF / 22.0, cr(0, 2), cr(0, 2), 0xc9d2f0, 0.5);
+      glassTarget = null;
       recordBld(xF, zF, hxF, hzF); cityLog.far++; cityLog.total++;
     }
-    var farMesh = new T.Mesh(mergeParts(farParts), new T.MeshBasicMaterial({ map: texFar, vertexColors: true }));
+    var farMesh = new T.Mesh(mergeParts(farParts), matFar);
     farMesh.frustumCulled = false;
     scene.add(farMesh);
+    if (farGlass.length) {
+      var farGlassMesh = new T.Mesh(mergeParts(farGlass), matFarGlass);
+      farGlassMesh.frustumCulled = false;
+      scene.add(farGlassMesh);
+    }
 
     // 4) 강 건너 정면 도시 (남산 앞 낮은 도시 + 좌우 스카이라인 · 한강 밴드 밖)
-    var acrossParts = [];
+    var acrossParts = [], acrossGlass = [];
     var guardA = 0;
     while (cityLog.across < 84 && guardA++ < 600) {
       var xA = cr(-122, 122);
@@ -1894,12 +2049,19 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       else { zA = -74 - hzA - cr(0, 40); topA = cr(-1.5, 7.5) + (-zA - 74) * 0.14; }
       zA = Math.min(zA, WATER_Z0 - WATER_MARGIN - hzA - .1);
       var hA = topA - GROUND_Y;
+      glassTarget = (cityLog.across % 5 === 0) ? acrossGlass : null;
       addBuilding(acrossParts, wA, hA, dA, xA, topA, zA, rotA, wA / 14.0, hA / 22.0, cr(0, 2), cr(0, 2), 0xc9d2f0, 0.5);
+      glassTarget = null;
       recordBld(xA, zA, hxA, hzA); cityLog.across++; cityLog.total++;
     }
-    var acrossMesh = new T.Mesh(mergeParts(acrossParts), new T.MeshBasicMaterial({ map: texFar, vertexColors: true }));
+    var acrossMesh = new T.Mesh(mergeParts(acrossParts), matFar);
     acrossMesh.frustumCulled = false;
     scene.add(acrossMesh);
+    if (acrossGlass.length) {
+      var acrossGlassMesh = new T.Mesh(mergeParts(acrossGlass), matFarGlass);
+      acrossGlassMesh.frustumCulled = false;
+      scene.add(acrossGlassMesh);
+    }
 
     // 한강 물 밴드(z -69 ~ -43) 침범 건물 수 — 수학 검증(0이어야 한다)
     for (var bi2 = 0; bi2 < bldList.length; bi2++) {
@@ -1927,10 +2089,17 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     add(new T.CylinderGeometry(0.13, 0.3, 5.6, 6), twMatMast, TOWER.x, TW.y0 + 13.6, TOWER.z);                    // 송신탑
     add(new T.CylinderGeometry(0.5, 0.5, 0.22, 8), twMatMast, TOWER.x, TW.y0 + 13.0, TOWER.z);
     var beaconY = TW.y0 + 16.6;
-    var beacon = add(new T.SphereGeometry(.42, 8, 6), basic(0xff5a5a), TOWER.x, beaconY, TOWER.z);
-    var beaconGlow = new T.Sprite(new T.SpriteMaterial({ map: dot, color: 0xff5a5a, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
-    beaconGlow.position.set(TOWER.x, beaconY, TOWER.z + .3); beaconGlow.scale.setScalar(3.2); scene.add(beaconGlow);
-    var towerGlow = new T.Sprite(new T.SpriteMaterial({ map: dot, color: 0xffd9a0, transparent: true, opacity: .16, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+    var beacon = add(new T.SphereGeometry(.42, 8, 6), basic(0xff5a5a, { toneMapped: false }), TOWER.x, beaconY, TOWER.z);
+    // Step 2-E: 네온 블룸(가산 헤일로) — 꼭대기 붉은 항공등 이중 헤일로 + 전망대 링 시안 네온 헤일로
+    var beaconGlow = new T.Sprite(new T.SpriteMaterial({ map: softTex, color: 0xff5a5a, transparent: true, opacity: .58, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
+    beaconGlow.position.set(TOWER.x, beaconY, TOWER.z + .3); beaconGlow.scale.setScalar(3.6); scene.add(beaconGlow);
+    var beaconHalo = glow(softTex, 0xff4f5e, .26, 7.2, 7.2, TOWER.x, beaconY, TOWER.z + .2);
+    var mastCyan = glow(softTex, 0x8fe8ff, .34, 1.9, 1.9, TOWER.x, beaconY + .3, TOWER.z + .3);
+    var deckCyan = glow(softTex, 0x86e4ff, .40, 11.5, 4.2, TOWER.x, TW.y0 + 9.15, TOWER.z + .4);
+    var deckAmber = glow(softTex, 0xffd9a0, .24, 9.5, 4.8, TOWER.x, TW.y0 + 9.9, TOWER.z + .5);
+    var deckRing = add(new T.TorusGeometry(3.06, .085, 6, 26), basic(0x9fe8ff, { toneMapped: false }), TOWER.x, TW.y0 + 9.16, TOWER.z);
+    deckRing.rotation.x = Math.PI / 2;
+    var towerGlow = new T.Sprite(new T.SpriteMaterial({ map: softTex, color: 0xffd9a0, transparent: true, opacity: .2, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }));
     towerGlow.position.set(TOWER.x, TW.y0 + 9.0, TOWER.z + .5); towerGlow.scale.setScalar(16); scene.add(towerGlow);
 
     // 6) 지면 · 한강 · 강변 대로 · 가로등 · 다리 · 지평선 헤이즈
@@ -1946,14 +2115,13 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     roadStrip(4.8, 22.4, 10.6, 2.7);     // 동쪽 골목 (남북)
     roadStrip(300, 1.8, 0, ROAD_NEAR_Z); // 근둑 강변 대로
     roadStrip(300, 1.8, 0, ROAD_FAR_Z);  // 먼둑 강변 대로
+    // Step 2-E: 한강 물 — PBR (roughness .18 · metalness .55) + 잔물결 텍스처 → 밤하늘·불빛을 은은히 반사
     var waterY = GROUND_Y + .16;
-    var water = add(new T.PlaneGeometry(420, 26), basic(0x0a1430), 0, waterY, -56);
+    var water = add(new T.PlaneGeometry(420, 26), new T.MeshStandardMaterial({ map: canvasTex(makeWaterCanvas(506), 10, 1.6), roughnessMap: canvasTex(makeRoughCanvas(46, 16, 507), 10, 1.6), roughness: 1.0, metalness: .55, color: 0x141c30 }), 0, waterY, -56);
     water.rotation.x = -Math.PI / 2;
-    for (var rs = 0; rs < 7; rs++) {            // 강물 위 은은한 빛 반사 스트립
-      var rsp = new T.Sprite(new T.SpriteMaterial({ map: dot, color: rs % 2 ? 0xffc27a : 0xbcd4f4, transparent: true, opacity: .10, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
-      rsp.position.set(cr(-46, 46), waterY + .06, cr(-64, -48));
-      rsp.scale.set(cr(7, 15), cr(.35, .6), 1);
-      scene.add(rsp);
+    for (var rs = 0; rs < 16; rs++) {            // 강물 위 은은한 빛 반사 스트립 (달빛·도시 불빛)
+      var rcol = [0xffc27a, 0xbcd4f4, 0xffd9a0, 0x8fd8ff][rs % 4];
+      glow(softTex, rcol, .12 + (rs % 3) * .03, cr(7, 16), cr(.5, .9), cr(-58, 58), waterY + .06, cr(-64, -48));
     }
     var lp = [], lc = [];
     function cityLight(x, y, z, hex, kk2) { lp.push(x, y, z); tint(lc, hex, kk2 === undefined ? 1 : kk2); }
@@ -1980,6 +2148,24 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     }
     bridgeLine(-58, ROAD_NEAR_Z, -34, ROAD_FAR_Z, 26);
     bridgeLine(14, ROAD_NEAR_Z, 38, ROAD_FAR_Z, 26);
+    // Step 2-E: 한강 위 다리 조명 반사 띠(가산 스프라이트) + 수면 위 네온 스파클
+    (function () {
+      var brs = [[-58, ROAD_NEAR_Z, -34, ROAD_FAR_Z], [14, ROAD_NEAR_Z, 38, ROAD_FAR_Z]];
+      for (var bi4 = 0; bi4 < brs.length; bi4++) {
+        var b4 = brs[bi4];
+        for (var k4 = 1; k4 <= 6; k4++) {
+          var t4 = 0.14 + k4 * 0.125;
+          glow(softTex, k4 % 2 ? 0xffd9a0 : 0xffb060, .20 - k4 * .012, 2.6 + (k4 % 3) * .5, 5.2 + (k4 % 2) * 1.4, b4[0] + (b4[2] - b4[0]) * t4, waterY + .05, b4[1] + (b4[3] - b4[1]) * t4);
+        }
+      }
+      var wsp = [], wsc = [];
+      for (var ws = 0; ws < 110; ws++) {
+        var wx2 = cr(-96, 96), wz2 = cr(-68.2, -43.8);
+        wsp.push(wx2, waterY + .05, wz2);
+        tint(wsc, ws % 9 === 0 ? 0x62e0ff : (ws % 11 === 0 ? 0xff6f8f : (ws % 2 ? 0xffc27a : 0xbfd8ff)), cr(.35, .85));
+      }
+      points(wsp, wsc, .55, .82);
+    })();
     for (var fl = 0; fl < 140; fl++) {       // 남산 산기슭 불빛
       var fa = cr(0, Math.PI * 2), fr = cr(24, 52);
       var fxx = -20 + Math.cos(fa) * fr, fzz = -122 + Math.sin(fa) * fr * .62;
@@ -2034,23 +2220,51 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     haze.position.set(0, 1, 0);
     scene.add(haze);
 
-    // 옥상: 초록 방수 바닥을 걸어 다닐 수 있게 뒤쪽으로 넓힌다 (x ±5.64, z -3.35 ~ 7.65)
-    box(11.28, .4, 11.0, lit(0x2f5c4c), 0, -.2, 2.15);
+    // ---------- Step 2-E: 도심 옥상 네온 액센트 (앰버·로즈·시안 소량 · 가산 헤일로 → 은은한 블룸) ----------
+    (function () {
+      var palette = [0xffb44e, 0xff6f8f, 0x62e0ff];
+      var acc = 0;
+      for (var i5 = 0; i5 < nearRoofs.length; i5++) {
+        var rf5 = nearRoofs[i5];
+        var r5 = seededRnd(7100 + i5 * 53);
+        if (r5() > 0.42) continue;
+        acc++;
+        var col5 = palette[Math.floor(r5() * 3) % 3];
+        var ang5 = rf5.rot + (r5() - .5) * 1.2;
+        var ex5 = Math.sin(ang5), ez5 = -Math.cos(ang5);
+        var sx5 = rf5.x + ex5 * rf5.w * .32, sz5 = rf5.z + ez5 * rf5.d * .32;
+        var wide5 = 1.1 + r5() * 1.3;
+        glow(softTex, col5, .42 + r5() * .2, wide5, .42 + r5() * .22, sx5, rf5.top + .24 + r5() * .3, sz5);
+        glow(softTex, col5, .62, .5, .5, sx5, rf5.top + .24 + r5() * .3, sz5);
+      }
+      for (var i6 = 0; i6 < midRoofs.length; i6++) {        // 중경 빌딩 꼭대기 간판 빛(소형·은은)
+        var mf6 = midRoofs[i6];
+        var r6 = seededRnd(9200 + i6 * 41);
+        if (r6() > 0.24) continue;
+        acc++;
+        var col6 = palette[Math.floor(r6() * 3) % 3];
+        var mx6 = mf6.x + (r6() - .5) * mf6.w * .5, mz6 = mf6.z + (r6() - .5) * mf6.d * .5;
+        glow(softTex, col6, .40 + r6() * .16, 2.4 + r6() * 1.8, .55 + r6() * .3, mx6, mf6.top + .6 + r6() * 1.2, mz6);
+      }
+      cityLog.neon = acc;
+    })();
+
+    // 옥상: 초록 우레탄 방수 바닥(PBR · roughness≈0.72 · 미세 결) — x ±5.64, z -3.35 ~ 7.65
+    box(11.28, .4, 11.0, roofMat, 0, -.2, 2.15);
     // Step 2-D: 내 건물 처마 슬래브 — 옥상 바닥이 종잇장처럼 보이지 않게 두께와 외벽을 잇는다
-    box(obW + .3, .34, obD + .3, basic(0x404766), 0, -.62, obCZ);
-    box(11.28, .35, .35, lit(0x6b708c), 0, .18, -3.1);
-    var rail = lit(0x9aa3c4);
+    box(obW + .3, .34, obD + .3, concDarkMat, 0, -.62, obCZ);
+    box(11.28, .35, .35, concMat, 0, .18, -3.1);
+    var rail = railMat;
     for (var rx = -5.4; rx <= 5.41; rx += .6) box(.05, .75, .05, rail, rx, .7, -3.1);
     box(11.28, .08, .12, rail, 0, 1.1, -3.1);
     // 양옆 낮은 담 (x ±5.55, 안쪽 면 ±5.46 — 걷기 경계) · 뒤쪽 낮은 경계 턱 (z 5.44 — 캐릭터가 여기서 멈춘다)
-    var parMat = lit(0x6b708c), parCap = lit(0x8d95b4);
+    var parMat = concMat, parCap = railMat;
     box(.18, .5, 10.7, parMat, -5.55, .25, 2.25);
     box(.18, .5, 10.7, parMat, 5.55, .25, 2.25);
     box(.26, .06, 10.7, parCap, -5.55, .53, 2.25);
     box(.26, .06, 10.7, parCap, 5.55, .53, 2.25);
-    box(11.1, .12, .2, lit(0x3b6b58), 0, .06, 5.54);
+    box(11.1, .12, .2, new T.MeshStandardMaterial({ color: 0x3b6b58, roughness: .88, metalness: 0 }), 0, .06, 5.54);
     // 경계 턱 너머의 조용한 배경: 낮은 화단 3개 (높이 0.5m 이하 · 캐릭터를 가리지 않는다)
-    var planterMat = lit(0x7a5a3e), leafMat = lit(0x356b4b);
     var pxs = [-3.9, 0.1, 4.1];
     for (var pi2 = 0; pi2 < pxs.length; pi2++) {
       box(1.3, .2, .4, planterMat, pxs[pi2], .1, 7.1);
@@ -2058,7 +2272,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       add(new T.IcosahedronGeometry(.17, 0), leafMat, pxs[pi2] + .04, .28, 7.12);
       add(new T.IcosahedronGeometry(.14, 0), leafMat, pxs[pi2] + .38, .26, 7.08);
     }
-    var wood = lit(0x9a6b43);
+    var wood = woodMat;
     for (var bi = 0; bi < 6; bi++) box(.26, .08, 1.5, wood, -2.9 + bi * .29, .42, -1.9);
     var bxPos = [-2.9, -1.45];
     for (var bj = 0; bj < 2; bj++) {
@@ -2077,36 +2291,45 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       wirePts.push(V(-3.4 + 6.8 * wu, 2.75 - Math.sin(wu * Math.PI) * .35, -3));
     }
     wireGroup.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(wirePts), 60, .012, 4, false), basic(0x1a1f3a)));
-    var bulbGeo = new T.SphereGeometry(.05, 8, 6), bulbMat = basic(0xffd9a0);
-    var glowMat = new T.SpriteMaterial({ map: dot, color: 0xffc46e, transparent: true, opacity: .25, depthWrite: false, blending: T.AdditiveBlending });
+    var bulbGeo = new T.SphereGeometry(.05, 8, 6), bulbMat = basic(0xffd9a0, { toneMapped: false });
+    // Step 2-E: 알전구마다 다중 소프트 방사형 글로우 (바깥 큰 헤일로 + 안쪽 밝은 코어) → 네온 블룸
+    var haloMat = new T.SpriteMaterial({ map: softTex, color: 0xffb65c, transparent: true, opacity: .30, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false });
+    var coreMat = new T.SpriteMaterial({ map: softTex, color: 0xffe2a8, transparent: true, opacity: .62, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false });
+    var bulbSprites = [];
     for (var li = 0; li <= 14; li++) {
       var lu = li / 14, lx = -3.4 + 6.8 * lu, ly = 2.75 - Math.sin(lu * Math.PI) * .35;
       var bulb = new T.Mesh(bulbGeo, bulbMat);
       bulb.position.set(lx, ly, -3);
       wireGroup.add(bulb);
-      var gsp = new T.Sprite(glowMat);
+      var gsp = new T.Sprite(haloMat);
       gsp.position.set(lx, ly, -3);
-      gsp.scale.setScalar(.22);
+      gsp.scale.setScalar(.46);
       wireGroup.add(gsp);
+      var csp2 = new T.Sprite(coreMat);
+      csp2.position.set(lx, ly, -3);
+      csp2.scale.setScalar(.20);
+      wireGroup.add(csp2);
+      bulbSprites.push(gsp, csp2);
     }
-    box(.45, .4, .45, lit(0x8a4a3a), 2.2, .2, -2.6);
-    var bush = add(new T.IcosahedronGeometry(.38, 0), lit(0x3f7a52), 2.2, .7, -2.6);
+    box(.45, .4, .45, planterMat, 2.2, .2, -2.6);
+    var bush = add(new T.IcosahedronGeometry(.38, 0), leafMat, 2.2, .7, -2.6);
 
-    // ---------- Step 2-D: 3면도 기반 로우폴리 캐릭터 (키 ~1.31m · 아기자기한 피규어 비율 · 이름표·말풍선 없음) ----------
+    // ---------- Step 2-E: 3면도 기반 로우폴리 캐릭터 — PBR(무광 천/니트) · 관절·실루엣 다듬기 ----------
     // 슬레이트 그레이 니트 비니(접힌 립 띠 별도) · 다크 브라운 앞머리/옆머리/뒷머리 · 작은 점눈
-    // 오트밀 A라인 롱코트(둥근 어깨·소매 커프스·앞 여밈) · 두툼한 딥 네이비 목도리(앞·뒤 꼬리) · 다크 차콜 바지 · 다크 브라운 부츠 · 오른손에 흰 종이비행기
+    // 오트밀 A라인 롱코트(부드러운 라글란 어깨·소매 커프스·앞 여밈) · 두툼한 딥 네이비 목도리(앞·뒤 꼬리) · 다크 차콜 바지 · 다크 브라운 부츠 · 오른손에 흰 종이비행기
     function facet(geo) { var g2 = geo.index ? geo.toNonIndexed() : geo; g2.computeVertexNormals(); return g2; }
-    function lm(cl, em) { return new T.MeshLambertMaterial({ color: cl, emissive: em || 0x000000 }); }
-    var C_BEANIE = lm(0x747a82, 0x1e2124), C_BEANIE_RIM = lm(0x848a92, 0x23272b), C_BEANIE_D = lm(0x62686f, 0x191c1f);
-    var C_HAIR = lm(0x3b2a20, 0x120c08), C_HAIR_L = lm(0x49352a, 0x150e0a);
-    var C_SKIN = lm(0xebc9a2, 0x4c3420), C_SKIN_D = lm(0xdcb68d, 0x412b19);
-    var C_COAT = lm(0xe8dab9, 0x41381f), C_COAT_D = lm(0xd3c29c, 0x362e1a), C_COAT_L = lm(0xf1e5c9, 0x473d25);
+    // MeshStandardMaterial: 따뜻한 무광 천/니트 느낌 (roughness .85~.95 · metalness 0) — 은은한 따뜻한 자체발광(emissive)으로 ACES에서도 색이 죽지 않게
+    function cm(cl, rough, em) { return new T.MeshStandardMaterial({ color: cl, roughness: rough === undefined ? .9 : rough, metalness: 0, emissive: em || 0x000000 }); }
+    var C_BEANIE = cm(0x7c828b, .95, 0x1b1e22), C_BEANIE_RIM = cm(0x8d939c, .95, 0x1f2327), C_BEANIE_D = cm(0x666c74, .95, 0x17191c);
+    var C_HAIR = cm(0x3d2c22, .88, 0x0f0a07), C_HAIR_L = cm(0x4b372c, .88, 0x120c09);
+    var C_SKIN = cm(0xefcfa8, .8, 0x3e2b18), C_SKIN_D = cm(0xdcb68d, .8, 0x382614);
+    var C_COAT = cm(0xecdfbe, .9, 0x3a3120), C_COAT_D = cm(0xd6c59f, .9, 0x30291a), C_COAT_L = cm(0xf5e9ce, .88, 0x40361f);
     var C_SLIT = new T.MeshBasicMaterial({ color: 0x6a5e49 });
-    var C_SCARF = lm(0x2e3855, 0x0a0e1b), C_SCARF_D = lm(0x263049, 0x080b14), C_SCARF_L = lm(0x37426b, 0x0c1120);
-    var C_PANTS = lm(0x2c2e38, 0x0b0c10);
-    var C_BOOT = lm(0x4c3727, 0x160f09), C_SOLE = lm(0x2b2420, 0x0c0a09);
-    var C_EYE = new T.MeshBasicMaterial({ color: 0x19130f });
-    var C_PLANE = new T.MeshLambertMaterial({ color: 0xf7f7f1, emissive: 0x77776f, side: T.DoubleSide });
+    var C_SCARF = cm(0x2f3a58, .93, 0x0b0f1c), C_SCARF_D = cm(0x27314b, .93, 0x090c17), C_SCARF_L = cm(0x3a4670, .93, 0x0d1223);
+    var C_PANTS = cm(0x2e303b, .9, 0x0a0b0f);
+    var C_BOOT = cm(0x513b2a, .86, 0x140e09), C_SOLE = cm(0x2c2521, .9, 0x0b0908);
+    var C_EYE = new T.MeshBasicMaterial({ color: 0x17120e });
+    var C_PLANE = new T.MeshStandardMaterial({ color: 0xfbfbf5, roughness: .86, metalness: 0, side: T.DoubleSide, emissive: 0x35332c });
 
     var avatar = new T.Group();
     scene.add(avatar);
@@ -2122,7 +2345,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     var coat = new T.Mesh(facet(new T.CylinderGeometry(COAT_RT, COAT_RB, COAT_TOP - COAT_BOT, 12, 2)), C_COAT);
     coat.position.y = (COAT_TOP + COAT_BOT) / 2; torso.add(coat);
     var shoulders = new T.Mesh(facet(new T.SphereGeometry(.19, 12, 7)), C_COAT);
-    shoulders.scale.set(1.08, .6, .98); shoulders.position.y = .905; torso.add(shoulders);
+    shoulders.scale.set(1.14, .52, 1.0); shoulders.position.y = .875; torso.add(shoulders);
     // 코트 여밈: 밑단 V 슬릿(어두운 틈) + 센터 플래킷(밝은 겹침 띠) — 코트 표면 바깥에 확실히 떠 있어 묻히지 않는다
     var slit = new T.Mesh(new T.BoxGeometry(.024, .16, .012), C_SLIT);
     slit.position.set(0, .405, coatFront(.405) + .012); slit.rotation.x = -COAT_SLOPE; torso.add(slit);
@@ -2138,12 +2361,12 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       pocket.position.set(pkx, .47, pkz + .004); pocket.rotation.y = pTh; pocket.rotation.x = -COAT_SLOPE; torso.add(pocket);
     }
 
-    // 팔: 어깨(둥근 캡) + 소매 + 커프스 링 + 손
+    // 팔: 부드러운 라글란 이음(어깨 캡을 코트 어깨 안쪽으로 숨김) + 소매 + 커프스 링 + 손
     function buildArm(sx) {
       var g = new T.Group();
-      g.position.set(sx * .19, .885, 0);
-      g.rotation.z = sx * .14;
-      var cap = new T.Mesh(facet(new T.SphereGeometry(.074, 9, 6)), C_COAT); cap.position.y = -.005; g.add(cap);
+      g.position.set(sx * .172, .862, 0);
+      g.rotation.z = sx * .10;
+      var cap = new T.Mesh(facet(new T.SphereGeometry(.066, 9, 6)), C_COAT); cap.position.y = .010; cap.scale.set(1.04, .80, 1.02); g.add(cap);
       var upper = new T.Mesh(facet(new T.CylinderGeometry(.058, .066, .25, 8)), C_COAT); upper.position.y = -.13; g.add(upper);
       var elbow = new T.Group(); elbow.position.y = -.26; g.add(elbow);
       var lower = new T.Mesh(facet(new T.CylinderGeometry(.052, .062, .21, 8)), C_COAT); lower.position.y = -.105; elbow.add(lower);
@@ -2171,8 +2394,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       gg2.computeVertexNormals();
       return gg2;
     })(), C_PLANE);
-    heldPlane.position.set(-.01, -.285, .075);
-    heldPlane.rotation.set(1.06, 0.42, -0.12);
+    heldPlane.position.set(-.004, -.282, .062);
+    heldPlane.rotation.set(1.0, 0.20, -0.12);
     armR.elbow.add(heldPlane);
 
     // 머리 · 얼굴 · 머리카락 · 비니
@@ -2183,14 +2406,14 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     var earGeo = facet(new T.SphereGeometry(.044, 6, 5));
     var earL = new T.Mesh(earGeo, C_SKIN); earL.position.set(.182, -.014, .012); earL.scale.set(.55, 1, .8); headG.add(earL);
     var earR = new T.Mesh(earGeo, C_SKIN); earR.position.set(-.182, -.014, .012); earR.scale.set(.55, 1, .8); headG.add(earR);
-    var eyeGeo = new T.SphereGeometry(.026, 8, 6);
-    var eyeL = new T.Mesh(eyeGeo, C_EYE); eyeL.position.set(.075, -.008, .165); eyeL.scale.set(1, 1.22, .55); headG.add(eyeL);
-    var eyeR = new T.Mesh(eyeGeo, C_EYE); eyeR.position.set(-.075, -.008, .165); eyeR.scale.set(1, 1.22, .55); headG.add(eyeR);
-    // 볼터치처럼 아주 옅은 볼 (살짝 붉은 살구빛) — 아기자기한 인상
-    var C_BLUSH = new T.MeshLambertMaterial({ color: 0xe6a98c, emissive: 0x4a2a1c, transparent: true, opacity: .55 });
+    var eyeGeo = new T.SphereGeometry(.024, 8, 6);
+    var eyeL = new T.Mesh(eyeGeo, C_EYE); eyeL.position.set(.068, -.006, .168); eyeL.scale.set(1, 1.2, .5); headG.add(eyeL);
+    var eyeR = new T.Mesh(eyeGeo, C_EYE); eyeR.position.set(-.068, -.006, .168); eyeR.scale.set(1, 1.2, .5); headG.add(eyeR);
+    // 볼터치처럼 아주 옅은 볼 (살짝 붉은 살구빛) — 아기자기한 인상 (unlit 반투명으로 ACES에서도 옅게 보이게)
+    var C_BLUSH = new T.MeshBasicMaterial({ color: 0xdd8f7c, transparent: true, opacity: .42 });
     var blushGeo = new T.SphereGeometry(.03, 7, 5);
-    var blushL = new T.Mesh(blushGeo, C_BLUSH); blushL.position.set(.112, -.045, .146); blushL.scale.set(1, .65, .3); headG.add(blushL);
-    var blushR = new T.Mesh(blushGeo, C_BLUSH); blushR.position.set(-.112, -.045, .146); blushR.scale.set(1, .65, .3); headG.add(blushR);
+    var blushL = new T.Mesh(blushGeo, C_BLUSH); blushL.position.set(.106, -.042, .146); blushL.scale.set(1, .62, .3); headG.add(blushL);
+    var blushR = new T.Mesh(blushGeo, C_BLUSH); blushR.position.set(-.106, -.042, .146); blushR.scale.set(1, .62, .3); headG.add(blushR);
     // 뒤·옆 머리 (정면 얼굴 쪽은 비워 둔 둘레 껍질 — phi 0.70π~2.30π, 앞 ±36° 열림)
     var backHair = new T.Mesh(facet(new T.SphereGeometry(.195, 14, 6, Math.PI * 0.70, Math.PI * 1.60, Math.PI * 0.30, Math.PI * 0.46)), C_HAIR);
     backHair.scale.set(1.02, .97, .95); headG.add(backHair);
@@ -2198,7 +2421,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     var fringeTop = new T.Mesh(facet(new T.SphereGeometry(.193, 12, 3, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.30, Math.PI * 0.10)), C_HAIR);
     fringeTop.scale.set(1.02, .97, .95); headG.add(fringeTop);
     // 앞머리 갈래 (이마 위쪽에만 살짝 내려온 머리 숱 — 점눈은 가리지 않는다)
-    var bangDefs = [[-.128, .044, .04, -.34, C_HAIR], [-.054, .036, .044, -.14, C_HAIR_L], [0, .042, .05, .04, C_HAIR], [.058, .036, .044, .18, C_HAIR_L], [.132, .044, .04, .36, C_HAIR]];
+    var bangDefs = [[-.126, .04, .036, -.32, C_HAIR], [-.056, .033, .04, -.14, C_HAIR_L], [.002, .038, .046, .03, C_HAIR], [.06, .033, .04, .17, C_HAIR_L], [.128, .04, .036, .32, C_HAIR]];
     for (var bd = 0; bd < bangDefs.length; bd++) {
       var bq = bangDefs[bd];
       var bang = new T.Mesh(facet(new T.BoxGeometry(bq[1], bq[2], .03)), bq[4]);
@@ -2226,21 +2449,21 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     rimBot.material = rimBot.material.clone(); rimBot.material.side = T.DoubleSide;
     rimBot.position.y = -.05; beanie.add(rimBot);
 
-    // 목도리: 두툼한 목 림 2겹 + 앞 꼬리(가슴 앞) + 등 뒤 꼬리(코트 밖으로 떠서 자연스럽게 흔들림)
-    var scarfRing1 = new T.Mesh(facet(new T.TorusGeometry(.128, .056, 7, 12)), C_SCARF);
-    scarfRing1.rotation.x = Math.PI / 2; scarfRing1.position.y = .886; scarfRing1.scale.set(1, 1, .92); torso.add(scarfRing1);
-    var scarfRing2 = new T.Mesh(facet(new T.TorusGeometry(.112, .052, 7, 12)), C_SCARF_L);
-    scarfRing2.rotation.x = Math.PI / 2; scarfRing2.position.y = .93; scarfRing2.scale.set(1, 1, .92); torso.add(scarfRing2);
-    // 앞 꼬리
-    var scarfFront = new T.Group(); scarfFront.position.set(.064, .90, .15); torso.add(scarfFront);
-    var ff1 = new T.Mesh(facet(new T.BoxGeometry(.098, .2, .042)), C_SCARF); ff1.position.set(0, -.09, 0); ff1.rotation.x = -.38; scarfFront.add(ff1);
-    var ff2 = new T.Mesh(facet(new T.BoxGeometry(.088, .17, .04)), C_SCARF_D); ff2.position.set(.008, -.25, .088); ff2.rotation.set(-.42, 0, .04); scarfFront.add(ff2);
-    var ff3 = new T.Mesh(facet(new T.BoxGeometry(.094, .06, .044)), C_SCARF_L); ff3.position.set(.014, -.325, .128); ff3.rotation.set(-.42, 0, .05); scarfFront.add(ff3);
-    // 등 뒤 꼬리 (pivot = 목 뒤 → 걷을 때 살랑)
-    var scarfTail = new T.Group(); scarfTail.position.set(.055, .905, -.148); torso.add(scarfTail);
-    var tail1 = new T.Mesh(facet(new T.BoxGeometry(.1, .21, .042)), C_SCARF); tail1.position.set(0, -.095, 0); tail1.rotation.x = .36; scarfTail.add(tail1);
-    var tail2 = new T.Mesh(facet(new T.BoxGeometry(.092, .2, .04)), C_SCARF_D); tail2.position.set(.008, -.27, -.082); tail2.rotation.set(.44, 0, .05); scarfTail.add(tail2);
-    var tailCurl = new T.Mesh(facet(new T.BoxGeometry(.096, .07, .046)), C_SCARF_L); tailCurl.position.set(.016, -.365, -.132); tailCurl.rotation.set(.5, 0, .09); scarfTail.add(tailCurl);
+    // 목도리: 두툼한 목 림 2겹(어깨 위로 드러나게 키움 — 머리·목도리 경계 틈 제거) + 앞 꼬리(가슴 앞) + 등 뒤 꼬리(코트 밖으로 떠서 자연스럽게 흔들림)
+    var scarfRing1 = new T.Mesh(facet(new T.TorusGeometry(.150, .058, 7, 14)), C_SCARF);
+    scarfRing1.rotation.x = Math.PI / 2; scarfRing1.position.y = .902; scarfRing1.scale.set(1, 1, .93); torso.add(scarfRing1);
+    var scarfRing2 = new T.Mesh(facet(new T.TorusGeometry(.126, .055, 7, 14)), C_SCARF_L);
+    scarfRing2.rotation.x = Math.PI / 2; scarfRing2.position.y = .952; scarfRing2.scale.set(1, 1, .93); torso.add(scarfRing2);
+    // 앞 꼬리 — 코트 앞면 경사보다 바깥으로 살짝 뜨게 (관통 0)
+    var scarfFront = new T.Group(); scarfFront.position.set(.064, .905, .208); torso.add(scarfFront);
+    var ff1 = new T.Mesh(facet(new T.BoxGeometry(.098, .2, .042)), C_SCARF); ff1.position.set(0, -.09553, .02955); ff1.rotation.x = -.30; scarfFront.add(ff1);
+    var ff2 = new T.Mesh(facet(new T.BoxGeometry(.088, .17, .04)), C_SCARF_D); ff2.position.set(.008, -.2741, .0772); ff2.rotation.set(-.215, 0, .04); scarfFront.add(ff2);
+    var ff3 = new T.Mesh(facet(new T.BoxGeometry(.094, .06, .044)), C_SCARF_L); ff3.position.set(.014, -.3863, .1028); ff3.rotation.set(-.25, 0, .05); scarfFront.add(ff3);
+    // 등 뒤 꼬리 (Step 2-E: pivot을 코트 외곽 밖 z=-.210으로 → 각 마디가 A라인 코트 경사(≈.19rad)보다 바깥(.25/.24/.28rad)으로 떠서 절대 관통하지 않는다)
+    var scarfTail = new T.Group(); scarfTail.position.set(.055, .905, -.210); torso.add(scarfTail);
+    var tail1 = new T.Mesh(facet(new T.BoxGeometry(.1, .2, .042)), C_SCARF); tail1.position.set(0, -.09689, -.02474); tail1.rotation.x = .25; scarfTail.add(tail1);
+    var tail2 = new T.Mesh(facet(new T.BoxGeometry(.092, .19, .04)), C_SCARF_D); tail2.position.set(.008, -.28606, -.07206); tail2.rotation.set(.24, 0, .05); scarfTail.add(tail2);
+    var tailCurl = new T.Mesh(facet(new T.BoxGeometry(.096, .065, .046)), C_SCARF_L); tailCurl.position.set(.016, -.40957, -.10362); tailCurl.rotation.set(.28, 0, .08); scarfTail.add(tailCurl);
 
     // 다리: 다크 차콜 바지 + 다크 브라운 둥근 부츠 (무릎 관절 → 앉기 자세) — 맨 아래가 정확히 바닥 y=0
     function buildLeg(sx) {
@@ -2385,6 +2608,11 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     // 내 비행기의 따뜻한 금빛 꼬리 (남의 궤적보다 선명하고 굵게)
     var N = 90;
     var trail = points(new Array(N * 3).fill(0), new Array(N * 3).fill(0), .12, .68);
+    // Step 2-E: 날아가는 비행기 머리 주변의 따뜻한 빛 꼬리 글로우(가산 헤일로 2겹 — 큰 잔광 + 밝은 코어)
+    var planeGlowMat = new T.SpriteMaterial({ map: softTex, color: 0xffc574, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false });
+    var planeGlow = new T.Sprite(planeGlowMat); planeGlow.scale.set(1.5, 1.5, 1); planeGlow.visible = false; planeGlow.frustumCulled = false; scene.add(planeGlow);
+    var planeGlowCoreMat = new T.SpriteMaterial({ map: softTex, color: 0xffe9bf, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false });
+    var planeGlowCore = new T.Sprite(planeGlowCoreMat); planeGlowCore.scale.set(.55, .55, 1); planeGlowCore.visible = false; planeGlowCore.frustumCulled = false; scene.add(planeGlowCore);
     var tp = trail.geometry.attributes.position.array;
     var tc = trail.geometry.attributes.color.array;
     var life = new Float32Array(N);
@@ -2755,8 +2983,11 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       heldPlane.visible = !flying;                               // 날리기 연출 중에는 손의 비행기를 잠시 숨김 → 끝나면 복귀
       if (REDUCE) { scarfTail.rotation.z = 0; scarfTail.rotation.x = 0; }
       else {
-        scarfTail.rotation.z = sw * .16 * wk * stand + Math.sin(s * 1.4) * .035 + sp * .05;
-        scarfTail.rotation.x = .18 * wk * stand + Math.sin(walkPhase * 2.1) * .05 * wk * stand + Math.sin(s * 1.1) * .02;
+        // Step 2-E: 안쪽 회전(음수 x)은 0으로 클램프 — 걷기 스윙이 최대로 안쪽일 때도 코트 표면을 절대 침범하지 않는다 · z 스윙도 ±.22rad 한도
+        var swZ = sw * .16 * wk * stand + Math.sin(s * 1.4) * .035 + sp * .05;
+        var swX = .18 * wk * stand + Math.sin(walkPhase * 2.1) * .05 * wk * stand + Math.sin(s * 1.1) * .02;
+        scarfTail.rotation.z = clamp(swZ, -.22, .22);
+        scarfTail.rotation.x = clamp(swX, 0, .34);
       }
 
       // ---- 카메라 리그: 걷기(3인칭 따라가기 · 자유 회전) → 기대기(난간 1인칭) → 앉기(평상 1인칭 눈높이) → 날리기 ----
@@ -2802,9 +3033,12 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       if (REDUCE) {
         wireGroup.position.x = 0;
         bush.rotation.z = 0;
+        haloMat.opacity = .30; coreMat.opacity = .62;
       } else {
         wireGroup.position.x = Math.sin(s * 1.3) * .025;
         bush.rotation.z = Math.sin(s * 1.7) * .07;
+        haloMat.opacity = .27 + .05 * Math.sin(s * 2.1);        // 전구줄 글로우 미세한 숨쉬기
+        coreMat.opacity = .58 + .05 * Math.sin(s * 2.1 + .6);
         var w = wind.geometry.attributes.position.array;
         for (var wi2 = 0; wi2 < w.length; wi2 += 3) {
           w[wi2] += dt * .5;
@@ -2815,6 +3049,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       }
 
       var tailAt = null;
+      var planeGlowOn = false;
       if (flying) {
         var el = (now - start) / 1000;
         plane.visible = true;
@@ -2862,6 +3097,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
           plane.scale.setScalar((1 + .2 * (1 - ease((el - 2.4) / .25))) * (1 - .32 * ease((el - 2.2) / .15)) * Math.min(1, el * 3) * (1 - ease((u - .8) / .2)));
           if (u > 0) {
             tailAt = plane.position;
+            planeGlowOn = true;
             var from = trailPrev || plane.position;
             var seg = plane.position.clone().sub(from);
             var len = seg.length();
@@ -2904,6 +3140,18 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       }
       trail.geometry.attributes.position.needsUpdate = true;
       trail.geometry.attributes.color.needsUpdate = true;
+      // Step 2-E: 비행기 머리 빛 꼬리 글로우 (날아가는 동안만 · 꼬리와 같은 박자로 사그라짐)
+      if (planeGlowOn && tailAt) {
+        var pgT = REDUCE ? 1 : (.82 + .18 * Math.sin(now / 120));
+        planeGlow.visible = planeGlowCore.visible = true;
+        planeGlow.position.copy(tailAt); planeGlowCore.position.copy(tailAt);
+        planeGlowMat.opacity = .5 * pgT; planeGlowCoreMat.opacity = .72 * pgT;
+        var pgS = 1.35 + (REDUCE ? 0 : .2 * Math.sin(now / 95));
+        planeGlow.scale.set(pgS, pgS, 1);
+      } else if (planeGlow.visible || planeGlowCore.visible) {
+        planeGlow.visible = planeGlowCore.visible = false;
+        planeGlowMat.opacity = planeGlowCoreMat.opacity = 0;
+      }
 
       updateAmbient(dt, now);
       updateSparkle(now);
@@ -3114,6 +3362,39 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     if (sitBtn) sitBtn.addEventListener('click', function () { if (flying) return; if (sit) setSit(false); else setSit(true); });
 
     // 검증용 읽기 전용 상태 (숫자만 · 개인정보 없음)
+    // Step 2-E: 목도리 꼬리(뒤·앞)가 코트 12각 기둥 표면을 뚫는지 수치 검사 — inside 0 · minClear > 0 이어야 한다
+    var _tv = new T.Vector3(), _invM = new T.Matrix4();
+    function tailClear(grp) {
+      torso.updateMatrixWorld(true);
+      _invM.copy(torso.matrixWorld).invert();
+      var res = { inside: 0, verts: 0, minClear: 9 };
+      for (var ci = 0; ci < grp.children.length; ci++) {
+        var mesh = grp.children[ci];
+        if (!mesh.geometry || !mesh.geometry.attributes || !mesh.geometry.attributes.position) continue;
+        var pa = mesh.geometry.attributes.position;
+        for (var vi = 0; vi < pa.count; vi++) {
+          _tv.fromBufferAttribute(pa, vi);
+          mesh.localToWorld(_tv);
+          _tv.applyMatrix4(_invM);
+          if (_tv.y > COAT_TOP || _tv.y < COAT_BOT) continue;
+          var ang = Math.atan2(_tv.x, _tv.z);
+          var sec = Math.PI / 6, s30 = ((ang % sec) + sec) % sec;
+          var dlt = Math.abs(s30 - sec / 2);
+          var surf = coatR(_tv.y) * COAT_APO / Math.cos(dlt);
+          var clear = Math.sqrt(_tv.x * _tv.x + _tv.z * _tv.z) - surf;
+          res.verts++;
+          if (clear < res.minClear) res.minClear = clear;
+          if (clear < 0) res.inside++;
+        }
+      }
+      res.minClear = +res.minClear.toFixed(4);
+      return res;
+    }
+    function countGlowSprites() {
+      var n5 = 0;
+      scene.traverse(function (o) { if (o.isSprite && o.material && o.material.blending === T.AdditiveBlending) n5++; });
+      return n5;
+    }
     function debugState() {
       var sp3 = null;
       if (sparkleOn) {
@@ -3130,7 +3411,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         };
       }
       return {
-        step: '2d', mode: '3d',
+        step: '2e', mode: '3d',
         av: { x: +av.x.toFixed(3), z: +av.z.toFixed(3), yaw: +av.yaw.toFixed(3), speed: +spd.toFixed(3), legL: +legL.g.rotation.x.toFixed(3), legR: +legR.g.rotation.x.toFixed(3), kneeL: +legL.knee.rotation.x.toFixed(3) },
         look: { yaw: +camYaw.toFixed(3), pitch: +camPitch.toFixed(3), min: PITCH_MIN, max: PITCH_MAX, base: +walkBasePitch().toFixed(3) },
         cam: { x: +cam.position.x.toFixed(3), y: +cam.position.y.toFixed(3), z: +cam.position.z.toFixed(3), yaw: +cam.rotation.y.toFixed(3), pitch: +cam.rotation.x.toFixed(3), fov: +cam.fov.toFixed(1) },
@@ -3141,7 +3422,20 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         heldPlane: heldPlane.visible,
         avatarVisible: avatar.visible,
         joy: { mode: joyMode, active: joyId !== null, floatShow: !!(joyEl && joyEl.classList.contains('show')), x: +joyVec.x.toFixed(3), y: +joyVec.y.toFixed(3) },
-        city: { total: cityLog.total, intrude: cityLog.intrude, near: cityLog.near, mid: cityLog.mid, far: cityLog.far, across: cityLog.across, own: cityLog.own, water: [WATER_Z0, WATER_Z1] },
+        city: { total: cityLog.total, intrude: cityLog.intrude, near: cityLog.near, mid: cityLog.mid, far: cityLog.far, across: cityLog.across, own: cityLog.own, water: [WATER_Z0, WATER_Z1], neon: cityLog.neon || 0 },
+        pbr: {
+          toneMapping: ren.toneMapping, exposure: ren.toneMappingExposure,
+          coatStd: !!(coat.material && coat.material.isMeshStandardMaterial), coatRough: coat.material.roughness, coatMetal: coat.material.metalness,
+          nearStd: !!(matNear.isMeshStandardMaterial), nearHasEmissiveMap: !!matNear.emissiveMap, nearRough: matNear.roughness,
+          midStd: !!(matMid.isMeshStandardMaterial), midGlassRough: matMidGlass.roughness, midGlassMetal: matMidGlass.metalness, midGlassCount: midGlass.length,
+          farGlassCount: farGlass.length, acrossGlassCount: acrossGlass.length,
+          roofRough: roofMat.roughness, roofStd: !!(roofMat.isMeshStandardMaterial), roofHasRoughMap: !!roofMat.roughnessMap,
+          woodStd: !!(woodMat.isMeshStandardMaterial), woodRough: woodMat.roughness,
+          concStd: !!(concMat.isMeshStandardMaterial), concRough: concMat.roughness,
+          waterStd: !!(water.material && water.material.isMeshStandardMaterial), waterRough: water.material.roughness, waterMetal: water.material.metalness,
+          glowSprites: countGlowSprites(), planeGlow: planeGlow.visible
+        },
+        tail: tailClear(scarfTail), tailFront: tailClear(scarfFront), tailRot: { x: +scarfTail.rotation.x.toFixed(3), z: +scarfTail.rotation.z.toFixed(3) },
         shortView: shortView,
         reduced: REDUCE
       };
@@ -3173,7 +3467,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
   }
   window.__rooftopState = function () {
     if (mode === '3d' && ctrl3d && ctrl3d.state) return ctrl3d.state();
-    return { step: '2d', mode: mode, joy: { mode: joyMode } };
+    return { step: '2e', mode: mode, joy: { mode: joyMode } };
   };
 })();
 </script>
