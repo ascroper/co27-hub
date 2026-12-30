@@ -1151,10 +1151,8 @@ body.mode-2d .move-ui{display:none}
       if (!(window.WebGLRenderingContext || window.WebGL2RenderingContext)) return false;
       var c = document.createElement('canvas');
       var gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
-      if (!gl) return false;
-      var lose = gl.getExtension && gl.getExtension('WEBGL_lose_context');
-      if (lose) lose.loseContext();
-      return true;
+      // 일회용 컨텍스트는 참조만 버린다 (loseContext()는 Chrome이 간헐적으로 CONTEXT_LOST 경고를 남겨 콘솔 경고 0을 깨뜨림)
+      return !!gl;
     } catch (e) { return false; }
   }
   function cleanupGL() {
