@@ -3,9 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0A0F24">
+<meta name="theme-color" content="#0a0f24">
 <title>옥상에서 한 줄</title>
 <meta name="description" content="서울의 밤 옥상에서 오늘의 한 줄을 종이비행기로 조용히 날려 보내는 작은 공간. 쓴 문장은 어디에도 저장되지 않아요.">
+<meta property="og:title" content="옥상에서 한 줄">
+<meta property="og:description" content="서울의 밤 옥상에서 오늘 털어버릴 한 줄을 종이비행기로 조용히 날려 보내요. 쓴 문장은 어디에도 저장되지 않아요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ascroper.github.io/co27-hub/rooftop-one-line/">
+<meta property="og:image" content="https://ascroper.github.io/co27-hub/rooftop-one-line/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="서울의 밤 옥상에서 종이비행기가 밤하늘로 날아가는 장면">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="옥상에서 한 줄">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="옥상에서 한 줄">
+<meta name="twitter:description" content="서울의 밤 옥상에서 오늘 털어버릴 한 줄을 종이비행기로 조용히 날려 보내요. 쓴 문장은 어디에도 저장되지 않아요.">
+<meta name="twitter:image" content="https://ascroper.github.io/co27-hub/rooftop-one-line/og-1200x630.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0F24'/%3E%3Ccircle cx='45' cy='19' r='8' fill='%23FFF1CF'/%3E%3Cpath d='M11 39l42-15-15 32-8-13-19 5 8-9z' fill='%23FFD08A'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:dark}
@@ -49,6 +63,18 @@ body.flying .fb-trails{opacity:.35}
 .brand-count{font-size:11.5px;line-height:1.3;color:#8E99BC;letter-spacing:.005em}
 .info-btn{pointer-events:auto;min-height:38px;padding:0 15px;border-radius:999px;border:1px solid rgba(142,153,188,.38);background:rgba(15,23,48,.68);color:#EEF1FF;font-size:14px;font-weight:500;line-height:1;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .2s,border-color .2s}
 .info-btn:hover{background:rgba(24,35,68,.8);border-color:rgba(175,192,235,.55)}
+.top-actions{display:flex;align-items:center;gap:0;pointer-events:auto}
+.sound-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:rgba(238,241,255,.62);font-size:13px;font-weight:400;line-height:1;letter-spacing:.01em;cursor:pointer;text-shadow:0 1px 8px rgba(5,8,20,.85);-webkit-tap-highlight-color:transparent;transition:color .25s ease}
+.sound-btn:hover{color:rgba(238,241,255,.86)}
+.sound-btn:active{opacity:.72}
+.sound-btn svg{display:block;width:18px;height:18px;flex:none}
+.sound-btn .spk{fill:currentColor;opacity:.88}
+.sound-btn .wave{display:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+.sound-btn .slash{display:block;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;opacity:.72}
+.sound-btn[aria-pressed="true"]{color:#FFD9A0}
+.sound-btn[aria-pressed="true"] .wave{display:block}
+.sound-btn[aria-pressed="true"] .slash{display:none}
+.sound-btn .sound-lbl{white-space:nowrap}
 
 #toast{position:absolute;left:50%;top:calc(66px + env(safe-area-inset-top,0px));z-index:20;transform:translate(-50%,-6px);max-width:calc(100vw - 36px);padding:11px 20px;border-radius:999px;background:rgba(238,241,255,.96);color:#17204A;font-size:14.5px;font-weight:500;line-height:1.35;letter-spacing:-.01em;text-align:center;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 8px 24px rgba(4,7,20,.28);transition:opacity .36s ease,transform .36s ease,visibility .36s}
 #toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
@@ -73,27 +99,34 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
 .calm-close{flex:none;align-self:center;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid #3C4C7A;background:rgba(15,23,48,.35);color:#C9D4F2;font-size:12px;font-weight:500;line-height:1;cursor:pointer;touch-action:manipulation}
 @keyframes calmIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 
-/* info sheet */
-.backdrop{position:fixed;inset:0;z-index:30;background:rgba(4,7,20,.66);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .22s ease}
+/* info sheet — 밤하늘 위 종이쪽지 (테두리 박스 0, 반투명 블러) */
+.backdrop{position:fixed;inset:0;z-index:30;background:rgba(4,7,20,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .22s ease}
 .backdrop.on{opacity:1}
-.sheet{position:fixed;left:50%;bottom:0;z-index:31;width:min(100%,460px);max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#0F1730;border:1px solid #26345F;border-bottom:0;border-radius:24px 24px 0 0;padding:6px 20px calc(14px + env(safe-area-inset-bottom,0px));color:#EEF1FF;box-shadow:0 -16px 48px rgba(2,4,14,.55);opacity:0;transform:translate(-50%,18px);transition:opacity .22s ease,transform .24s ease}
+.sheet{position:fixed;left:50%;bottom:0;z-index:31;width:min(100%,460px);max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(10,15,36,.66);-webkit-backdrop-filter:blur(18px) saturate(115%);backdrop-filter:blur(18px) saturate(115%);border:0;border-radius:22px 22px 0 0;padding:12px calc(24px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(24px + env(safe-area-inset-left,0px));color:#EEF1FF;box-shadow:0 -1px 0 rgba(255,255,255,.07),0 -18px 60px rgba(2,4,14,.42);opacity:0;transform:translate(-50%,18px);transition:opacity .22s ease,transform .24s ease}
 .sheet.on{opacity:1;transform:translate(-50%,0)}
-.sheet-grip{width:38px;height:4px;border-radius:99px;background:#3C4C7A;margin:0 auto 9px}
-.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
-.sheet h2{margin:0;font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.02em}
-.sheet-sub{margin:3px 0 0;font-size:13px;line-height:1.45;color:#AEB9DB;letter-spacing:-.01em}
-.sheet-x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #2A3A66;background:rgba(255,255,255,.04);color:#DDE4FF;font-size:18px;line-height:1;cursor:pointer}
-.sheet-section{padding:9px 0;border-top:1px solid rgba(60,76,122,.5)}
-.sheet-section h3{margin:0 0 3px;font-size:14px;font-weight:600;line-height:1.4;letter-spacing:-.01em;color:#EEF1FF}
-.sheet-section p{margin:0;font-size:13.5px;line-height:1.58;color:#C9D4F2;letter-spacing:-.01em;word-break:keep-all}
-.sheet-lead{padding:0 0 10px!important;font-size:14px!important;color:#E4E9FB!important}
-.help-list{list-style:none;margin:5px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
-.help-list a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:#141E3A;border:1px solid rgba(60,76,122,.55);color:#EEF1FF;text-decoration:none;font-size:13.5px;line-height:1.35;letter-spacing:-.01em}
-.help-list a:active{background:#1B2748}
-.help-list b{font-weight:600;color:#FFD9A0}
-.help-list em{flex:none;font-style:normal;font-size:12px;color:#AEB9DB}
-.sheet-foot{margin-top:2px;padding-top:9px;border-top:1px solid rgba(60,76,122,.5);display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;font-size:12px;line-height:1.45;color:#8E99BC}
-.sheet-close-btn{width:100%;height:44px;margin-top:10px;border-radius:14px;border:1px solid #3C4C7A;background:#1A2440;color:#EEF1FF;font-size:15px;font-weight:500;line-height:1;cursor:pointer}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sheet h2{margin:0;font-size:14.5px;font-weight:500;line-height:1.3;letter-spacing:.01em;color:rgba(238,241,255,.72)}
+.sheet-x{flex:none;width:44px;height:44px;margin-right:-10px;border:0;background:none;color:rgba(238,241,255,.6);font-size:21px;font-weight:300;line-height:1;cursor:pointer}
+.sheet-x:active{color:rgba(238,241,255,.9)}
+.sheet-note{margin:6px 0 0;font-size:14px;line-height:1.78;letter-spacing:-.003em;color:rgba(238,241,255,.88);word-break:keep-all}
+.sheet-note + .sheet-note{margin-top:8px;font-size:13.5px;color:rgba(238,241,255,.64)}
+.sheet-rule{height:1px;margin:20px 0 14px;background:rgba(255,255,255,.08)}
+.sheet-help-label{margin:0 0 2px;font-size:11.5px;font-weight:400;line-height:1.4;letter-spacing:.06em;color:rgba(238,241,255,.42)}
+.help-list{list-style:none;margin:0;padding:0}
+.help-list li{border-bottom:1px solid rgba(255,255,255,.08)}
+.help-list li:last-child{border-bottom:0}
+.help-list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 2px;color:rgba(238,241,255,.86);text-decoration:none;font-size:13.5px;line-height:1.35;letter-spacing:-.005em;-webkit-tap-highlight-color:transparent}
+.help-list a:active{color:#FFD9A0}
+.help-list .num{flex:none;min-width:68px;font-size:13.5px;font-weight:500;color:#FFD9A0;font-variant-numeric:tabular-nums}
+.help-list .name{flex:1;min-width:0}
+.help-list .time{flex:none;font-size:12px;color:rgba(238,241,255,.45)}
+.help-list li.pair{display:flex;align-items:center}
+.help-list li.pair a{flex:1;min-width:0}
+.help-list li.pair .num{min-width:0;margin-right:6px}
+.sheet-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.sheet-credit{font-size:11.5px;line-height:1.4;color:rgba(238,241,255,.36);letter-spacing:.005em}
+.sheet-close-btn{border:0;background:none;min-height:44px;padding:0 2px;color:rgba(238,241,255,.72);font-size:13.5px;font-weight:400;line-height:1;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(255,255,255,.24);text-underline-offset:4px;-webkit-tap-highlight-color:transparent}
+.sheet-close-btn:active{color:#EEF1FF}
 
 @media (prefers-reduced-motion: reduce){
   .fb-trail{animation:none!important;opacity:.26!important}
@@ -111,7 +144,7 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
 }
 </style>
 </head>
-<body data-app="rooftop-one-line" data-step="2a">
+<body data-app="rooftop-one-line" data-step="2a1">
 
 <!-- 2D fallback scene (shown only when WebGL is unavailable) -->
 <div id="fallback" class="fallback" hidden aria-hidden="true">
@@ -194,7 +227,18 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
       <span class="brand-title">옥상에서 한 줄</span>
       <span class="brand-count" id="count">오늘 보낸 비행기 0대</span>
     </div>
-    <button id="infoBtn" class="info-btn" type="button" aria-haspopup="dialog" aria-controls="infoSheet">안내</button>
+    <div class="top-actions">
+      <button id="soundBtn" class="sound-btn" type="button" aria-pressed="false" aria-label="밤 소리">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path class="spk" d="M4 9.4h3.2L11.8 5.6v12.8L7.2 14.6H4z"/>
+          <path class="wave" d="M14.8 9a4.2 4.2 0 0 1 0 6"/>
+          <path class="wave" d="M17.4 6.5a7.8 7.8 0 0 1 0 11"/>
+          <path class="slash" d="M4.6 4.6l14.8 14.8"/>
+        </svg>
+        <span class="sound-lbl">소리</span>
+      </button>
+      <button id="infoBtn" class="info-btn" type="button" aria-haspopup="dialog" aria-controls="infoSheet">안내</button>
+    </div>
   </header>
 
   <div id="toast" role="status" aria-live="polite">오늘 밤 서울 하늘로 보냈어요</div>
@@ -218,44 +262,28 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
 
 <div id="sheetBackdrop" class="backdrop" aria-hidden="true" hidden></div>
 <section id="infoSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
-  <div class="sheet-grip" aria-hidden="true"></div>
   <div class="sheet-head">
-    <div>
-      <h2 id="sheetTitle">옥상에서 한 줄</h2>
-      <p class="sheet-sub">작은 밤 옥상에 오신 걸 환영해요</p>
-    </div>
+    <h2 id="sheetTitle">옥상에서 한 줄</h2>
     <button id="sheetClose" class="sheet-x" type="button" aria-label="안내 닫기">×</button>
   </div>
-
-  <p class="sheet-lead sheet-section" style="border-top:0;padding-top:2px">감정 정리용 작은 밤 옥상이에요. 의료·상담·치료 서비스가 아니에요.</p>
-
-  <div class="sheet-section">
-    <h3>문장은 남지 않아요</h3>
-    <p>입력한 문장은 어디에도 저장되거나 전송되지 않아요. 이 기기에는 오늘 보낸 횟수만 임시로 기록돼요.</p>
-  </div>
-
-  <div class="sheet-section">
-    <h3>밤하늘의 다른 불빛</h3>
-    <p>최근 다른 사람이 날린 비행기의 색·궤적·개수만 익명으로 기록해요. 입력한 문장은 절대 서버로 전송·저장되지 않아요.</p>
-  </div>
-
-  <div class="sheet-section">
-    <h3>힘들 때 연락할 곳</h3>
-    <ul class="help-list">
-      <li><a href="tel:109"><span><b>109</b> 자살예방상담전화</span><em>24시간</em></a></li>
-      <li><a href="tel:1388"><span><b>1388</b> 청소년전화</span></a></li>
-      <li><a href="tel:1577-0199"><span><b>1577-0199</b> 정신건강상담전화</span></a></li>
-      <li><a href="tel:1366"><span><b>1366</b> 여성긴급전화</span></a></li>
-      <li><a href="tel:112"><span><b>112</b> 경찰</span></a></li>
-      <li><a href="tel:119"><span><b>119</b> 소방·구급</span></a></li>
-    </ul>
-  </div>
-
+  <p class="sheet-note">잠깐 머물다 가는 작은 밤 옥상이에요. 상담이나 치료 서비스는 아니에요.</p>
+  <p class="sheet-note">적은 문장은 어디에도 저장하거나 보내지 않아요. 하늘을 스치는 다른 불빛은 색과 궤적, 개수만 익명으로 남겨요.</p>
+  <div class="sheet-rule" aria-hidden="true"></div>
+  <p class="sheet-help-label">도움이 필요할 때</p>
+  <ul class="help-list">
+    <li><a href="tel:109"><span class="num">109</span><span class="name">자살예방상담전화</span><span class="time">24시간</span></a></li>
+    <li><a href="tel:1388"><span class="num">1388</span><span class="name">청소년전화</span></a></li>
+    <li><a href="tel:1577-0199"><span class="num">1577-0199</span><span class="name">정신건강상담전화</span></a></li>
+    <li><a href="tel:1366"><span class="num">1366</span><span class="name">여성긴급전화</span></a></li>
+    <li class="pair">
+      <a href="tel:112"><span class="num">112</span><span class="name">경찰</span></a>
+      <a href="tel:119"><span class="num">119</span><span class="name">소방·구급</span></a>
+    </li>
+  </ul>
   <div class="sheet-foot">
-    <span>Three.js (MIT)</span>
-    <span>만든 곳 백일당</span>
+    <span class="sheet-credit">백일당 · Three.js (MIT)</span>
+    <button id="sheetCloseBottom" class="sheet-close-btn" type="button">닫기</button>
   </div>
-  <button id="sheetCloseBottom" class="sheet-close-btn" type="button">닫기</button>
 </section>
 
 <script src="three.min.js"></script>
@@ -533,6 +561,329 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
   backdrop.addEventListener('click', closeSheet);
   sheet.addEventListener('click', function (e) { e.stopPropagation(); });
 
+  // ---------- Step 2-A-1: 밤 사운드 (Web Audio 합성 · 외부 음원 0KB · 기본 OFF · 켜짐 상태 저장 안 함) ----------
+  var sound = (function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var MASTER_MAX = 0.14;                 // 총 마스터 게인 상한 (귀가 편한 선)
+    var WIND_GAIN = 0.032;                 // 바람 최종 게인
+    var FOLD_GAIN = 0.04;                  // 종이 접기 톡 (최종)
+    var FLY_GAIN = 0.055;                  // 날리기 바람 스윕 (최종)
+    var PAD_PEAK = 0.04;                   // 코드 한 음(sine+triangle 합) 상대 게인
+    var BELL_PEAK = 0.052;                 // 벨/펠트 피아노 한 음 (상대)
+    // Fmaj7 → Em7 → Dm7 → Cmaj7 (느린 4코드 순환)
+    var CHORDS = [
+      [174.61, 220.00, 261.63, 329.63],
+      [164.81, 246.94, 293.66, 392.00],
+      [146.83, 220.00, 261.63, 349.23],
+      [130.81, 196.00, 246.94, 329.63]
+    ];
+    var BELL_NOTES = [440.00, 493.88, 523.25, 587.33, 659.25, 783.99];
+    var btn = $('soundBtn');
+    var on = false, ctx = null, master = null;
+    var gen = 0;
+    var padTimer = 0, bellTimer = 0, chordIdx = 0, bellIdx = 0;
+    var timers = [], sfxTimers = [], sources = [], nodes = [];
+    var windBuf = null, noiseBuf = null;
+    var padLP = null, bellLP = null, dSend = null;
+
+    function setPressed(v) {
+      if (btn) btn.setAttribute('aria-pressed', v ? 'true' : 'false');
+    }
+    function later(fn, ms) {
+      var g = gen;
+      var id = setTimeout(function () {
+        if (g !== gen || !on || !ctx) return;
+        fn();
+      }, ms);
+      timers.push(id);
+      return id;
+    }
+    function clearTimers() {
+      for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
+      timers = []; padTimer = 0; bellTimer = 0;
+    }
+    function cancelSfx() {
+      for (var i = 0; i < sfxTimers.length; i++) clearTimeout(sfxTimers[i]);
+      sfxTimers = [];
+    }
+    function track(node) { sources.push(node); return node; }
+    function hold(node) { nodes.push(node); return node; }
+
+    // 4초 브라운 노이즈 루프 (끝과 처음을 크로스페이드해 이음매가 들리지 않는다)
+    function makeWindBuffer() {
+      var sr = ctx.sampleRate;
+      var len = Math.floor(sr * 4);
+      var xf = Math.floor(sr * 0.35);
+      var raw = new Float32Array(len + xf);
+      var last = 0, sum = 0;
+      for (var i = 0; i < raw.length; i++) {
+        last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+        raw[i] = last; sum += last;
+      }
+      var mean = sum / raw.length;
+      var buf = ctx.createBuffer(1, len, sr);
+      var d = buf.getChannelData(0);
+      for (var k = 0; k < len; k++) {
+        if (k < xf) {
+          var a = Math.sin(k / xf * Math.PI / 2), b = Math.cos(k / xf * Math.PI / 2);
+          d[k] = (raw[k] - mean) * a + (raw[len + k] - mean) * b;
+        } else {
+          d[k] = raw[k] - mean;
+        }
+      }
+      var sq = 0;
+      for (var m = 0; m < len; m++) sq += d[m] * d[m];
+      var rms = Math.sqrt(sq / len) || 1;
+      var norm = 0.25 / rms;
+      for (var n = 0; n < len; n++) d[n] *= norm;
+      return buf;
+    }
+    function makeNoiseBuffer() {
+      var sr = ctx.sampleRate, len = Math.floor(sr * 1.6);
+      var buf = ctx.createBuffer(1, len, sr);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      return buf;
+    }
+
+    function buildGraph() {
+      windBuf = windBuf || makeWindBuffer();
+      noiseBuf = noiseBuf || makeNoiseBuffer();
+      master = hold(ctx.createGain());
+      master.gain.value = 0;
+      master.connect(ctx.destination);
+
+      // 1) 밤 옥상 바람: lowpass 320Hz Q 0.7 → gain 0.032(상대 0.229) → master, LFO 0.07Hz
+      var src = ctx.createBufferSource();
+      src.buffer = windBuf; src.loop = true;
+      var lp = hold(ctx.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.value = 320; lp.Q.value = 0.7;
+      var windLevel = hold(ctx.createGain());
+      windLevel.gain.value = WIND_GAIN / MASTER_MAX;
+      var lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.07;
+      var lfoGain = hold(ctx.createGain()); lfoGain.gain.value = 0.06;
+      lfo.connect(lfoGain); lfoGain.connect(windLevel.gain);
+      src.connect(lp); lp.connect(windLevel); windLevel.connect(master);
+      src.start(); lfo.start();
+      track(src); track(lfo);
+
+      // 2) 밤 피아노·패드: lowpass 900Hz → master, 얇은 딜레이(0.42s) 한 줄기
+      padLP = hold(ctx.createBiquadFilter()); padLP.type = 'lowpass'; padLP.frequency.value = 900; padLP.Q.value = 0.4;
+      padLP.connect(master);
+      dSend = hold(ctx.createGain()); dSend.gain.value = 0.20;
+      var delay = hold(ctx.createDelay(1.2)); delay.delayTime.value = 0.42;
+      var dLP = hold(ctx.createBiquadFilter()); dLP.type = 'lowpass'; dLP.frequency.value = 650;
+      var dFb = hold(ctx.createGain()); dFb.gain.value = 0.26;
+      var dOut = hold(ctx.createGain()); dOut.gain.value = 0.55;
+      padLP.connect(dSend); dSend.connect(delay); delay.connect(dLP);
+      dLP.connect(dFb); dFb.connect(delay); dLP.connect(dOut); dOut.connect(master);
+
+      // 3) 벨/펠트 피아노: lowpass 1100Hz → master (+같은 딜레이)
+      bellLP = hold(ctx.createBiquadFilter()); bellLP.type = 'lowpass'; bellLP.frequency.value = 1100; bellLP.Q.value = 0.4;
+      bellLP.connect(master);
+      bellLP.connect(dSend);
+    }
+
+    function voice(freq, t0, dur, vel) {
+      var attack = 1.5 + Math.random() * 0.8;
+      var release = 3.4 + Math.random() * 1.0;
+      var end = t0 + dur + release;
+      var peak = PAD_PEAK * (vel || 1);
+      var g = hold(ctx.createGain());
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(peak, t0 + attack);
+      g.gain.setValueAtTime(peak, t0 + Math.max(attack + 0.01, dur));
+      g.gain.linearRampToValueAtTime(0.0001, end);
+      g.connect(padLP);
+      var o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = freq;
+      var g1 = hold(ctx.createGain()); g1.gain.value = 0.66;
+      var o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = freq * 1.003; o2.detune.value = 4;
+      var g2 = hold(ctx.createGain()); g2.gain.value = 0.34;
+      o1.connect(g1); g1.connect(g); o2.connect(g2); g2.connect(g);
+      o1.start(t0); o2.start(t0);
+      o1.stop(end + 0.05); o2.stop(end + 0.05);
+      track(o1); track(o2);
+    }
+    function playChord() {
+      if (!ctx || !on || !padLP) return;
+      var notes = CHORDS[chordIdx % CHORDS.length];
+      chordIdx++;
+      var dur = 6.6 + Math.random() * 2.2;               // 6.6~8.8초 간격
+      var t0 = ctx.currentTime + 0.06;
+      for (var i = 0; i < notes.length; i++) {
+        voice(notes[i], t0 + i * 0.11 + Math.random() * 0.05, dur, i === notes.length - 1 ? 1.1 : 0.94);
+      }
+      padTimer = later(function () { padTimer = 0; playChord(); }, Math.round(dur * 1000));
+    }
+    function playBell() {
+      if (!ctx || !on || !bellLP) return;
+      var f = BELL_NOTES[bellIdx % BELL_NOTES.length];
+      bellIdx++;
+      if (Math.random() < 0.4) f = BELL_NOTES[Math.floor(Math.random() * BELL_NOTES.length)];
+      var t = ctx.currentTime + 0.04;
+      var decay = 2.1 + Math.random() * 1.0;
+      var g = hold(ctx.createGain());
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(BELL_PEAK, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      var o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = f;
+      var o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2.004;
+      var g2 = hold(ctx.createGain()); g2.gain.value = 0.26;
+      o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(bellLP);
+      o1.start(t); o2.start(t);
+      o1.stop(t + decay + 0.05); o2.stop(t + decay + 0.05);
+      track(o1); track(o2);
+    }
+    function scheduleBell() {
+      var gap = 3400 + Math.random() * 3600;             // 3.4~7.0초마다 가끔 한 음
+      bellTimer = later(function () { playBell(); scheduleBell(); }, Math.round(gap));
+    }
+
+    // 3) 종이 접기·날리기 효과음 (소리 켜져 있을 때만)
+    function sfxFold() {
+      var t0 = ctx.currentTime + 0.02;
+      for (var k = 0; k < 2; k++) {
+        var t = t0 + k * 0.14;
+        var src = ctx.createBufferSource(); src.buffer = noiseBuf;
+        var bp = hold(ctx.createBiquadFilter()); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 1.2;
+        var g = hold(ctx.createGain());
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(FOLD_GAIN / MASTER_MAX, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+        src.connect(bp); bp.connect(g); g.connect(master);
+        src.start(t, Math.random() * 0.5, 0.11);
+        track(src);
+      }
+    }
+    function sfxFly() {
+      var t = ctx.currentTime + 0.02;
+      var dur = 1.4;
+      var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      var bp = hold(ctx.createBiquadFilter()); bp.type = 'bandpass'; bp.Q.value = 0.8;
+      bp.frequency.setValueAtTime(500, t);
+      bp.frequency.linearRampToValueAtTime(1200, t + 0.55);
+      bp.frequency.linearRampToValueAtTime(300, t + dur);
+      var g = hold(ctx.createGain());
+      var peak = FLY_GAIN / MASTER_MAX;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.22);
+      g.gain.setValueAtTime(peak, t + 0.9);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp); bp.connect(g); g.connect(master);
+      src.start(t); src.stop(t + dur + 0.05);
+      track(src);
+    }
+    function queueSfx(which, delayMs) {
+      if (!on || !ctx) return;
+      sfxTimers.push(setTimeout(function () {
+        if (!on || !ctx || ctx.state !== 'running' || !master) return;
+        if (which === 'fold') sfxFold(); else sfxFly();
+      }, delayMs));
+    }
+
+    function teardownNodes() {
+      for (var i = 0; i < sources.length; i++) {
+        var s = sources[i];
+        try { s.onended = null; } catch (e) {}
+        try { s.stop(); } catch (e) {}
+        try { s.disconnect(); } catch (e) {}
+      }
+      sources = [];
+      for (var j = 0; j < nodes.length; j++) {
+        try { nodes[j].disconnect(); } catch (e) {}
+      }
+      nodes = [];
+      master = null; padLP = null; bellLP = null; dSend = null;
+    }
+
+    function begin() {
+      clearTimers();
+      teardownNodes();
+      buildGraph();
+      chordIdx = 0;
+      bellIdx = Math.floor(Math.random() * 3);
+      var t = ctx.currentTime;
+      try {
+        master.gain.cancelScheduledValues(t);
+        master.gain.setValueAtTime(0.0001, t);
+        master.gain.linearRampToValueAtTime(MASTER_MAX, t + 1.8);   // 1.8초 페이드인
+      } catch (e) {}
+      later(playChord, 500);
+      later(scheduleBell, 4500);
+    }
+
+    function onVisibility(hidden) {
+      if (!ctx || !on) return;
+      if (hidden) {
+        clearTimers();
+        if (ctx.state === 'running') {
+          try { var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        }
+      } else {
+        var go = function () {
+          if (!on || !ctx) return;
+          if (!padTimer) padTimer = later(function () { padTimer = 0; playChord(); }, 500);
+          if (!bellTimer) bellTimer = later(function () { playBell(); scheduleBell(); }, 3200);
+        };
+        if (ctx.state === 'suspended') {
+          try { var pr = ctx.resume(); if (pr && pr.then) pr.then(go, function () {}); else go(); } catch (e) {}
+        } else {
+          go();
+        }
+      }
+    }
+
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (!AC) return;
+        if (on) {
+          // 끄기: 0.3초 페이드아웃 후 노드 정리 + suspend
+          on = false; gen++;
+          setPressed(false);
+          clearTimers(); cancelSfx();
+          if (!ctx || !master) return;
+          var t = ctx.currentTime;
+          try {
+            if (master.gain.cancelAndHoldAtTime) master.gain.cancelAndHoldAtTime(t);
+            else master.gain.cancelScheduledValues(t);
+            master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), t);
+            master.gain.linearRampToValueAtTime(0, t + 0.3);
+          } catch (e) {}
+          var g = gen;
+          setTimeout(function () {
+            if (g !== gen || on) return;
+            teardownNodes();
+            if (ctx && ctx.state === 'running') {
+              try { var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+            }
+          }, 340);
+          return;
+        }
+        // 켜기: 클릭 핸들러 안에서 AudioContext 생성 → suspended면 resume
+        try { if (!ctx) ctx = new AC(); } catch (e) { AC = null; return; }
+        on = true; gen++;
+        var myGen = gen;
+        setPressed(true);
+        if (ctx.state === 'suspended') {
+          try {
+            var pr = ctx.resume();
+            if (pr && pr.then) pr.then(function () { if (on && myGen === gen) begin(); }, function () { if (myGen === gen) { on = false; gen++; setPressed(false); } });
+            else if (on && myGen === gen) begin();
+          } catch (e) { if (myGen === gen) begin(); }
+        } else {
+          begin();
+        }
+      });
+    }
+
+    return {
+      isOn: function () { return on; },
+      fold: function (ms) { queueSfx('fold', ms); },
+      fly: function (ms) { queueSfx('fly', ms); },
+      visibility: onVisibility
+    };
+  })();
+  document.addEventListener('visibilitychange', function () { sound.visibility(document.hidden); });
+
   // 토스트 · 보내기 공통 흐름
   var toast = $('toast'), toastTimer = 0;
   function showToast() {
@@ -569,6 +920,9 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
     $('b').disabled = true;
     hideToast();
     bumpCount();
+    // Step 2-A-1: 소리가 켜져 있을 때만 접기·날리기 효과음 예약 (3D: 접기 0.85초·이륙 2.35초 / 2D: 0.85초·0.95초)
+    sound.fold(850);
+    sound.fly(mode === '3d' ? 2350 : 950);
     // Step 2-A: 서버에는 color(0|1)와 seed(0~999999) 두 숫자만 보낸다. 문장은 절대 보내지 않는다.
     sendLaunch(Math.random() < .5 ? 0 : 1, Math.floor(Math.random() * 999999));
     noteCrisis(text);
