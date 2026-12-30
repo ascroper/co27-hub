@@ -1354,7 +1354,7 @@ body.mode-2d .move-ui{display:none}
     scene.add(avatar);
     var torso = new T.Group();
     avatar.add(torso);
-    var coatMat = new T.MeshLambertMaterial({ color: 0xf6e7c8, emissive: 0x4a3a24 }), sleeveMat = new T.MeshLambertMaterial({ color: 0xe9d7b4, emissive: 0x40321e }), headMat = new T.MeshLambertMaterial({ color: 0xfbf0da, emissive: 0x54432c }), legMat = new T.MeshLambertMaterial({ color: 0x6c5b4a, emissive: 0x1a130d }), shoeMat = new T.MeshLambertMaterial({ color: 0x473d36, emissive: 0x120e0b });
+    var coatMat = new T.MeshLambertMaterial({ color: 0xffe9c6, emissive: 0x6a4a22 }), sleeveMat = new T.MeshLambertMaterial({ color: 0xf2ddb6, emissive: 0x5c4224 }), headMat = new T.MeshLambertMaterial({ color: 0xfff3dd, emissive: 0x6e5330 }), legMat = new T.MeshLambertMaterial({ color: 0x6c5b4a, emissive: 0x1a130d }), shoeMat = new T.MeshLambertMaterial({ color: 0x473d36, emissive: 0x120e0b });
     var coat = new T.Mesh(new T.CylinderGeometry(.16, .29, .58, 9), coatMat);
     coat.position.y = .58; torso.add(coat);                           // 코트 y .29 ~ .87
     var shoulders = new T.Mesh(new T.SphereGeometry(.185, 10, 7), coatMat);
