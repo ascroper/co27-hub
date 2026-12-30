@@ -76,7 +76,8 @@ body.flying .fb-trails{opacity:.35}
 .sound-btn[aria-pressed="true"] .slash{display:none}
 .sound-btn .sound-lbl{white-space:nowrap}
 
-#toast{position:absolute;left:50%;top:calc(66px + var(--sat,0px));z-index:20;transform:translate(-50%,-6px);max-width:calc(100vw - 36px);padding:11px 20px;border-radius:999px;background:rgba(238,241,255,.96);color:#17204A;font-size:14.5px;font-weight:500;line-height:1.35;letter-spacing:-.01em;text-align:center;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 8px 24px rgba(4,7,20,.28);transition:opacity .36s ease,transform .36s ease,visibility .36s}
+#toast{position:absolute;left:50%;top:calc(66px + var(--sat,0px));z-index:20;transform:translate(-50%,-6px);max-width:calc(100vw - 24px);padding:11px 20px;border-radius:999px;background:rgba(238,241,255,.96);color:#17204A;font-size:14.5px;font-weight:500;line-height:1.35;letter-spacing:-.01em;text-align:center;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;box-shadow:0 8px 24px rgba(4,7,20,.28);transition:opacity .36s ease,transform .36s ease,visibility .36s}
+@media (max-width:360px){#toast{white-space:normal;overflow-wrap:anywhere}}   /* Step 2-F(N8): 아주 좁은 폭(320px 등)에서만 두 줄 허용 */
 #toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 
 /* Step 2-E: 하단 단일 기준 좌표계 — .bottom-wrap(flex column, 화면 바닥 기준) 안에서 move-ui가 dock 바로 위에 16px 간격으로 자연 배치된다.
@@ -91,7 +92,8 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
 #b{flex:none;height:50px;min-width:88px;padding:0 20px;border-radius:25px;border:0;background:#FFD08A;color:#2A1C0A;font-size:16px;font-weight:600;line-height:1;cursor:pointer;box-shadow:0 4px 16px rgba(4,7,20,.3);transition:opacity .2s,transform .12s}
 #b:active:not(:disabled){transform:scale(.97)}
 #b:disabled{opacity:.45;cursor:default}
-.safe-note{margin:0;text-align:center;font-size:13px;line-height:1.45;color:#8E99BC;letter-spacing:-.005em;text-shadow:0 1px 6px rgba(4,7,20,.9)}
+/* Step 2-F: 반투명 pill 배경 + 밝은 글자 — 밝은 창문·물빛 위에서도 AA 4.5:1+ (기존 3.57:1) */
+.safe-note{margin:0;align-self:center;max-width:100%;text-align:center;font-size:13px;line-height:1.45;color:#D2DAF2;letter-spacing:-.005em;padding:3px 12px;border-radius:999px;background:rgba(10,15,36,.72);text-shadow:0 1px 6px rgba(4,7,20,.9)}
 
 /* quiet 109 panel */
 .calm-panel{display:flex;align-items:flex-start;gap:10px;background:#1A2440;border:1px solid #3C4C7A;border-radius:16px;padding:11px 12px 11px 15px;color:#E8EDFF;box-shadow:0 8px 24px rgba(4,7,20,.32);animation:calmIn .28s ease both}
@@ -152,20 +154,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
 @keyframes deskHint{0%{opacity:0}7%{opacity:1}80%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media (hover:none),(pointer:coarse){.desk-hint{display:none}}
 @media (max-width:759px){.desk-hint{display:none}}
-@media (max-height:500px){
-  .dock{gap:4px;padding-bottom:calc(8px + var(--sab,0px))}
-  #t{height:42px;font-size:15px;padding:0 16px}
-  #b{height:42px;min-width:78px;padding:0 16px;font-size:15px}
-  .safe-note{font-size:11.5px;line-height:1.3}
-  .joy{width:78px;height:78px}
-  .joy-knob{width:32px;height:32px;margin:-16px 0 0 -16px}
-  .ctx-btn{width:52px;height:52px;font-size:12px}
-  .ctx-btns{gap:8px}
-  .sheet{max-height:94dvh}
-  .sheet-note{line-height:1.55}
-  .sheet-rule{margin:10px 0 8px}
-  .desk-hint{top:calc(14px + var(--sat,0px))}
-}
+/* Step 2-F: 2D 폴백(드래그 회전·걷기 없음)에서는 데스크톱 힌트를 숨긴다 */
+body.mode-2d .desk-hint{display:none}
 @media (max-height:600px){
   .sheet{padding-top:8px}
   .sheet-rule{margin:12px 0 10px}
@@ -182,6 +172,21 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
 .ctx-btn:hover{background:rgba(24,35,68,.5);border-color:rgba(175,192,235,.42)}
 .ctx-btn:active{transform:scale(.96)}
 .ctx-btn[aria-pressed="true"]{color:#FFD9A0;border-color:rgba(255,208,138,.5);background:rgba(22,26,48,.46)}
+/* Step 2-F(N3): 가로 컴팩트 규칙은 기본 .joy/.joy-knob/.ctx-btn/.ctx-btns 규칙 뒤에 와야 같은 특이도에서 이긴다 (844x390 실측 joy 78px · ctx 52px) */
+@media (max-height:500px){
+  .dock{gap:4px;padding-bottom:calc(8px + var(--sab,0px))}
+  #t{height:42px;font-size:15px;padding:0 16px}
+  #b{height:42px;min-width:78px;padding:0 16px;font-size:15px}
+  .safe-note{font-size:11.5px;line-height:1.3;padding:2px 10px}
+  .joy{width:78px;height:78px}
+  .joy-knob{width:32px;height:32px;margin:-16px 0 0 -16px}
+  .ctx-btn{width:52px;height:52px;font-size:12px}
+  .ctx-btns{gap:8px}
+  .sheet{max-height:94dvh}
+  .sheet-note{line-height:1.55}
+  .sheet-rule{margin:10px 0 8px}
+  .desk-hint{top:calc(14px + var(--sat,0px))}
+}
 
 /* 2D 폴백: 하늘 도착 별 반짝임 */
 .fb-spark{position:absolute;left:50%;top:24%;width:72px;height:72px;margin:-36px 0 0 -36px;opacity:0;pointer-events:none;transform:scale(.4)}
@@ -208,7 +213,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
 }
 </style>
 </head>
-<body data-app="rooftop-one-line" data-step="2e">
+<body data-app="rooftop-one-line" data-step="2f">
 
 <!-- 2D fallback scene (shown only when WebGL is unavailable) -->
 <div id="fallback" class="fallback" hidden aria-hidden="true">
@@ -435,6 +440,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
   }
   applyJoyMode();
   // 데스크톱(마우스·트랙패드) 첫 진입 힌트 — 터치 기기에서는 숨긴다
+  var deskHintOk = false;
   (function () {
     var dh = $('deskHint');
     if (!dh) return;
@@ -444,8 +450,11 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     } catch (e) {}
     var touch = (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window);
-    if (!fine || coarse || touch) dh.hidden = true;
+    deskHintOk = fine && !coarse && !touch;
+    if (!deskHintOk) dh.hidden = true;
   })();
+  // Step 2-F(N7): 2D 폴백에서는 걷기·드래그 회전이 없으므로 힌트를 숨기고, 3D로 돌아오면 데스크톱에 한해 다시 보인다
+  function syncDeskHint(is3d) { var dh = $('deskHint'); if (dh) dh.hidden = !(is3d && deskHintOk); }
 
   // ---------- Step 2-A: 하늘 서버 연동 (문장은 절대 보내지 않는다. color·seed 두 숫자만) ----------
   var API_BASE = 'https://rooftop-one-line-api.nudge-student.workers.dev';
@@ -643,11 +652,17 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
   var sheetOpen = false, sheetTimer = 0, lastFocus = null;
   // 시트가 열려 있는 동안 배경(캔버스·UI)은 inert 로 잠근다 (포커스·탭이 시트 안에만 머문다)
   function setBackgroundInert(v) {
-    var els = [document.querySelector('.ui'), $('gl'), $('fallback'), $('card2d')];
-    for (var i = 0; i < els.length; i++) {
-      if (!els[i]) continue;
-      try { els[i].inert = !!v; } catch (e) {}
-      if (v) els[i].setAttribute('aria-hidden', 'true'); else els[i].removeAttribute('aria-hidden');
+    var ui = document.querySelector('.ui');
+    if (ui) {
+      try { ui.inert = !!v; } catch (e) {}
+      if (v) ui.setAttribute('aria-hidden', 'true'); else ui.removeAttribute('aria-hidden');
+    }
+    // Step 2-F(N6): 장식 레이어(#gl·#fallback·#card2d)는 원래부터 aria-hidden="true" — 시트를 닫아도 그대로 보존한다
+    var deco = [$('gl'), $('fallback'), $('card2d')];
+    for (var i = 0; i < deco.length; i++) {
+      if (!deco[i]) continue;
+      try { deco[i].inert = !!v; } catch (e) {}
+      deco[i].setAttribute('aria-hidden', 'true');
     }
   }
   function sheetFocusables() {
@@ -721,12 +736,14 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     var AC = window.AudioContext || window.webkitAudioContext;
     var MASTER_MAX = 0.24;                 // 총 마스터 게인 상한
     var WIND_GAIN = 0.032;                 // 바람 최종 게인 (기존 잔잔한 체감 유지)
-    var FOLD_GAIN = 0.095;                 // 종이 접기 최종 피크 (기준값)
-    var FLY_GAIN = 0.024;                  // 날리기 바람 스윕 (최종) — 은은하게 뒤로
-    var ARRIVE_GAIN = 0.14;                // 하늘 도착 '띠링~' 차임 (최종)
-    var STEP_GAIN = 0.04;                  // Step 2-D 발걸음 최종 피크 (먹먹한 스치기 소리 — 바람보다 조금 위)
-    var PAD_PEAK = 0.04 * 0.14 / MASTER_MAX;    // 코드 한 음 — 기존 최종 체감(0.0056) 유지
-    var BELL_PEAK = 0.052 * 0.14 / MASTER_MAX;  // 벨/펠트 피아노 한 음 — 기존 최종 체감(0.00728) 유지
+    // Step 2-F(A5): 볼륨 순서 = BGM > 비행기 효과음 > 걷는소리 (master 탭 실측 dBFS로 튜닝)
+    var BGM_BOOST = 1.6;                   // 배경(PAD/BELL) 1.6× 상향 — 따뜻한 배경감 유지하며 가장 큰 층
+    var FOLD_GAIN = 0.033;                 // 종이 접기 최종 피크 (구 0.095 → 2F 0.052 → A가중 실측 후 0.033)
+    var FLY_GAIN = 0.016;                  // 날리기 바람 스윕 (구 0.024 → 0.012 → 0.016)
+    var ARRIVE_GAIN = 0.0068;              // 하늘 도착 차임 (구 0.14 → 0.0145 → A가중 실측 후 0.0068 · 3배음 제거 · C5→G5)
+    var STEP_GAIN = 0.05;                  // 발걸음 (구 0.04 → 2F 0.015 → 0.05) — 가장 아래 층, 2-E보다 +1.9dB로 들림 유지
+    var PAD_PEAK = (0.04 * 0.14 / MASTER_MAX) * BGM_BOOST;    // 코드 한 음 (구 0.0056 → 최종 0.0084)
+    var BELL_PEAK = (0.052 * 0.14 / MASTER_MAX) * BGM_BOOST;  // 벨/펠트 피아노 한 음 (구 0.00728 → 최종 0.0109)
     // Fmaj7 → Em7 → Dm7 → Cmaj7 (느린 4코드 순환)
     var CHORDS = [
       [174.61, 220.00, 261.63, 329.63],
@@ -756,6 +773,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       var id = setTimeout(function () {
         timers.delete(id);
         if (g !== gen || !on || !ctx) return;
+        if (ctx.state !== 'running') return;     // Step 2-F(N2): 오디오가 멈춘 동안(통화·녹화·제어센터) 코드·벨을 쌓지 않는다
         fn();
       }, ms);
       timers.add(id);
@@ -1000,33 +1018,32 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       src.start(t); src.stop(t + dur + 0.05);
       onEnded(src, [bp, g]);
     }
-    // Step 2-C 하늘 끝 도착 '띠링~': 한층 얇고 유리알/풍경처럼 맑은 2음 C6(1046.5Hz) → G6(1567.98Hz)
+    // Step 2-F(A2): 하늘 끝 도착 '띠링~' — 3배음(o3 = f×3, 3139.5/4704Hz) 제거 · G6→G5로 한 옥타브 내려 따뜻하게(C5→G5) · 로우패스 1.2kHz · 완만한 어택 0.024s · 짧은 감쇠
     function sfxArrive() {
       var t0 = ctx.currentTime + 0.01;
-      var notes = [1046.50, 1567.98];
-      var rels = [1.25, 1.5];
+      var notes = [523.25, 783.99];
+      var rels = [0.62, 0.78];
       var peaks = [0.86, 1.0];
-      var h3 = [0.035, 0.028];
+      var lp = hold(ctx.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.value = 1200; lp.Q.value = 0.5;
+      lp.connect(master);
+      var lpSend = null;
+      if (dSend) { lpSend = hold(ctx.createGain()); lpSend.gain.value = 0.10; lp.connect(lpSend); lpSend.connect(dSend); }
       for (var k = 0; k < 2; k++) {
-        var t = t0 + k * 0.14;
+        var t = t0 + k * 0.16;
         var f = notes[k];
         var peak = (ARRIVE_GAIN / MASTER_MAX) * peaks[k];
         var rel = rels[k];
         var g = hold(ctx.createGain());
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(peak, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(peak * 0.36, t + 0.16);
+        g.gain.linearRampToValueAtTime(peak, t + 0.024);
+        g.gain.exponentialRampToValueAtTime(peak * 0.42, t + 0.20);
         g.gain.exponentialRampToValueAtTime(0.0001, t + rel);
         var o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = f;
-        var o3 = ctx.createOscillator(); o3.type = 'sine'; o3.frequency.value = f * 3;
-        var g3 = hold(ctx.createGain()); g3.gain.value = h3[k];   // 아주 얇은 3배음 (유리 느낌만 살짝)
-        o1.connect(g); o3.connect(g3); g3.connect(g); g.connect(master);
-        var extras = [o3, g, g3];
-        if (dSend) { var send = hold(ctx.createGain()); send.gain.value = 0.12; g.connect(send); send.connect(dSend); extras.push(send); }
-        o1.start(t); o3.start(t);
-        o1.stop(t + rel + 0.05); o3.stop(t + rel + 0.05);
-        track(o1); track(o3);
-        onEnded(o1, extras);
+        o1.connect(g); g.connect(lp);
+        o1.start(t); o1.stop(t + rel + 0.05);
+        track(o1);
+        // 공유 로우패스는 마지막 음이 끝날 때 함께 정리한다
+        onEnded(o1, k === 1 ? (lpSend ? [g, lp, lpSend] : [g, lp]) : [g]);
       }
     }
     // Step 2-D 발걸음: 우레탄/콘크리트 옥상을 운동화가 살짝 스치는 먹먹한 저음.
@@ -1112,6 +1129,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       if (!hiddenPending && padTimer && bellTimer) return;
       hiddenPending = false;
       stats.restores++;
+      clearTimers();                       // Step 2-F: 복귀 시 항상 깨끗하게 다시 예약 (중복·누락 0)
       // 복귀: resume 후 0.12초 뒤 0.0001 → MASTER_MAX 를 0.25초 페이드인 (버퍼 클릭·DC 팝 차단)
       clearTimeout(fadeTimer);
       fadeTimer = setTimeout(function () {
@@ -1124,8 +1142,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
           stats.fadesIn++;
         } catch (e) {}
       }, 120);
-      if (!padTimer) padTimer = later(function () { padTimer = 0; playChord(); }, 420);
-      if (!bellTimer) bellTimer = later(function () { bellTimer = 0; playBell(); scheduleBell(); }, 900);
+      padTimer = later(function () { padTimer = 0; playChord(); }, 420);
+      bellTimer = later(function () { bellTimer = 0; playBell(); scheduleBell(); }, 900);
     }
     function tryResume(reason) {
       if (!on || !ctx) return;
@@ -1211,7 +1229,20 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
                 if (!ctx) return;
                 stats.stateChanges.push(ctx.state);
                 if (stats.stateChanges.length > 12) stats.stateChanges.shift();
-                if (on && ctx.state === 'running' && hiddenPending) restore();
+                if (!on) return;
+                if (ctx.state === 'running') {
+                  if (hiddenPending) restore();
+                } else {
+                  // Step 2-F(A2/N2): 외부 요인(화면 녹화·통화·제어 센터·Siri)으로 'interrupted'/'suspended'로 끌려가면
+                  //   백그라운드로 갔을 때와 똑같이 정리한다 — 타이머·효과음을 멈추고(게인 0.0001) 복귀(running) 때만 restore()
+                  if (!hiddenPending) {
+                    hiddenPending = true;
+                    clearTimers(); cancelSfx();
+                    clearTimeout(visTimer);
+                    if (master) { try { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(0.0001, ctx.currentTime); } catch (e) {} }
+                    stats.mutes++;
+                  }
+                }
               };
             } catch (e2) {}
           }
@@ -1350,12 +1381,20 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
   //   → window.innerHeight·100dvh·safe-area 계산을 쓰지 않으므로 iOS Safari에서 조이스틱/버튼이 dock 뒤로 밀려 겹치지 않는다.
   //   키보드가 올라올 때만 visualViewport로 가려진 높이만큼 래퍼 전체(입력바+move-ui)를 올린다.
   var bottomWrap = $('bottomWrap'), dock = $('dock'), moveUI = $('moveUI'), vv = window.visualViewport;
+  var mainInput = $('t');
+  // Step 2-F(A1): 키보드가 실제로 열려 입력 중일 때만 올린다.
+  //   iOS 회전·앱 전환 과도기의 visualViewport.height(0 또는 중간값)를 '키보드 높이'로 오인해 .bottom-wrap을 화면 밖으로 밀어내지 않는다.
   function adjustDock() {
-    if (!bottomWrap || !vv) return;
+    if (!bottomWrap) return;
+    var typing = document.body.classList.contains('typing') || document.activeElement === mainInput;
+    if (!typing) { bottomWrap.style.bottom = ''; return; }                // 입력 중이 아니면 항상 바닥 고정
+    if (!vv || !(vv.height > 0)) return;                                  // 과도기 vv.height=0 → 무시
     var cur = parseFloat(bottomWrap.style.bottom) || 0;
     var baseBottom = bottomWrap.getBoundingClientRect().bottom + cur;    // bottom:0 기준 래퍼 바닥 좌표
     var gap = Math.round(baseBottom - vv.height - (vv.offsetTop || 0));
     if (gap < 80) gap = 0;                                                // 주소창·툴바 미세 차이는 무시(키보드만 올림)
+    var cap = Math.round(window.innerHeight * 0.55);                      // 상한: 하단 UI가 화면 위쪽 절반 밖으로 나가지 않는다
+    if (gap > cap) gap = cap;
     bottomWrap.style.bottom = gap > 0 ? gap + 'px' : '';
   }
   if (vv) {
@@ -1364,8 +1403,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
   }
   window.addEventListener('resize', adjustDock);
   window.addEventListener('orientationchange', function () { setTimeout(adjustDock, 60); setTimeout(adjustDock, 320); });
-  var mainInput = $('t');
-  mainInput.addEventListener('focus', function () { document.body.classList.add('typing'); });
+  mainInput.addEventListener('focus', function () { document.body.classList.add('typing'); setTimeout(adjustDock, 0); });
   mainInput.addEventListener('blur', function () { document.body.classList.remove('typing'); setTimeout(adjustDock, 80); });
   // 비행 중(버튼이 disabled 라도) Enter 를 누르면 '곧 날아가요'를 한 번만 보여 준다 — 연타 차단은 그대로
   mainInput.addEventListener('keydown', function (e) {
@@ -1477,6 +1515,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     mode = '2d';
     document.body.dataset.mode = '2d';
     document.body.classList.add('mode-2d');
+    syncDeskHint(false);
     var fb = $('fallback');
     fb.hidden = false;
     build2DArt();
@@ -1553,7 +1592,10 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       lostHandled = true;
       try { ren.setAnimationLoop(null); } catch (e) {}
       try { cv.removeEventListener('webglcontextlost', handleContextLost); } catch (e) {}
+      removeResizeListeners();                               // Step 2-F(N5): 폐기되는 렌더러의 resize 리스너를 확실히 떼어낸다
       if (ctrl3d === api) ctrl3d = null;
+      // Step 2-F(N4): 비행 도중 컨텍스트를 잃으면 sending·비행 잠금을 즉시 풀어 다시 보낼 수 있게 한다 (버튼·move-ui 복원)
+      if (sending) { try { finishSend(); } catch (e) {} }
       showToastText('화면을 다시 불러오는 중이에요', 2400);
       cleanupGL();                                           // 즉시 2D 폴백으로 전환 — 완전 빈 화면이 없다
       init2D();
@@ -1572,8 +1614,9 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     var ease = function (x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 
     var scene = new T.Scene();
-    scene.fog = new T.FogExp2(0x0c1532, 0.0042);         // 먼 도시가 지평선 남색으로 자연스럽게 잦아든다
-    var cam = new T.PerspectiveCamera(65, 1, 0.1, 400);
+    // Step 2-F(A6): far 400→800 · Fog 색을 지평선 하늘색 쪽으로 옮겨 먼 건물 상하단이 어두운 띠로 잘려 보이지 않게
+    scene.fog = new T.FogExp2(0x121c40, 0.0034);
+    var cam = new T.PerspectiveCamera(65, 1, 0.1, 800);
     cam.rotation.order = 'YXZ';
 
     // ---------- Step 2-D: 카메라 리그 (걷기 3인칭 · 기대기/앉기 1인칭 · 날리기 · 짧은 가로 화면 보정) ----------
@@ -1591,17 +1634,46 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     var walkH = function () { return shortView ? 2.4 : 1.95; };
     var walkBack = function () { return shortView ? 4.4 : 4.2; };
     var walkBasePitch = function () { return shortView ? -0.22 : 0; };   // 가로(높이<500): 살짝 내려다봐 캐릭터가 도크 위로 올라온다
+    var dprCur = Math.min(window.devicePixelRatio || 1, 1.75);
+    var resizeRaf = 0, resizeT1 = 0, resizeT2 = 0;
     function resize() {
       var W = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 390);
       var H = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 844);
       shortView = H < 500;
+      // Step 2-F(A1): 인라인 cv.style.width/height(px) 제거 — 캔버스 CSS 크기는 #gl{width:100%;height:100%}가 담당한다.
+      //   과도기 innerWidth/Height(예: iOS 전환 애니메이션 0.94배) 로 박힌 px이 남아 영구 축소되는 일을 막는다.
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      if (Math.abs(dpr - dprCur) > 0.001) { dprCur = dpr; ren.setPixelRatio(dpr); }   // DPR 변경(회전·확대·모니터 이동) 반영
       ren.setSize(W, H, false);
-      cv.style.width = W + 'px';
-      cv.style.height = H + 'px';
       cam.aspect = W / H;
       cam.updateProjectionMatrix();
     }
-    window.addEventListener('resize', resize);
+    // rAF 디바운스 + 잔여 타이머(140/420ms): 회전·앱 전환 후 최종 크기를 반드시 따라잡는다
+    function scheduleResize() {
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(function () { resizeRaf = 0; resize(); });
+      clearTimeout(resizeT1); clearTimeout(resizeT2);
+      resizeT1 = setTimeout(resize, 140);
+      resizeT2 = setTimeout(resize, 420);
+    }
+    function onWinResize() { resize(); }
+    function onOrientationChange() { scheduleResize(); }
+    function onPageShowEvt() { scheduleResize(); }
+    function onVisibilityResize() { if (!document.hidden) scheduleResize(); }
+    function removeResizeListeners() {
+      window.removeEventListener('resize', onWinResize);
+      window.removeEventListener('orientationchange', onOrientationChange);
+      window.removeEventListener('pageshow', onPageShowEvt);
+      document.removeEventListener('visibilitychange', onVisibilityResize);
+      if (window.visualViewport) window.visualViewport.removeEventListener('resize', onVisibilityResize);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf); resizeRaf = 0;
+      clearTimeout(resizeT1); clearTimeout(resizeT2);
+    }
+    window.addEventListener('resize', onWinResize);
+    window.addEventListener('orientationchange', onOrientationChange);
+    window.addEventListener('pageshow', onPageShowEvt);
+    document.addEventListener('visibilitychange', onVisibilityResize);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', onVisibilityResize);
 
     var basic = function (c, o) { var p = { color: c }; if (o) for (var k in o) p[k] = o[k]; return new T.MeshBasicMaterial(p); };
     var lit = function (c) { return new T.MeshLambertMaterial({ color: c }); };
@@ -1871,12 +1943,13 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
       return geo;
     }
+    var BLD_SINK = 0.6;                                      // Step 2-F(A6): 모든 건물 박스를 지면 아래로 0.6m 묻어 밑동이 지면과 확실히 맞닿는다 (부유 0)
     function addBuilding(parts, w, h, d, x, topY, z, rotY, uRep, vRep, offU, offV, color, topK) {
       _mq.setFromAxisAngle(UP, rotY || 0);
-      _mp.set(x, topY - h / 2, z);
+      _mp.set(x, topY - h / 2 - BLD_SINK / 2, z);            // 윗면(topY) 고정 · 아랫면(GROUND_Y - BLD_SINK)까지 내려 꽂는다
       _mm4.compose(_mp, _mq, _msc);
       (glassTarget || parts).push({
-        geo: new T.BoxGeometry(w, h, d), matrix: _mm4.clone(), color: color, topK: topK === undefined ? 0.72 : topK,
+        geo: new T.BoxGeometry(w, h + BLD_SINK, d), matrix: _mm4.clone(), color: color, topK: topK === undefined ? 0.72 : topK,
         uv: function (u, v, ny) {
           if (Math.abs(ny) > 0.5) return [GUT, GUT];
           return [u * uRep + offU, v * vRep + offV];
@@ -1902,7 +1975,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     // 0) 내 옥상 건물: 외벽 4면(창문 불빛 층) — 밑을 내려다봐도 허공·종잇장 바닥이 보이지 않는다
     var OB = { x0: -5.74, x1: 5.74, z0: -3.44, z1: 7.76 };
     var obW = OB.x1 - OB.x0, obD = OB.z1 - OB.z0, obCZ = (OB.z0 + OB.z1) / 2;
-    var obTop = -0.86, obH = obTop - GROUND_Y;
+    var obTop = -0.40, obH = obTop - GROUND_Y;                 // Step 2-F(A6): 외벽을 옥상 바닥 밑면(-0.40)까지 올려 처마 슬래브 사이 틈을 없앸다
     function hitsOwnRoof(x, z, hx, hz) {
       return (x + hx > OB.x0 - 1.1 && x - hx < OB.x1 + 1.1 && z + hz > OB.z0 - 1.1 && z - hz < OB.z1 + 1.1);
     }
@@ -1910,6 +1983,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     // 1) 근경 지붕·빌라 (360° 우리 옥상 바로 바깥 · 살짝 내려다보는 높이)
     var nearParts = [], nearRoofs = [];
     addBuilding(nearParts, obW, obH, obD, 0, obTop, obCZ, 0, obW / 10.5, obH / 18.0, .35, .2, 0xe4e9fa, 0.5);
+    // Step 2-F(A6): 내 옥상 건물 스커트 — 지면 아래로도 10m 더 깔아 내려다보거나 올려다봐도 밑동이 잘리지 않는다
+    box(obW - 0.04, 11, obD - 0.04, concDarkMat, 0, GROUND_Y - 5.5 - BLD_SINK, obCZ);
     recordBld(0, obCZ, obW / 2, obD / 2); cityLog.own++; cityLog.total++;
     var guardN = 0;
     while (nearRoofs.length < 36 && guardN++ < 1200) {
@@ -2068,6 +2143,18 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       var bb = bldList[bi2];
       if ((bb[1] - bb[3]) < WATER_Z1 && (bb[1] + bb[3]) > WATER_Z0) cityLog.intrude++;
     }
+    // Step 2-F(A6): 건물 메쉬별 실제 지오메트리 min.y/max.y 실측 — 모든 건물이 지면(GROUND_Y)을 0.6m 관통해 맞닿는지 검증용
+    var cityBase = { groundY: GROUND_Y, planeY: GROUND_Y - .02, sink: BLD_SINK };
+    function measureBase(name, mesh) {
+      if (!mesh || !mesh.geometry) return;
+      mesh.geometry.computeBoundingBox();
+      var bx = mesh.geometry.boundingBox;
+      cityBase[name] = { minY: +bx.min.y.toFixed(3), maxY: +bx.max.y.toFixed(3) };
+    }
+    measureBase('near', nearMesh); measureBase('prop', propMesh); measureBase('mid', midMesh);
+    if (midGlass.length) measureBase('midGlass', midGlassMesh);
+    measureBase('far', farMesh); if (farGlass.length) measureBase('farGlass', farGlassMesh);
+    measureBase('across', acrossMesh); if (acrossGlass.length) measureBase('acrossGlass', acrossGlassMesh);
 
     // 5) 남산 2단 능선 + N서울타워 (전망대 2단 · 송신탑 · 빨간 항공등 · 은은한 조명) + 먼 능선
     var mtnMat = new T.MeshLambertMaterial({ color: 0x1b2146, emissive: 0x070a18 });
@@ -2104,7 +2191,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
 
     // 6) 지면 · 한강 · 강변 대로 · 가로등 · 다리 · 지평선 헤이즈
     var groundMat = basic(0x0a1026);
-    var ground = add(new T.PlaneGeometry(520, 520), groundMat, 0, GROUND_Y - .08, 0);
+    var ground = add(new T.PlaneGeometry(520, 520), groundMat, 0, GROUND_Y - .02, 0);   // Step 2-F(A6): 건물이 지면을 0.6m 관통해 맞닿는다 (구 ground-0.08 → 0.08m 틈)
     ground.rotation.x = -Math.PI / 2;
     // 우리 건물 둘레 보도 + 골목 두 줄
     add(new T.BoxGeometry(obW + 4.6, .14, obD + 4.6), basic(0x131a34), 0, GROUND_Y + .02, obCZ);
@@ -2115,13 +2202,13 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     roadStrip(4.8, 22.4, 10.6, 2.7);     // 동쪽 골목 (남북)
     roadStrip(300, 1.8, 0, ROAD_NEAR_Z); // 근둑 강변 대로
     roadStrip(300, 1.8, 0, ROAD_FAR_Z);  // 먼둑 강변 대로
-    // Step 2-E: 한강 물 — PBR (roughness .18 · metalness .55) + 잔물결 텍스처 → 밤하늘·불빛을 은은히 반사
+    // Step 2-F(N10): 한강 물 — 어두운 밤 물빛(roughnessMap 138 · metalness .18 · color 0x10182c)으로 낮춰 건물 틈에서 밝은 청회색 띠로 뜨지 않게
     var waterY = GROUND_Y + .16;
-    var water = add(new T.PlaneGeometry(420, 26), new T.MeshStandardMaterial({ map: canvasTex(makeWaterCanvas(506), 10, 1.6), roughnessMap: canvasTex(makeRoughCanvas(46, 16, 507), 10, 1.6), roughness: 1.0, metalness: .55, color: 0x141c30 }), 0, waterY, -56);
+    var water = add(new T.PlaneGeometry(420, 26), new T.MeshStandardMaterial({ map: canvasTex(makeWaterCanvas(506), 10, 1.6), roughnessMap: canvasTex(makeRoughCanvas(138, 22, 507), 10, 1.6), roughness: 1.0, metalness: .18, color: 0x10182c }), 0, waterY, -56);
     water.rotation.x = -Math.PI / 2;
     for (var rs = 0; rs < 16; rs++) {            // 강물 위 은은한 빛 반사 스트립 (달빛·도시 불빛)
       var rcol = [0xffc27a, 0xbcd4f4, 0xffd9a0, 0x8fd8ff][rs % 4];
-      glow(softTex, rcol, .12 + (rs % 3) * .03, cr(7, 16), cr(.5, .9), cr(-58, 58), waterY + .06, cr(-64, -48));
+      glow(softTex, rcol, .07 + (rs % 3) * .02, cr(7, 16), cr(.5, .9), cr(-58, 58), waterY + .06, cr(-64, -48));
     }
     var lp = [], lc = [];
     function cityLight(x, y, z, hex, kk2) { lp.push(x, y, z); tint(lc, hex, kk2 === undefined ? 1 : kk2); }
@@ -2155,16 +2242,16 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         var b4 = brs[bi4];
         for (var k4 = 1; k4 <= 6; k4++) {
           var t4 = 0.14 + k4 * 0.125;
-          glow(softTex, k4 % 2 ? 0xffd9a0 : 0xffb060, .20 - k4 * .012, 2.6 + (k4 % 3) * .5, 5.2 + (k4 % 2) * 1.4, b4[0] + (b4[2] - b4[0]) * t4, waterY + .05, b4[1] + (b4[3] - b4[1]) * t4);
+          glow(softTex, k4 % 2 ? 0xffd9a0 : 0xffb060, .13 - k4 * .008, 2.6 + (k4 % 3) * .5, 5.2 + (k4 % 2) * 1.4, b4[0] + (b4[2] - b4[0]) * t4, waterY + .05, b4[1] + (b4[3] - b4[1]) * t4);
         }
       }
       var wsp = [], wsc = [];
-      for (var ws = 0; ws < 110; ws++) {
+      for (var ws = 0; ws < 72; ws++) {
         var wx2 = cr(-96, 96), wz2 = cr(-68.2, -43.8);
         wsp.push(wx2, waterY + .05, wz2);
         tint(wsc, ws % 9 === 0 ? 0x62e0ff : (ws % 11 === 0 ? 0xff6f8f : (ws % 2 ? 0xffc27a : 0xbfd8ff)), cr(.35, .85));
       }
-      points(wsp, wsc, .55, .82);
+      points(wsp, wsc, .55, .6);
     })();
     for (var fl = 0; fl < 140; fl++) {       // 남산 산기슭 불빛
       var fa = cr(0, Math.PI * 2), fr = cr(24, 52);
@@ -2305,11 +2392,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       gsp.position.set(lx, ly, -3);
       gsp.scale.setScalar(.46);
       wireGroup.add(gsp);
-      var csp2 = new T.Sprite(coreMat);
-      csp2.position.set(lx, ly, -3);
-      csp2.scale.setScalar(.20);
-      wireGroup.add(csp2);
-      bulbSprites.push(gsp, csp2);
+      // Step 2-F(N9): 같은 자리에 겹치던 코어 스프라이트(15개) 제거 — 전구 매시가 이미 밝은 중심을 만든다 (드로우콜 -15)
+      bulbSprites.push(gsp);
     }
     box(.45, .4, .45, planterMat, 2.2, .2, -2.6);
     var bush = add(new T.IcosahedronGeometry(.38, 0), leafMat, 2.2, .7, -2.6);
@@ -2665,12 +2749,12 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       // 위치·색을 계산하기 전에 보이지 않게 둔다 (원점에 잠깐 나타나는 빛무리 방지)
       a.line.visible = false; a.pts.visible = false; a.sprite.visible = false;
     }
-    function ambPoint(a, u) {
-      return [
-        a.p0.x + (a.p1.x - a.p0.x) * u,
-        a.p0.y + (a.p1.y - a.p0.y) * u + Math.sin(u * Math.PI) * a.curve,
-        a.p0.z + (a.p1.z - a.p0.z) * u
-      ];
+    var _ambTmp = [0, 0, 0];            // Step 2-F(N9): 매 프레임 배열 할당(최대 120회/프레임) 제거 — 공용 버퍼에 쓴다
+    function ambPoint(a, u, out) {
+      out[0] = a.p0.x + (a.p1.x - a.p0.x) * u;
+      out[1] = a.p0.y + (a.p1.y - a.p0.y) * u + Math.sin(u * Math.PI) * a.curve;
+      out[2] = a.p0.z + (a.p1.z - a.p0.z) * u;
+      return out;
     }
     var ambCursor = 0;
     function pickSkyEntry() {
@@ -2736,7 +2820,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         for (var j = 0; j < AMB_N; j++) {
           var t = j / (AMB_N - 1);
           var uu = u0 + span * t;
-          var pos = ambPoint(a, uu);
+          var pos = ambPoint(a, uu, _ambTmp);
           a.arrP[j * 3] = pos[0]; a.arrP[j * 3 + 1] = pos[1]; a.arrP[j * 3 + 2] = pos[2];
           var kk = Math.pow(t, 1.7) * env;
           a.arrC[j * 3] = a.col.r * kk; a.arrC[j * 3 + 1] = a.col.g * kk; a.arrC[j * 3 + 2] = a.col.b * kk;
@@ -2840,6 +2924,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     var flyCamYaw = 0;                           // 날리기 시점 카메라 방향
     var flyPos = V(av.x, 1.7, av.z + 3.9);       // 날리기 시점 카메라 위치 (캐릭터 뒤 3.9m · 높이 1.7m)
     var eulTmp = new T.Euler(), flatQ = new T.Quaternion(), flatQ2 = new T.Quaternion(), qYawFly = new T.Quaternion();
+    var _flyP = new T.Vector3(), _flyT = new T.Vector3(), _flySeg = new T.Vector3(), _flyPrev = new T.Vector3(), _flyQ = new T.Quaternion();   // Step 2-F(N9): 비행 프레임 임시 벡터 재사용
     var path = new T.CubicBezierCurve3(V(0, 1.55, -1.7), V(-2.5, 1.2, -7), V(7, 7, -18), V(-3, 15, -65));
     var arrivePoint = V(0, 15, -65);
     var arrived = false;
@@ -2847,6 +2932,9 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     // ---------- Step 2-D: 입력 상태 · 카메라 궤도(yaw 360° · pitch -0.45 ~ +0.95) · 상황별 기대기/앉기(1인칭 시점) ----------
     var camYaw = 0, camPitch = 0;
     var PITCH_MIN = -0.45, PITCH_MAX = 0.95, DRAG_YAW = 0.0058, DRAG_PITCH = 0.0042;
+    var moveYaw = 0;                          // Step 2-F(A3): 조이스틱·WASD 입력의 기준 방향 (제스처 시작·직접 드래그·시점 복귀 때 camYaw로 동기화)
+    var lastUserDragAt = -1e9;                // 마지막 직접 드래그 시각 — 0.8s 동안은 자동 추적(수렴)을 보류해 자유 시점을 존중
+    var savedCamYaw = 0, savedCamPitch = 0;   // 기대기·앉기 진입 직전 시점 — 해제 시 0이 아닌 저장해 둔 각도로 복원
     var curFov = 65;
     var followX = av.x, followZ = av.z;
     var leanBlend = 0, sitBlend = 0, flyBlend = 0;
@@ -2868,19 +2956,20 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       var sp2 = ease(clamp(sitPose, 0, 1));
       return { x: av.x + (sitSpot.x - av.x) * sp2, z: av.z + (sitSpot.z - av.z) * sp2, sit: sp2 };
     }
-    function setupFlyPath() {
+    // Step 2-F(A4): 비행 방향 자유화 — 남산타워 고정 방향 제거. 지금 사용자가 바라보는 시선(gazeYaw = camYaw)의 수평 전방으로 날아간다
+    //   (걷기 중이면 camYaw, 기대기·앉기 중이면 그 1인칭 시선 그대로 — 모두 camYaw). 카메라 강제 스냅도 없다.
+    function setupFlyPath(gazeYaw) {
       var vo = visualOrigin();
-      var twx = TOWER.x - vo.x, twz = TOWER.z - vo.z, tl = Math.sqrt(twx * twx + twz * twz) || 1;
-      flyF.set(twx / tl, 0, twz / tl);
+      flyF.set(-Math.sin(gazeYaw), 0, -Math.cos(gazeYaw));      // 카메라가 보는 수평 전방
       faceYaw = Math.atan2(flyF.x, flyF.z);
-      flyCamYaw = faceYaw + Math.PI;
+      flyCamYaw = gazeYaw;                                      // 시점은 그대로 유지 (타워 방향 스냅 제거)
       var sx = vo.x + flyF.x * 1.3, sy = 1.62 - .26 * vo.sit, sz = vo.z + flyF.z * 1.3;
-      // Step 2-D: 시작점은 반드시 난간 안쪽(z >= -2.78)·옆 담 안쪽 — 난간 바에 종이가 잘리지 않는다
+      // 시작점은 반드시 난간 안쪽(z >= -2.78)·옆 담 안쪽 — 난간 바에 종이가 잘리지 않는다
       if (sz < -2.78) sz = -2.78;
       if (sx < -4.9) sx = -4.9; if (sx > 4.9) sx = 4.9;
       var rxv = -flyF.z, rzv = flyF.x;           // 캐릭터의 오른쪽 벡터
       var wp = function (lx, ly, lz) { return V(sx + rxv * lx + flyF.x * lz, sy + ly, sz + rzv * lx + flyF.z * lz); };
-      // 옛 경로(접기 지점 기준)를 캐릭터 정면 방향으로 옮긴다
+      // 옛 경로(접기 지점 기준)를 캐릭터 정면 방향으로 옮긴다 — 도착 별은 실제 경로 끝점(path.getPoint(1))에서 터진다
       path = new T.CubicBezierCurve3(V(sx, sy, sz), wp(-2.5, -.3, 4.4), wp(7, 5.5, 16.3), wp(-3, 13.45, 63.3));
       arrivePoint.copy(path.getPoint(1));
       flyPos.set(vo.x - flyF.x * 3.9, 1.7, vo.z - flyF.z * 3.9);
@@ -2888,7 +2977,12 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     }
     function fly(text, done, onArrive) {
       if (flying) return;
-      setupFlyPath();
+      var gazeYaw = camYaw;                                   // 앉기·기대기 중이면 그 1인칭 시선 방향 그대로
+      if (sit) setSit(false);                                 // Step 2-F(N1): 앉은 자세를 풀고 자연스럽게 일어나 날아오른다
+      if (lean) setLean(false);
+      camYaw = gazeYaw;                                       // 복원된 각도로 튀지 않고 바라보던 방향을 이어받는다
+      moveYaw = camYaw;
+      setupFlyPath(gazeYaw);
       write(text);
       textMat.opacity = 1;
       textPlane.visible = false;
@@ -2915,15 +3009,16 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         if (lean) setLean(false);                              // 조이스틱·키를 움직이면 걷기 시점으로 복귀
         if (sit) setSit(false);                                // 앉아 있다가도 조이스틱이면 바로 일어나기
       }
-      if (mag <= 0.15) ctxHold = false;
+      if (mag <= 0.15) { ctxHold = false; moveYaw = camYaw; }      // 입력이 없을 땐 입력 기준 방향을 지금 시점에 맞춰 둔다
       if (mag < 0.001) { ix = 0; iz = 0; }
       else {
         var m2 = clamp((Math.min(mag, 1) - 0.14) / (1 - 0.14), 0, 1);   // 0.14 데드존
         if (m2 <= 0) { ix = 0; iz = 0; }
         else { ix = ix / mag * m2; iz = iz / mag * m2; }
       }
-      // 카메라가 바라보는 방향 기준으로 회전 (camYaw 0: 위 = 난간(-z), 오른쪽 = +x)
-      var cwy = Math.cos(camYaw), swy = Math.sin(camYaw);
+      // Step 2-F(A3): 이동은 '입력을 시작한 시점의 카메라'(moveYaw) 기준 — 카메라가 뒤를 따라 도는 동안에도 직선으로 걷는다.
+      //   직접 화면을 드래그하면 pointermove에서 moveYaw = camYaw로 다시 맞춘다. (moveYaw 0: 위 = 난간(-z), 오른쪽 = +x)
+      var cwy = Math.cos(moveYaw), swy = Math.sin(moveYaw);
       var wmx = ix * cwy + iz * swy;
       var wmz = -ix * swy + iz * cwy;
       var tvx = wmx * SPEED, tvz = wmz * SPEED;
@@ -2954,6 +3049,12 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       var yawT = flying ? faceYaw : (sit ? sitFaceYaw : (spd > 0.12 ? Math.atan2(vx, vz) : av.yaw));
       var dyaw = Math.atan2(Math.sin(yawT - av.yaw), Math.cos(yawT - av.yaw));
       av.yaw += dyaw * Math.min(1, dt * (flying ? 6 : 11));
+      // Step 2-F(A3): 이동 중엔 카메라가 캐릭터 뒤(av.yaw + π)로 부드럽게 따라온다 — 직접 드래그 후 0.8초 동안은 보류(자유 시점 존중)
+      if (!flying && !sheetOpen && !lean && !sit && spd > 0.25 && (now - lastUserDragAt) > 800) {
+        var camT = av.yaw + Math.PI;
+        var dcam = Math.atan2(Math.sin(camT - camYaw), Math.cos(camT - camYaw));
+        camYaw += dcam * (REDUCE ? 1 : Math.min(1, dt * 2.4));
+      }
 
       // 걷는 동안 다리·팔·몸통이 사인파로 살짝 흔들리고, 서 있을 때는 미세한 숨쉬기 · 앉으면 자세 블렌드
       var wk = Math.min(1, spd / 1.1);
@@ -3077,7 +3178,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
           if (cb) cb();
         } else {
           var q = u * u * .45 + u * .55, tilt = ease((el - 1.9) / .45);
-          plane.position.copy(path.getPoint(q));
+          path.getPoint(q, _flyP);
+          plane.position.copy(_flyP);
           if (u === 0) {
             // 펴진 종이는 날리기 시점(캐릭터 정면)을 향해 세워져 보인다
             eulTmp.set(Math.PI / 2 * (1 - tilt) + .55 * tilt, 0, REDUCE ? 0 : Math.sin(el * 3) * .02);
@@ -3085,13 +3187,14 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
             plane.quaternion.copy(flatQ);
             if (!REDUCE) plane.position.y += Math.sin(el * 3) * .02;
           } else {
-            plane.lookAt(plane.position.clone().sub(path.getTangent(q)));
+            path.getTangent(q, _flyT).multiplyScalar(-1).add(_flyP);   // lookAt 목표 = 현재 위치 - 접선
+            plane.lookAt(_flyT);
             if (!REDUCE) plane.rotateZ(Math.sin(u * 9) * .3);
             if (u < .12) {
               eulTmp.set(.55, 0, REDUCE ? 0 : Math.sin(el * 3) * .02);
               flatQ2.setFromEuler(eulTmp).premultiply(qYawFly);
-              var aim = plane.quaternion.clone();
-              plane.quaternion.copy(flatQ2).slerp(aim, ease(u / .12));
+              _flyQ.copy(plane.quaternion);
+              plane.quaternion.copy(flatQ2).slerp(_flyQ, ease(u / .12));
             }
           }
           plane.scale.setScalar((1 + .2 * (1 - ease((el - 2.4) / .25))) * (1 - .32 * ease((el - 2.2) / .15)) * Math.min(1, el * 3) * (1 - ease((u - .8) / .2)));
@@ -3099,19 +3202,20 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
             tailAt = plane.position;
             planeGlowOn = true;
             var from = trailPrev || plane.position;
-            var seg = plane.position.clone().sub(from);
-            var len = seg.length();
+            _flySeg.copy(plane.position).sub(from);
+            var len = _flySeg.length();
             if (len > 0) {
               var steps = Math.min(N - 1, Math.max(1, Math.floor(len / .05)));
               for (var k2 = 1; k2 <= steps; k2++) {
-                tp[head * 3] = from.x + seg.x * k2 / steps + R(-.025, .025);
-                tp[head * 3 + 1] = from.y + seg.y * k2 / steps + R(-.025, .025);
-                tp[head * 3 + 2] = from.z + seg.z * k2 / steps;
+                tp[head * 3] = from.x + _flySeg.x * k2 / steps + R(-.025, .025);
+                tp[head * 3 + 1] = from.y + _flySeg.y * k2 / steps + R(-.025, .025);
+                tp[head * 3 + 2] = from.z + _flySeg.z * k2 / steps;
                 life[head] = 1;
                 head = (head + 1) % N;
               }
             }
-            trailPrev = plane.position.clone();
+            _flyPrev.copy(plane.position);
+            trailPrev = _flyPrev;
           }
         }
         // 글씨 레이어가 종이와 같은 위치·회전·크기를 그대로 따라가게 한다.
@@ -3188,6 +3292,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       lean = v;
       if (v) {
         if (sit) setSit(false);
+        savedCamYaw = camYaw; savedCamPitch = camPitch;      // Step 2-F(A3): 진입 전 시점 저장
         // 기대기를 누를 때 조이스틱/키를 이미 누르고 있었다면, 한 번 놓기 전까진 걷기 입력으로 취소하지 않는다
         ctxHold = Math.sqrt(joyVec.x * joyVec.x + joyVec.y * joyVec.y) > 0.15 || !!(keys.up || keys.down || keys.left || keys.right);
         if (av.z <= -1.65) {
@@ -3206,7 +3311,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         }
         camYaw = leanBaseYaw; camPitch = leanPitch();
       } else {
-        camYaw = 0; camPitch = 0;
+        camYaw = savedCamYaw; camPitch = savedCamPitch;      // Step 2-F(A3): 0 하드 리셋 대신 저장해 둔 각도로 복원
+        moveYaw = camYaw;
       }
       if (leanBtn) {
         leanBtn.textContent = v ? '돌아가기' : '기대기';
@@ -3220,6 +3326,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       sit = v;
       if (v) {
         if (lean) setLean(false);
+        savedCamYaw = camYaw; savedCamPitch = camPitch;      // Step 2-F(A3): 진입 전 시점 저장
         ctxHold = Math.sqrt(joyVec.x * joyVec.x + joyVec.y * joyVec.y) > 0.15 || !!(keys.up || keys.down || keys.left || keys.right);
         sitSpot.x = clamp(av.x, -2.78, -1.58);
         sitSpot.z = SIT_Z;
@@ -3235,7 +3342,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         sitCamPos.z = sitSpot.z + llz * 0.04;
         camYaw = sitCamYaw; camPitch = sitPitchBase;
       } else {
-        camYaw = 0; camPitch = 0;
+        camYaw = savedCamYaw; camPitch = savedCamPitch;      // Step 2-F(A3): 0 하드 리셋 대신 저장해 둔 각도로 복원
+        moveYaw = camYaw;
       }
       if (sitBtn) {
         sitBtn.textContent = v ? '일어나기' : '앉기';
@@ -3289,6 +3397,8 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
       if (flying) return;
       camYaw += dx * DRAG_YAW;
       camPitch = clamp(camPitch - dy * DRAG_PITCH, PITCH_MIN, PITCH_MAX);   // 위로 쓸면 하늘, 아래로 쓸면 바닥
+      moveYaw = camYaw;                       // 직접 돌려 보는 동안은 그 시점이 곧 이동 기준
+      lastUserDragAt = performance.now();     // 드래그 직후 0.8초는 자동 추적(수렴)을 보류
     });
     function dragEnd(e) {
       if (joyMode === 'float' && e.pointerId === joyId) { joyId = null; floatJoyReset(); return; }
@@ -3411,18 +3521,20 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
         };
       }
       return {
-        step: '2e', mode: '3d',
+        step: '2f', mode: '3d',
         av: { x: +av.x.toFixed(3), z: +av.z.toFixed(3), yaw: +av.yaw.toFixed(3), speed: +spd.toFixed(3), legL: +legL.g.rotation.x.toFixed(3), legR: +legR.g.rotation.x.toFixed(3), kneeL: +legL.knee.rotation.x.toFixed(3) },
-        look: { yaw: +camYaw.toFixed(3), pitch: +camPitch.toFixed(3), min: PITCH_MIN, max: PITCH_MAX, base: +walkBasePitch().toFixed(3) },
+        look: { yaw: +camYaw.toFixed(3), pitch: +camPitch.toFixed(3), min: PITCH_MIN, max: PITCH_MAX, base: +walkBasePitch().toFixed(3), moveYaw: +moveYaw.toFixed(3), sinceDragMs: Math.round(performance.now() - lastUserDragAt), savedYaw: +savedCamYaw.toFixed(3), savedPitch: +savedCamPitch.toFixed(3) },
         cam: { x: +cam.position.x.toFixed(3), y: +cam.position.y.toFixed(3), z: +cam.position.z.toFixed(3), yaw: +cam.rotation.y.toFixed(3), pitch: +cam.rotation.x.toFixed(3), fov: +cam.fov.toFixed(1) },
         lean: { on: lean, blend: +leanBlend.toFixed(3), near: railingNear(av.x, av.z), btnOn: !!(leanBtn && leanBtn.classList.contains('on')), label: leanBtn ? leanBtn.textContent.trim() : '', pressed: leanBtn ? leanBtn.getAttribute('aria-pressed') : null },
         sit: { on: sit, blend: +sitBlend.toFixed(3), pose: +sitPose.toFixed(3), near: benchNear(av.x, av.z), btnOn: !!(sitBtn && sitBtn.classList.contains('on')), label: sitBtn ? sitBtn.textContent.trim() : '', pressed: sitBtn ? sitBtn.getAttribute('aria-pressed') : null, spot: { x: +sitSpot.x.toFixed(3), z: +sitSpot.z.toFixed(3) }, cam: { x: +sitCamPos.x.toFixed(3), y: +sitCamPos.y.toFixed(3), z: +sitCamPos.z.toFixed(3) } },
-        fly: { flying: flying, el: flying ? +(((performance.now() - start) / 1000).toFixed(3)) : 0, blend: +flyBlend.toFixed(3), arrived: arrived, faceYaw: +faceYaw.toFixed(3), flyCamYaw: +flyCamYaw.toFixed(3), pathStart: { x: +path.v0.x.toFixed(2), y: +path.v0.y.toFixed(2), z: +path.v0.z.toFixed(2) } },
+        fly: { flying: flying, el: flying ? +(((performance.now() - start) / 1000).toFixed(3)) : 0, blend: +flyBlend.toFixed(3), arrived: arrived, faceYaw: +faceYaw.toFixed(3), flyCamYaw: +flyCamYaw.toFixed(3), dirX: +flyF.x.toFixed(4), dirZ: +flyF.z.toFixed(4), arrive: { x: +arrivePoint.x.toFixed(2), y: +arrivePoint.y.toFixed(2), z: +arrivePoint.z.toFixed(2) }, pathStart: { x: +path.v0.x.toFixed(2), y: +path.v0.y.toFixed(2), z: +path.v0.z.toFixed(2) } },
         sparkle: sp3,
         heldPlane: heldPlane.visible,
         avatarVisible: avatar.visible,
         joy: { mode: joyMode, active: joyId !== null, floatShow: !!(joyEl && joyEl.classList.contains('show')), x: +joyVec.x.toFixed(3), y: +joyVec.y.toFixed(3) },
-        city: { total: cityLog.total, intrude: cityLog.intrude, near: cityLog.near, mid: cityLog.mid, far: cityLog.far, across: cityLog.across, own: cityLog.own, water: [WATER_Z0, WATER_Z1], neon: cityLog.neon || 0 },
+        city: { total: cityLog.total, intrude: cityLog.intrude, near: cityLog.near, mid: cityLog.mid, far: cityLog.far, across: cityLog.across, own: cityLog.own, water: [WATER_Z0, WATER_Z1], neon: cityLog.neon || 0, base: cityBase },
+        view: { near: cam.near, far: cam.far, fogDensity: scene.fog ? +scene.fog.density.toFixed(5) : null, fogColor: scene.fog ? scene.fog.color.getHex() : null },
+        render: { calls: ren.info.render.calls, triangles: ren.info.render.triangles, geometries: ren.info.memory.geometries, textures: ren.info.memory.textures },
         pbr: {
           toneMapping: ren.toneMapping, exposure: ren.toneMappingExposure,
           coatStd: !!(coat.material && coat.material.isMeshStandardMaterial), coatRough: coat.material.roughness, coatMetal: coat.material.metalness,
@@ -3455,6 +3567,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
     ctrl3d = c; mode = '3d';
     document.body.dataset.mode = '3d';
     document.body.classList.remove('mode-2d');
+    syncDeskHint(true);
     var fb = $('fallback'); if (fb) fb.hidden = true;
     return true;
   }
@@ -3467,7 +3580,7 @@ body.typing .desk-hint,body.flying .desk-hint{opacity:0!important;transition:opa
   }
   window.__rooftopState = function () {
     if (mode === '3d' && ctrl3d && ctrl3d.state) return ctrl3d.state();
-    return { step: '2e', mode: mode, joy: { mode: joyMode } };
+    return { step: '2f', mode: mode, joy: { mode: joyMode } };
   };
 })();
 </script>
