@@ -28,6 +28,10 @@ button{touch-action:manipulation}
 .fb-trail.t1{animation-duration:23s;animation-delay:-3s;--y:128px;--rot:-8deg}
 .fb-trail.t2{animation-duration:29s;animation-delay:-12s;--y:196px;--rot:-11deg;width:92px}
 .fb-trail.t3{animation-duration:26s;animation-delay:-20s;--y:250px;--rot:-6deg;width:124px}
+.fb-trail{display:none}
+.fb-trail.on{display:block}
+.fb-trail.warm{background:linear-gradient(90deg,rgba(230,212,170,0) 0%,rgba(230,212,170,.24) 52%,rgba(240,224,186,.42) 84%,rgba(255,244,214,.5) 100%)}
+.fb-trail.warm::after{background:rgba(255,240,210,.5);box-shadow:0 0 7px 2px rgba(240,220,178,.22)}
 @keyframes fbSweep{0%{transform:translate3d(-140px,var(--y),0) rotate(var(--rot));opacity:0}12%{opacity:.45}78%{opacity:.4}100%{transform:translate3d(540px,calc(var(--y) - 44px),0) rotate(var(--rot));opacity:0}}
 body.flying .fb-trails{opacity:.35}
 
@@ -35,7 +39,7 @@ body.flying .fb-trails{opacity:.35}
 .card2d{position:fixed;left:50%;top:44%;z-index:5;width:min(250px,70vw);min-height:112px;display:flex;align-items:center;justify-content:center;padding:22px 24px;background:#F4F3EE;color:#2A315C;border-radius:4px;box-shadow:0 12px 32px rgba(4,7,20,.44),inset 0 0 0 1px rgba(84,84,96,.08);font:20px/1.65 'Gowun Dodum','Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif;text-align:center;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.97);transition:opacity .28s ease,transform .28s ease}
 .card2d::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:10px;transform:translateX(-50%);background:linear-gradient(90deg,rgba(84,84,96,0),rgba(84,84,96,.07),rgba(84,84,96,0));pointer-events:none}
 .card2d.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.card2d.fly{opacity:0;transform:translate(-50%,-50%) translateY(-42vh) rotate(-7deg) scale(.55);transition:opacity 1.4s cubic-bezier(.22,.61,.36,1),transform 1.4s cubic-bezier(.22,.61,.36,1)}
+.card2d.fly{opacity:0;transform:translate(-50%,-50%) translateY(-42vh) rotate(-7deg) scale(.55);transition:opacity .3s linear,transform 1.4s cubic-bezier(.22,.61,.36,1)}
 
 /* UI overlay */
 .ui{position:fixed;inset:0;z-index:10;pointer-events:none}
@@ -103,11 +107,11 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
   #toast{transform:translate(-50%,0);transition:opacity .25s linear}
   .info-btn,#b,#t{transition:opacity .15s linear}
   .card2d,.card2d.show{transition:opacity .25s linear}
-  .card2d.fly{transform:translate(-50%,-50%);transition:opacity 1.4s linear}
+  .card2d.fly{transform:translate(-50%,-50%);transition:opacity .3s linear}
 }
 </style>
 </head>
-<body data-app="rooftop-one-line" data-step="1">
+<body data-app="rooftop-one-line" data-step="2a">
 
 <!-- 2D fallback scene (shown only when WebGL is unavailable) -->
 <div id="fallback" class="fallback" hidden aria-hidden="true">
@@ -232,7 +236,7 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
 
   <div class="sheet-section">
     <h3>밤하늘의 다른 불빛</h3>
-    <p>지금 화면에 스치는 다른 비행기 궤적은 분위기를 위한 미리보기예요. 다른 사람의 실제 글은 보이지 않아요. (실시간·비동기 연동 전)</p>
+    <p>최근 다른 사람이 날린 비행기의 색·궤적·개수만 익명으로 기록해요. 입력한 문장은 절대 서버로 전송·저장되지 않아요.</p>
   </div>
 
   <div class="sheet-section">
@@ -295,10 +299,149 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
     } catch (e) { return 0; }
   }
   var sentToday = readCount();
+
+  // ---------- Step 2-A: 하늘 서버 연동 (문장은 절대 보내지 않는다. color·seed 두 숫자만) ----------
+  var API_BASE = 'https://rooftop-one-line-api.nudge-student.workers.dev';
+  var SKY_POLL_MS = 28000;
+  var sky = { ok: false, todayCount: 0, recent: [] };
+  var skyTimer = 0, skyBusy = false;
+  var ownSeeds = [];
+
+  function seededRnd(seed) {
+    var s = ((seed >>> 0) + 0x9E3779B9) >>> 0;
+    return function () {
+      s = (s + 0x6D2B79F5) >>> 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
   function updateCount() {
     var el = $('count');
-    if (el) el.textContent = '오늘 보낸 비행기 ' + sentToday + '대';
+    if (!el) return;
+    el.textContent = sky.ok
+      ? '오늘 밤 함께 날린 ' + sky.todayCount + '대'
+      : '오늘 보낸 비행기 ' + sentToday + '대';
+    sync2DTrails();
   }
+
+  function sanitizeSky(data) {
+    if (!data || data.ok !== true) return null;
+    if (typeof data.todayCount !== 'number' || !isFinite(data.todayCount) || data.todayCount < 0) return null;
+    var recent = [];
+    if (Object.prototype.toString.call(data.recent) === '[object Array]') {
+      for (var i = 0; i < data.recent.length && recent.length < 12; i++) {
+        var r = data.recent[i];
+        if (!r || typeof r !== 'object') continue;
+        if (r.color !== 0 && r.color !== 1) continue;
+        var s = r.seed;
+        if (typeof s !== 'number' || !isFinite(s) || Math.floor(s) !== s || s < 0 || s > 999999) continue;
+        if (ownSeeds.indexOf(s) !== -1) continue;
+        recent.push({
+          color: r.color,
+          seed: s,
+          ageSec: (typeof r.ageSec === 'number' && isFinite(r.ageSec) && r.ageSec >= 0) ? Math.floor(r.ageSec) : 0
+        });
+      }
+    }
+    return { todayCount: Math.floor(data.todayCount), recent: recent };
+  }
+  function applySky(data) {
+    var s = sanitizeSky(data);
+    if (!s) {
+      sky.ok = false; sky.recent = [];
+    } else {
+      sky.ok = true; sky.todayCount = s.todayCount; sky.recent = s.recent;
+    }
+    updateCount();
+  }
+  function scheduleSky() {
+    clearTimeout(skyTimer);
+    if (document.hidden) return;
+    skyTimer = setTimeout(fetchSky, SKY_POLL_MS);
+  }
+  function fetchSky() {
+    if (skyBusy || typeof fetch !== 'function') return;
+    skyBusy = true;
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var abortTimer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 9000) : 0;
+    function finish() {
+      if (abortTimer) clearTimeout(abortTimer);
+      skyBusy = false;
+      scheduleSky();
+    }
+    try {
+      fetch(API_BASE + '/api/sky', {
+        method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store',
+        signal: ctl ? ctl.signal : undefined
+      }).then(function (r) {
+        if (!r.ok) throw new Error('sky-http-' + r.status);
+        return r.json();
+      }).then(function (data) {
+        applySky(data);
+        finish();
+      }).catch(function () {
+        sky.ok = false; sky.recent = [];
+        updateCount();
+        finish();
+      });
+    } catch (e) {
+      sky.ok = false; sky.recent = [];
+      updateCount();
+      finish();
+    }
+  }
+  // 날리기: 서버에는 { color: 0|1, seed: 0~999999 } 두 숫자만 보낸다. 문장(text)은 절대 넣지 않는다.
+  function sendLaunch(color, seed) {
+    ownSeeds.push(seed);
+    if (typeof fetch !== 'function') return;
+    try {
+      fetch(API_BASE + '/api/launch', {
+        method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ color: color, seed: seed }),
+        keepalive: true
+      }).then(function (r) {
+        if (!r.ok) throw new Error('launch-http-' + r.status);
+        return r.json();
+      }).then(function (data) {
+        if (data && data.ok === true && typeof data.todayCount === 'number' && isFinite(data.todayCount) && data.todayCount >= 0) {
+          sky.ok = true;
+          sky.todayCount = Math.floor(data.todayCount);
+          updateCount();
+        }
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  // 2D 폴백의 CSS 궤적도 서버의 최근 기록 수·색에 맞춘다 (기록 0건이면 궤적 없음).
+  function sync2DTrails() {
+    var wrap = document.querySelector('.fb-trails');
+    if (!wrap) return;
+    var recent = sky.ok ? sky.recent : [];
+    var count = Math.min(3, recent.length);
+    var trails = wrap.querySelectorAll('.fb-trail');
+    for (var i = 0; i < trails.length; i++) {
+      var el = trails[i];
+      if (i >= count) { el.classList.remove('on'); continue; }
+      var e = recent[i];
+      var rnd = seededRnd(e.seed);
+      var dur = 20 + Math.floor(rnd() * 8);
+      var delay = -Math.floor(rnd() * dur);
+      var y = 118 + Math.floor(rnd() * 138);
+      var rot = -(6 + Math.floor(rnd() * 6));
+      el.classList.add('on');
+      el.classList.toggle('warm', e.color === 0);
+      el.style.animationDuration = dur + 's';
+      el.style.animationDelay = delay + 's';
+      el.style.setProperty('--y', y + 'px');
+      el.style.setProperty('--rot', rot + 'deg');
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) clearTimeout(skyTimer);
+    else fetchSky();
+  });
+  fetchSky();
   function bumpCount() {
     var day = todayKey();
     var n = 0;
@@ -426,6 +569,8 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
     $('b').disabled = true;
     hideToast();
     bumpCount();
+    // Step 2-A: 서버에는 color(0|1)와 seed(0~999999) 두 숫자만 보낸다. 문장은 절대 보내지 않는다.
+    sendLaunch(Math.random() < .5 ? 0 : 1, Math.floor(Math.random() * 999999));
     noteCrisis(text);
     document.body.classList.add('flying');
     if (mode === '3d' && ctrl3d) ctrl3d.fly(text, finishSend);
@@ -537,7 +682,7 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
         clearCardTimers();
         if (done) done();
       }, 1400));
-    }, 900));
+    }, 850));
   }
 
   // ---------- WebGL check & 3D ----------
@@ -732,18 +877,26 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
     for (var di = 0; di < 50; di++) { p.push(R(-6, 6), R(.3, 4), R(-8, -1)); tint(c, 0xaab8ff, .6); }
     var wind = points(p, c, .04);
 
-    // 종이: 펼친 모양 → 접힌 비행기 (문장은 캔버스에만 잠시 그린다)
+    // 종이: 펼친 모양 → 접힌 비행기
+    // Step 2-A: 문장은 종이 캔버스가 아니라 별도 투명 글씨 레이어에만 잠시 그린다.
+    //   - 0~0.85초: 글씨 선명
+    //   - 0.85~1.15초: 접기가 시작되며 글씨만 부드럽게 페이드아웃(alpha 1 → 0)
+    //   - 1.15초 이후: 글씨 레이어 숨김 + 캔버스에서도 삭제 (접힌 비행기 표면에 글씨 없음)
     var pc = document.createElement('canvas');
     pc.width = pc.height = 512;
     var px = pc.getContext('2d');
     var tex = new T.CanvasTexture(pc);
-    function clearPaper() {
+    var textCv = document.createElement('canvas');
+    textCv.width = textCv.height = 512;
+    var tx = textCv.getContext('2d');
+    var textTex = new T.CanvasTexture(textCv);
+    var textMat = new T.MeshBasicMaterial({
+      map: textTex, transparent: true, opacity: 1, depthWrite: false, side: T.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    });
+    function drawPaperBase() {
       px.fillStyle = '#f4f3ee';
       px.fillRect(0, 0, 512, 512);
-      tex.needsUpdate = true;
-    }
-    function write(text) {
-      px.fillStyle = '#f4f3ee'; px.fillRect(0, 0, 512, 512);
       for (var n = 0; n < 1500; n++) {
         px.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.03)' : 'rgba(60,60,72,.022)';
         px.fillRect((Math.random() * 512) | 0, (Math.random() * 512) | 0, 1, 1);
@@ -751,19 +904,37 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
       var cg = px.createLinearGradient(250, 0, 262, 0);
       cg.addColorStop(0, 'rgba(84,84,96,0)'); cg.addColorStop(.5, 'rgba(84,84,96,.04)'); cg.addColorStop(1, 'rgba(84,84,96,0)');
       px.fillStyle = cg; px.fillRect(250, 0, 12, 512);
-      px.fillStyle = '#2a315c';
-      px.font = "34px 'Gowun Dodum','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
-      px.textAlign = 'center';
+      tex.needsUpdate = true;
+    }
+    function clearText() {
+      tx.clearRect(0, 0, 512, 512);
+      textTex.needsUpdate = true;
+      textMat.opacity = 0;
+      if (textPlane) textPlane.visible = false;
+    }
+    function clearPaper() {
+      drawPaperBase();
+      clearText();
+    }
+    function write(text) {
+      drawPaperBase();
+      tx.clearRect(0, 0, 512, 512);
+      tx.fillStyle = '#2a315c';
+      tx.font = "34px 'Gowun Dodum','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+      tx.textAlign = 'center';
       var lines = [''];
       for (var ti = 0; ti < text.length; ti++) {
         var ch = text.charAt(ti);
-        if (px.measureText(lines[lines.length - 1] + ch).width > 400) lines.push('');
+        if (tx.measureText(lines[lines.length - 1] + ch).width > 400) lines.push('');
         lines[lines.length - 1] += ch;
       }
-      for (var ln = 0; ln < lines.length; ln++) px.fillText(lines[ln], 256, 270 + (ln - (lines.length - 1) / 2) * 48);
-      tex.needsUpdate = true;
+      for (var ln = 0; ln < lines.length; ln++) tx.fillText(lines[ln], 256, 270 + (ln - (lines.length - 1) / 2) * 48);
+      textTex.needsUpdate = true;
+      textMat.opacity = 1;
     }
-    clearPaper();
+    drawPaperBase();
+    tx.clearRect(0, 0, 512, 512);
+    textTex.needsUpdate = true;
 
     // 점: N 코, CL/CR 모서리, L/R 날개끝, F 꼬리, K 아래 접힘
     var flat = { N: [0, 0, -.55], CL: [-.55, 0, -.55], CR: [.55, 0, -.55], L: [-.55, 0, .55], Rr: [.55, 0, .55], F: [0, 0, .55], K: [0, 0, .55] };
@@ -779,6 +950,12 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
     var plane = add(pg, basic(0xffffff, { map: tex, side: T.DoubleSide }), 0, 0, 0);
     plane.visible = false;
     plane.frustumCulled = false;
+    // 글씨 전용 투명 레이어: 같은 종이 기하(pg)를 공유해 접히는 모양을 그대로 따라간다.
+    var textPlane = new T.Mesh(pg, textMat);
+    textPlane.visible = false;
+    textPlane.frustumCulled = false;
+    textPlane.renderOrder = 1;
+    scene.add(textPlane);
     function fold(t) {
       var fa = ease(t * 2), fb = ease(t * 2 - 1);
       for (var k = 0; k < faceKeys.length; k++) {
@@ -801,9 +978,9 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
     var life = new Float32Array(N);
     var head = 0, trailPrev = null;
 
-    // 멀리 스쳐 가는 다른 비행기 궤적 (Step 1 시각 미리보기 · 글·닉네임 없음 · 최대 3대)
+    // 멀리 스쳐 가는 다른 비행기 궤적 (Step 2-A: D1의 최근 기록 {color, seed} 사용 · 글·닉네임 없음 · 최대 3대)
     var AMB_MAX = 3, AMB_N = 40;
-    var ambPalette = [0xbcd4f4, 0xe6d4aa, 0xa9c2e8];
+    var ambWarm = 0xe6d4aa, ambCool = 0xbcd4f4;
     var amb = [];
     for (var ai = 0; ai < AMB_MAX; ai++) {
       var ap = new Float32Array(AMB_N * 3), ac = new Float32Array(AMB_N * 3);
@@ -823,21 +1000,26 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
       scene.add(ahead);
       amb.push({
         geo: ageo, arrP: ap, arrC: ac, line: aline, pts: apts, sprite: ahead,
-        lineMat: alineMat, ptsMat: aptsMat, headMat: aheadMat, col: new T.Color(ambPalette[ai]),
-        active: false, progress: 0, dur: 20, p0: null, p1: null, curve: 0, wait: 0, trailSpan: .14
+        lineMat: alineMat, ptsMat: aptsMat, headMat: aheadMat, col: new T.Color(ambCool),
+        active: false, progress: 0, dur: 20, p0: null, p1: null, curve: 0, wait: 0, trailSpan: .14,
+        seed: -1, color: 0
       });
     }
-    function spawnAmbient(a, progress) {
-      var dir = Math.random() < .5 ? 1 : -1;
-      var az = R(-72, -46);
-      var ay = R(20, 31);
+    // 같은 seed면 누가 보든 같은 길을 난다 (seed로 궤적 결정).
+    function spawnAmbient(a, progress, entry) {
+      var rnd = seededRnd(entry.seed);
+      var dir = rnd() < .5 ? 1 : -1;
+      var az = -74 + rnd() * 30;
+      var ay = 19 + rnd() * 13;
       a.p0 = V(-dir * 28, ay, az);
-      a.p1 = V(dir * 28, ay + R(-3, 5), az + R(-7, 7));
-      a.curve = R(-3, 3);
-      a.dur = R(18, 26);
-      a.trailSpan = R(.12, .17);
+      a.p1 = V(dir * 28, ay + (-3 + rnd() * 8), az + (-7 + rnd() * 14));
+      a.curve = -3 + rnd() * 6;
+      a.dur = 18 + rnd() * 8;
+      a.trailSpan = .12 + rnd() * .05;
       a.progress = progress || 0;
-      a.col.setHex(ambPalette[Math.floor(R(0, 3))]);
+      a.seed = entry.seed;
+      a.color = entry.color === 1 ? 1 : 0;
+      a.col.setHex(a.color === 1 ? ambCool : ambWarm);
       a.headMat.color.copy(a.col);
       a.active = true;
       // 위치·색을 계산하기 전에 보이지 않게 둔다 (원점에 잠깐 나타나는 빛무리 방지)
@@ -850,36 +1032,59 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
         a.p0.z + (a.p1.z - a.p0.z) * u
       ];
     }
-    // 처음부터 밤하늘 한 대가 천천히 지나가고 있게 해 둔다 (오래 머무는 동안 빈 하늘 방지)
-    spawnAmbient(amb[0], .28);
-    amb[0].dur = 23;
-    if (REDUCE) {
-      spawnAmbient(amb[1], .60);
-      amb[1].dur = 1e9;
-      amb[2].wait = 1e9;
-    } else {
-      amb[1].wait = 4.5;
-      amb[2].wait = 11.0;
+    var ambCursor = 0;
+    function pickSkyEntry() {
+      var list = sky.recent;
+      if (!list.length) return null;
+      for (var tries = 0; tries < list.length; tries++) {
+        var e = list[ambCursor % list.length];
+        ambCursor++;
+        var dup = false;
+        for (var j = 0; j < amb.length; j++) {
+          if (amb[j].active && amb[j].seed === e.seed && amb[j].color === e.color) { dup = true; break; }
+        }
+        if (!dup) return e;
+      }
+      return null;
     }
+    function hideAmb(a) {
+      a.active = false;
+      a.seed = -1;
+      a.line.visible = a.pts.visible = a.sprite.visible = false;
+    }
+    // 서버 기록이 오면 첫 궤적은 바로, 나머지는 조금씩 시차를 두고 지나간다.
+    amb[0].wait = 0.4;
+    amb[1].wait = 4.5;
+    amb[2].wait = 12.0;
     var ambDim = 1;
     function updateAmbient(dt, now) {
       var dimTarget = flying ? .22 : 1;
       ambDim += (dimTarget - ambDim) * Math.min(1, dt * 2.6);
       for (var k = 0; k < AMB_MAX; k++) {
         var a = amb[k];
+        if (REDUCE && !sky.recent.length && a.active) hideAmb(a);
         if (!a.active) {
-          if (!REDUCE && !flying) {
+          if (flying || !sky.recent.length) continue;
+          if (REDUCE) {
+            if (k < 2) {
+              var re = pickSkyEntry();
+              if (re) { spawnAmbient(a, k === 0 ? .3 : .62, re); a.dur = 1e9; }
+            }
+          } else {
             a.wait -= dt;
-            if (a.wait <= 0) spawnAmbient(a, 0);
-            else continue;
-          } else continue;
+            if (a.wait <= 0) {
+              var e = pickSkyEntry();
+              if (e) spawnAmbient(a, 0, e);
+              else a.wait = 1.5;
+            }
+          }
+          if (!a.active) continue;
         }
         if (!REDUCE) {
           a.progress += dt / a.dur;
           if (a.progress >= 1) {
-            a.active = false;
-            a.line.visible = a.pts.visible = a.sprite.visible = false;
-            a.wait = R(2.5, 8.0);
+            hideAmb(a);
+            a.wait = sky.recent.length <= 1 ? R(4.0, 9.0) : R(2.5, 8.0);
             continue;
           }
         }
@@ -929,6 +1134,8 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
     function fly(text, done) {
       if (flying) return;
       write(text);
+      textMat.opacity = 1;
+      textPlane.visible = false;
       life.fill(0); trailPrev = null; head = 0;
       for (var ci = 0; ci < tc.length; ci++) tc[ci] = 0;
       trail.geometry.attributes.color.needsUpdate = true;
@@ -970,10 +1177,18 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
       if (flying) {
         var el = (now - start) / 1000;
         plane.visible = true;
-        fold((el - .9) / 1.3);
+        fold((el - .85) / 1.35);
+        // 글씨 페이드: 0~0.85 선명 → 0.85~1.15만 페이드아웃 → 1.15 이후 완전히 없음
+        if (el < 1.15) {
+          textMat.opacity = el <= .85 ? 1 : Math.max(0, 1 - (el - .85) / .3);
+          textPlane.visible = true;
+        } else if (textPlane.visible || textMat.opacity !== 0) {
+          clearText();
+        }
         var u = Math.max(0, (el - 2.35) / 7);
         if (u >= 1) {
           plane.visible = false;
+          textPlane.visible = false;
           flying = false; start = 0; trailPrev = null;
           clearPaper(); // 문장을 캔버스에서도 지운다
           var cb = onDoneCb; onDoneCb = null;
@@ -1011,8 +1226,15 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
             trailPrev = plane.position.clone();
           }
         }
+        // 글씨 레이어가 종이와 같은 위치·회전·크기를 그대로 따라가게 한다.
+        if (textPlane.visible) {
+          textPlane.position.copy(plane.position);
+          textPlane.quaternion.copy(plane.quaternion);
+          textPlane.scale.copy(plane.scale);
+        }
       } else {
         plane.visible = false;
+        textPlane.visible = false;
       }
 
       for (var ti = 0; ti < N; ti++) {
