@@ -808,7 +808,7 @@ form{display:flex;align-items:center;gap:8px;width:100%;margin:0}
         master.gain.linearRampToValueAtTime(MASTER_MAX, t + 1.8);   // 1.8초 페이드인
       } catch (e) {}
       later(playChord, 500);
-      later(scheduleBell, 4500);
+      later(function () { playBell(); scheduleBell(); }, 4500);   // 4.5초 뒤 첫 벨, 이후 3.4~7초 간격
     }
 
     function onVisibility(hidden) {
