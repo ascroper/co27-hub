@@ -1146,25 +1146,27 @@ body.mode-2d .move-ui{display:none}
   }
 
   // ---------- WebGL check & 3D ----------
-  function canWebGL() {
+  // WebGL 판별: 캔버스 1개 · 컨텍스트 1개만 만들어 그대로 WebGLRenderer에 넘긴다.
+  // (판별용 컨텍스트를 따로 만들었다 버리면 GC 때 Chrome이 간헐적 WebGL 경고를 남기고, WebGL이 없을 때 WebGLRenderer가 콘솔 오류를 찍는다)
+  function probeGL() {
     try {
-      if (!(window.WebGLRenderingContext || window.WebGL2RenderingContext)) return false;
+      if (!(window.WebGLRenderingContext || window.WebGL2RenderingContext)) return null;
       var c = document.createElement('canvas');
-      var gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
-      // 일회용 컨텍스트는 참조만 버린다 (loseContext()는 Chrome이 간헐적으로 CONTEXT_LOST 경고를 남겨 콘솔 경고 0을 깨뜨림)
-      return !!gl;
-    } catch (e) { return false; }
+      var attrs = { antialias: true, alpha: false };
+      var gl = c.getContext('webgl2', attrs) || c.getContext('webgl', attrs) || c.getContext('experimental-webgl', attrs);
+      return gl ? { canvas: c, gl: gl } : null;
+    } catch (e) { return null; }
   }
   function cleanupGL() {
     var c = $('gl');
     if (c && c.parentNode) c.parentNode.removeChild(c);
   }
 
-  function init3D() {
+  function init3D(gp) {
     var T = window.THREE;
     var ren = null;
     try {
-      ren = new T.WebGLRenderer({ antialias: true, alpha: false });
+      ren = new T.WebGLRenderer({ canvas: gp.canvas, context: gp.gl, antialias: true, alpha: false });
       if (!ren || !ren.getContext || !ren.getContext()) throw new Error('no-webgl-context');
     } catch (err) {
       try {
@@ -2064,9 +2066,10 @@ body.mode-2d .move-ui{display:none}
     return { fly: fly, state: debugState };
   }
 
-  if (window.THREE && canWebGL()) {
+  var glProbe = window.THREE ? probeGL() : null;
+  if (glProbe) {
     try {
-      ctrl3d = init3D();
+      ctrl3d = init3D(glProbe);
     } catch (err) {
       ctrl3d = null;
       cleanupGL();
