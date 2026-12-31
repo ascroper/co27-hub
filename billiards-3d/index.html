@@ -56,6 +56,13 @@ input{font-family:inherit;}
 }
 .hudMenu:active{background:rgba(248,250,252,.06);}
 .hudMenu svg{width:20px; height:20px;}
+/* v1.4: 허브(한판)로 돌아가는 링크 — 상단 바 좌측 · 44px 터치 타깃 */
+.hudBack{
+  flex:0 0 auto; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:2px;
+  padding:0 5px; font-size:11px; font-weight:800; letter-spacing:-.01em; color:var(--soft); text-decoration:none;
+  border-right:1px solid var(--line); white-space:nowrap;
+}
+.hudBack:active{color:var(--gold); background:rgba(248,250,252,.06);}
 .pcard{
   position:relative; flex:1 1 0; min-width:0; display:flex; align-items:center; gap:5px;
   padding:2px 4px; min-height:46px; overflow:hidden;
@@ -306,7 +313,6 @@ body.practice #toast{top:110px;}
   position:absolute; left:50%; top:50%; width:13px; height:13px; margin:-6.5px 0 0 -6.5px; border-radius:50%;
   background:radial-gradient(circle at 35% 30%, #f87171, #DC2626 60%, #7f1010);
   box-shadow:0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.6);
-  transition:left .04s linear, top .04s linear;
 }
 .spinBall::after{content:""; position:absolute; left:50%; top:50%; width:4px; height:4px; margin:-2px 0 0 -2px; border-radius:50%; background:rgba(0,0,0,.16);}
 .dockLabel{font-size:11px; font-weight:700; letter-spacing:.04em; color:#B6C2D2;}
@@ -469,8 +475,16 @@ body.practice #toast{top:110px;}
   overflow:hidden;
 }
 .titInner{width:100%; max-width:460px; height:100%; min-height:100%; margin:0 auto; display:flex; flex-direction:column;}
-.brandRow{display:flex; align-items:center; gap:8px; padding-top:4px; font-size:11px; font-weight:800; letter-spacing:.2em; color:var(--gold);}
-.brandRow svg{width:14px; height:14px;}
+.brandRow{display:flex; align-items:center; gap:8px; padding-top:2px; font-size:11px; font-weight:800; letter-spacing:.2em; color:var(--gold);}
+.brandRow svg{width:14px; height:14px; flex:0 0 auto;}
+/* v1.4: 타이틀 좌상단 허브 링크 (44px 터치 타깃) */
+.titleBack{
+  flex:0 0 auto; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:3px;
+  padding:0 11px; margin-right:4px; font-size:12px; font-weight:800; letter-spacing:-.01em; color:var(--ivory); text-decoration:none;
+  background:rgba(9,13,19,.62); border:1px solid var(--line2); border-radius:6px;
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+}
+.titleBack:active{background:rgba(251,191,36,.18); border-color:var(--gold);}
 .titleBlock{padding-top:26px;}
 .titleKicker{margin:0 0 8px; font-size:13px; font-weight:700; letter-spacing:.02em; color:var(--soft);}
 .title{margin:0; font-size:clamp(46px, 13.5vw, 74px); font-weight:900; letter-spacing:-.045em; line-height:.98; color:var(--ivory); text-shadow:0 6px 30px rgba(0,0,0,.55);}
@@ -590,6 +604,9 @@ body.practice #toast{top:110px;}
   #stageTop{top:6px;}
   .chip{min-height:44px; padding:0 9px; font-size:11.5px;}
   #pracTools{top:54px;}
+  .hudBack{font-size:10.5px; padding:0 4px;}
+  body.cam-top #stageTop{flex-direction:column; align-items:flex-start; gap:6px;}
+  body.cam-top #pracTools{top:104px;}
   #pipWrap{top:6px;}
   #pip{width:92px; height:46px;}
   #fineAim{bottom:8px;}
@@ -598,14 +615,14 @@ body.practice #toast{top:110px;}
   .shotLog li{padding:5px 0;}
   .setRow{min-height:48px; padding:6px 0;}
   .cta{min-height:46px; font-size:15.5px;}
-  .titleBlock{padding-top:8px;}
+  .titleBlock{padding-top:2px;}
   .title{font-size:clamp(34px, 7.4vh, 54px);}
   .titleSub{margin-top:6px; font-size:12.5px;}
   .titInner{max-width:560px; }
   .menuRow{min-height:50px; padding-top:6px; padding-bottom:6px;}
   .menuRow .mt b{font-size:16px;}
   .menuRow .mt i{font-size:11.5px;}
-  .titleFoot{padding-top:4px;}
+  .titleFoot{padding-top:2px;}
   .winScore{font-size:46px;}
   .winTitle{font-size:26px;}
   .customWrap input{height:44px;}
@@ -615,11 +632,23 @@ body.practice #toast{top:110px;}
   body.eight .psub{font-size:10px;}
 }
 @media (max-width:389px){
-  body.eight .pcard{gap:4px; padding-left:2px; padding-right:2px;}
+  body.eight .pcard{gap:3px; padding-left:2px; padding-right:2px;}
   body.eight .pcard .pname{font-size:12px;}
   body.eight .pcard .psub{font-size:10px;}
 }
+@media (max-width:430px){
+  .pdot{width:14px; height:14px; font-size:8px;}
+  .pcard{padding:2px 3px; gap:4px;}
+  .pcard .bdot{width:11px; height:11px;}
+  .pscore{font-size:25px;}
+  .pname{font-size:12.5px;}
+}
 @media (max-width:389px){
+  .pdot{width:12px; height:12px; font-size:7.5px;}
+  .pballs{gap:1px;}
+  body:not(.eight) .pcard > .bdot{display:none;}
+  .pcard{gap:3px; padding:2px 2px;}
+  .pscore{font-size:22px;}
   :root{--spin-mini:46px;}
   .dBtn{width:46px;}
   #spinPad{width:56px;}
@@ -645,6 +674,7 @@ body.practice #toast{top:110px;}
     <button id="btnMenu" class="hudMenu" aria-label="메뉴 열기" title="메뉴">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
     </button>
+    <a id="hubBackHud" class="hudBack" href="../games/" aria-label="한판 허브로 돌아가기"><span aria-hidden="true">←</span> 한판</a>
     <div class="pcard p1 active" id="p1card">
       <span class="bdot bdot-white" id="p1dot" aria-hidden="true"></span>
       <div class="pinfo"><span class="pname" id="p1name">플레이어 1</span><span class="psub" id="p1sub">흰공</span><span class="pballs" id="p1balls" hidden></span></div>
@@ -761,6 +791,7 @@ body.practice #toast{top:110px;}
 <section id="ovTitle" class="overlay" aria-label="타이틀">
   <div class="titInner">
     <div class="brandRow">
+      <a class="titleBack" id="hubBackTitle" href="../games/" aria-label="한판 허브로 돌아가기">← 한판</a>
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7 10-7 10-7-10z"/></svg>
       <span>4구 · 3구 · 8볼</span>
     </div>
@@ -981,7 +1012,7 @@ body.practice #toast{top:110px;}
         <div class="setRow col">
           <div class="slHead"><span class="sLabel">조준 감도</span><span class="slVal" id="menuSensVal">0.5× · 0.075°/px</span></div>
           <div class="opts slPresets" id="menuSensPreset" role="group" aria-label="감도 프리셋">
-            <button class="opt" data-val="0.3">느림 0.3×</button>
+            <button class="opt" data-val="0.2">초정밀 0.2×</button>
             <button class="opt on" data-val="0.5">보통 0.5×</button>
             <button class="opt" data-val="1">빠름 1.0×</button>
           </div>
@@ -1025,9 +1056,9 @@ body.practice #toast{top:110px;}
     <div class="howTo">
       <p class="htTitle">조작법</p>
       <ul>
-        <li><b>조준</b>테이블 좌우 드래그 · 테이블 탭하면 그쪽으로 바로 조준 · ◀ ▶ 미세 조준</li>
+        <li><b>조준</b>테이블 좌우 드래그 · 탭하면 그쪽으로 바로 조준 · ◀ ▶ 한 번 0.1° 미세 조준(꾹 누르면 가속)</li>
         <li><b>치기</b><b style="min-width:0">·</b> 파워 바를 ↓ 당겼다 놓기, 또는 [당겨서 치기]를 켜고 아래쪽 40%를 아래로 당겼다 놓기</li>
-        <li><b>당점</b>왼쪽 미니 볼의 빨간 점을 끌어 상·하·좌·우 회전 — 볼을 탭하면 확대 패드</li>
+        <li><b>당점</b>왼쪽 미니 볼의 빨간 점을 끌어 상·하·좌·우 회전 — 볼을 탭하면 확대 패드 · 턴이 넘어가면 친 자국은 사라져요</li>
       </ul>
     </div>
   </div>
@@ -1061,7 +1092,7 @@ body.practice #toast{top:110px;}
       <div class="setRow col">
         <div class="slHead"><span class="sLabel">조준 감도</span><span class="slVal" id="setSensVal">0.5× · 0.075°/px</span></div>
         <div class="opts slPresets" id="setSensPreset" role="group" aria-label="감도 프리셋">
-          <button class="opt" data-val="0.3">느림 0.3×</button>
+          <button class="opt" data-val="0.2">초정밀 0.2×</button>
           <button class="opt on" data-val="0.5">보통 0.5×</button>
           <button class="opt" data-val="1">빠름 1.0×</button>
         </div>

@@ -395,6 +395,29 @@
     }
     if (badFinal(angle, power)) { angle = ca.angle; power = clamp(ca.power, 0.12, 1); angleErr = 0; pErr = 0; }
 
+    /* v1.4 3구 공 미스 보정: 난이도 오차를 입힌 각도가 모든 공을 빗나가면(허공샷)
+     * 오차 크기는 그대로 두고 차순위 후보/오차 부호 반대로 한 공 이상은 맞히는 샷을 고른다. */
+    if (type === 'three') {
+      var hitsSome = function (a, p, tp, sd) {
+        var rr = runCandidate(clone, base, { angle: a, power: p, top: tp || 0, side: sd || 0 }, maxSeconds);
+        return !!(rr && !rr.unfinished && rr.result && rr.result.hitOrder && rr.result.hitOrder.length > 0);
+      };
+      if (!hitsSome(angle, power, ca.top, ca.side)) {
+        var fixed = false;
+        for (var altI = 1; altI <= 4 && !fixed; altI++) {
+          var altRank = rank + altI;
+          if (altRank >= scored.length) continue;
+          var altC = scored[altRank].cand;
+          var altA = altC.angle + angleErr, altP = clamp(altC.power * (1 + pErr), 0.12, 1);
+          if (hitsSome(altA, altP, altC.top, altC.side)) { chosen = scored[altRank]; rank = altRank; ca = altC; angle = altA; power = altP; fixed = true; }
+        }
+        if (!fixed) {
+          var flipA = ca.angle - angleErr;
+          if (hitsSome(flipA, power, ca.top, ca.side)) { angleErr = -angleErr; angle = flipA; fixed = true; }
+        }
+      }
+    }
+
     return {
       angle: angle, power: power, top: ca.top || 0, side: ca.side || 0,
       meta: {

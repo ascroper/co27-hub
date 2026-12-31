@@ -2,9 +2,9 @@
  * 당구 — Service Worker
  * 범위: 이 스크립트가 있는 폴더(billiards-3d/) 안의 동일 출처 정적 파일만 다룬다.
  * co27-hub 루트 등 범위 밖 요청은 건드리지 않는다(그냥 네트워크로 흘려보냄).
- * 전략: network-first + 오프라인 캐시 폴백. 버전 키: billiards-3d-v1.3
+ * 전략: network-first + 오프라인 캐시 폴백. 버전 키: billiards-3d-v1.4
  */
-const CACHE = 'billiards-3d-v1.3';
+const CACHE = 'billiards-3d-v1.4';
 const SCOPE = new URL(self.registration.scope).pathname; // 예: /co27-hub/billiards-3d/
 const PRECACHE = [
   './',

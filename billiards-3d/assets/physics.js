@@ -57,8 +57,11 @@
   var DRAG_QUAD = 0.012;         // 속도 비례(제곱) 항 1/s — 빠를수록 조금 더 줄고 끝자락은 완만
   var EPS = 0.012;               // 정지 임계 속도 m/s
   var BALL_REST = 0.94;          // 공-공 반발계수
-  var CUSHION_REST = 0.84;       // 쿠션 반발계수
-  var CUSHION_TANGENT = 0.985;   // 쿠션 접선 감쇠
+  /* v1.4 쿠션 재정비: 접선(0.985)이 법선(0.84)보다 덜 죽어서 생기던 '반사각 왜곡'(입사 30° → 반사 34°,
+   * 가이드선과 실제 궤적 불일치)을 없애기 위해 법선·접선을 같은 0.86으로 맞춰 입사각=반사각으로 만들고,
+   * 빠른 쿠션감을 위해 0.84 → 0.86으로 살짝 올렸다. */
+  var CUSHION_REST = 0.86;       // 쿠션 반발계수(법선·접선 공통) — 입사각 = 반사각
+  var CUSHION_TANGENT = 0.86;    // 쿠션 접선 감쇠(법선과 동일 → 거울 반사)
   /* 당점(상/하) → 첫 접촉 순간 스핀(접촉점 표면 속도 = 배율 × 충돌 전 속도)을 굴림으로 환산:
    *   v_final = (5·v_충돌후 + 2·s)/7
    *   top = 0  → 배율 1.0 (자연 굴림: 정면 충돌 뒤에도 약 31% 속도로 이어 굴러간다)
@@ -67,8 +70,10 @@
   var SPIN_TOP_K = 1.5;          // 상단(밀어치기) 스핀 배율 1 + top*K
   var SPIN_DRAW_K = 3.0;         // 하단(끌어치기) 스핀 배율 1 + top*K (top=-1 → -2.0)
   var NATURAL_FOLLOW = 0.307;    // 참고용: 정면 충돌 시 자연 굴림 수구 속도 비율 (문서·테스트용 상수)
-  var SIDE_CUSHION_K = 0.36;     // 좌우 회전이 쿠션 반사각에 주는 변화량
+  var SIDE_CUSHION_K = 0.30;     // v1.4: 좌우 회전 ±1이 쿠션 반사각을 휘게 하는 각(rad ≈ 17.2°)
   var SIDE_CUSHION_DECAY = 0.62; // 쿠션 1회당 사이드 회전 잔존
+  var SIDE_CUSHION_LOSS = 0.06;  // v1.4: 풀 사이드 회전이 쿠션에서 잃는 속도 비율(에너지 생성 방지)
+  var SIDE_CUSHION_MAX = 1.30;   // 반사각 회전 상한(rad) — 접선으로 꺾여도 공이 거의 되돌지 않게
   var BALL_TANGENT_K = 0.02;     // 공-공 접선 마찰 손실
   var MAX_CATCHUP = 0.5;         // 프레임당 시뮬레이션 최대 보정 시간
   var MAX_STEPS_PER_ADVANCE = 60;
@@ -417,22 +422,27 @@
     else if (b.z < -lz) { b.z = -lz; if (b.vz < 0) this._bounce(b, 0, 1); }
   };
 
-  /** 쿠션 반사: 법선 반발 + 좌/우 회전(side)에 따른 접선 속도 변화 */
+  /** 쿠션 반사: 입사각=반사각(반발 0.86) + 좌/우 회전(side)은 반사각만 휘게 한다 */
   Sim.prototype._bounce = function (b, nx, nz) {
     var vn = b.vx * nx + b.vz * nz;
     if (vn >= -1e-9) return;
     var tx = -nz, tz = nx;
     var vt = b.vx * tx + b.vz * tz;
     var speedIn = -vn;
+    var vnOut = speedIn * CUSHION_REST;
+    var vtOut = vt * CUSHION_TANGENT;
     if (b.side !== 0) {
-      vt += b.side * SIDE_CUSHION_K * speedIn;   // 회전이 반사 각도를 바꾼다
+      // v1.4: 반사각을 side·K 만큼 회전(최대 ±1.30rad)시키고, 속도는 오히려 조금 줄인다.
+      // (v1.3은 접선 속도를 얹어서 입사 30°·side +1에서 속도가 1.10배로 늘어나는 에너지 생성 버그가 있었다.)
+      var ang = Math.atan2(vtOut, vnOut) + b.side * SIDE_CUSHION_K;
+      if (ang > SIDE_CUSHION_MAX) ang = SIDE_CUSHION_MAX; else if (ang < -SIDE_CUSHION_MAX) ang = -SIDE_CUSHION_MAX;
+      var sp = hypot(vnOut, vtOut) * (1 - SIDE_CUSHION_LOSS * Math.abs(b.side));
+      vnOut = Math.cos(ang) * sp; vtOut = Math.sin(ang) * sp;
       b.side *= SIDE_CUSHION_DECAY;
       if (Math.abs(b.side) < 0.01) b.side = 0;
     }
-    var vnOut = speedIn * CUSHION_REST;
-    vt *= CUSHION_TANGENT;
-    b.vx = nx * vnOut + tx * vt;
-    b.vz = nz * vnOut + tz * vt;
+    b.vx = nx * vnOut + tx * vtOut;
+    b.vz = nz * vnOut + tz * vtOut;
 
     if (this.state === 'rolling' && b === this.shotCue) {
       this.track.cushions++;
@@ -487,14 +497,18 @@
     // 당점(상/하)은 수구의 첫 공 접촉 순간 한 번만 작용.
     // 충돌 뒤에도 남아 있는 스핀(자연 굴림 포함)이 미끄럼 마찰을 거쳐 구름으로 바뀌는 최종 속도를 바로 반영한다:
     //   v_final = (5·v_after + 2·s)/7,  s = dir · preSpeed · (top>=0 ? 1+top·SPIN_TOP_K : 1+top·SPIN_DRAW_K)
+    // v1.4: 스핀 때문에 수구 속도가 충돌 전 속도를 넘어서는 에너지 과다(얇은 컷 + 풀 밀어치기 1.32×)를 상한으로 막음.
     if (!t.spinUsed) {
       t.spinUsed = true;
       var top = hitter.top || 0;
       var mul = top >= 0 ? (1 + top * SPIN_TOP_K) : (1 + top * SPIN_DRAW_K);
       var u = t.dir;
       var sx = u.x * preSpeed * mul, sz = u.z * preSpeed * mul;
-      hitter.vx = (5 * hitter.vx + 2 * sx) / 7;
-      hitter.vz = (5 * hitter.vz + 2 * sz) / 7;
+      var nvx = (5 * hitter.vx + 2 * sx) / 7;
+      var nvz = (5 * hitter.vz + 2 * sz) / 7;
+      var nsp = hypot(nvx, nvz);
+      if (nsp > preSpeed && nsp > 1e-9) { var sc = preSpeed / nsp; nvx *= sc; nvz *= sc; }
+      hitter.vx = nvx; hitter.vz = nvz;
       hitter.top = 0;
     }
   };
@@ -792,12 +806,15 @@
    * cue 공에서 angle 방향으로 수평선을 쏴서 첫 공 충돌(고스트볼) 또는
    * 쿠션 반사(GUIDE_BOUNCES 회)를 계산한다. 물리와 같은 반경/테이블 사용.
    */
-  Sim.prototype.predict = function (angle) {
+  Sim.prototype.predict = function (angle, opts) {
     var R = TABLE.R;
     var cue = this.cueBall();
     var eight = this._isEight();
     var out = { segments: [], ghost: null, obj: null, cueAfter: null, end: null, pocket: null };
     if (!cue || this.state !== 'aim' || cue.pocketed) return out;
+    // v1.4: opts.side/top 을 주면 가이드가 실제 물리와 같은 쿠션 반사각·충돌 후 수구 방향을 그린다.
+    var sideSpin = (opts && opts.side) || 0;
+    var topSpin = (opts && opts.top) || 0;
     var p = { x: cue.x, z: cue.z };
     var d = { x: Math.cos(angle), z: Math.sin(angle) };
     var lx = TABLE.halfX - R, lz = TABLE.halfZ - R;
@@ -850,11 +867,16 @@
           x1: gx + nx * 2 * R, z1: gz + nz * 2 * R,
           x2: gx + nx * (2 * R + objLen), z2: gz + nz * (2 * R + objLen)
         };
-        // 수구 절단 방향 (접선 성분)
+        // 충돌 후 수구가 실제로 가는 방향: v_final = (5·v_after + 2·s)/7
+        //   v_after = d − (1+e)/2·(d·n)·n,  s = d·(top 배율)  →  방향 ∝ (5+2·mul)·d − 5·(1+e)/2·(d·n)·n
+        // (v1.3은 접선 방향만 그려서 자연 굴림·밀어치기·끌어치기와 어긋났다.)
         var dotn = d.x * nx + d.z * nz;
-        var cx = d.x - nx * dotn, cz = d.z - nz * dotn;
+        var mul = topSpin >= 0 ? (1 + topSpin * SPIN_TOP_K) : (1 + topSpin * SPIN_DRAW_K);
+        var kImp = 5 * (1 + BALL_REST) / 2;
+        var cx = (5 + 2 * mul) * d.x - kImp * dotn * nx;
+        var cz = (5 + 2 * mul) * d.z - kImp * dotn * nz;
         var cl = hypot(cx, cz);
-        if (cl > 0.06) {
+        if (cl > 1e-6) {
           cx /= cl; cz /= cl;
           var cueLen = 0.42;
           out.cueAfter = { dir: { x: cx, z: cz }, x1: gx, z1: gz, x2: gx + cx * cueLen, z2: gz + cz * cueLen };
@@ -880,7 +902,22 @@
       totalLen += tw;
       out.end = { x: wx, z: wz };
       p.x = wx; p.z = wz;
-      if (wallAxis === 'x') d.x = -d.x; else d.z = -d.z;
+      // v1.4: 실제 _bounce 와 같은 식(반발 0.86 거울 반사 + 사이드 회전 각도 회전)으로 반사 방향을 갱신
+      var wnx = wallAxis === 'x' ? -wallSign : 0, wnz = wallAxis === 'z' ? -wallSign : 0;
+      var wt = { x: -wnz, z: wnx };
+      var nin = -(d.x * wnx + d.z * wnz), tin = d.x * wt.x + d.z * wt.z;
+      var vnO = nin * CUSHION_REST, vtO = tin * CUSHION_TANGENT;
+      if (sideSpin !== 0) {
+        var bang = Math.atan2(vtO, vnO) + sideSpin * SIDE_CUSHION_K;
+        if (bang > SIDE_CUSHION_MAX) bang = SIDE_CUSHION_MAX; else if (bang < -SIDE_CUSHION_MAX) bang = -SIDE_CUSHION_MAX;
+        var bsp = hypot(vnO, vtO) * (1 - SIDE_CUSHION_LOSS * Math.abs(sideSpin));
+        vnO = Math.cos(bang) * bsp; vtO = Math.sin(bang) * bsp;
+        sideSpin *= SIDE_CUSHION_DECAY;
+        if (Math.abs(sideSpin) < 0.01) sideSpin = 0;
+      }
+      var ox = wnx * vnO + wt.x * vtO, oz = wnz * vnO + wt.z * vtO;
+      var ol = hypot(ox, oz) || 1;
+      d.x = ox / ol; d.z = oz / ol;
       bounce++;
     }
     return out;
@@ -907,6 +944,7 @@
     NATURAL_FOLLOW: NATURAL_FOLLOW,
     SIDE_CUSHION_K: SIDE_CUSHION_K,
     SIDE_CUSHION_DECAY: SIDE_CUSHION_DECAY,
+    SIDE_CUSHION_LOSS: SIDE_CUSHION_LOSS,
     Sim: Sim
   };
 });

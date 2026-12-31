@@ -174,9 +174,12 @@
   /* ═══════════════════════════ 상태 ═══════════════════════════ */
   var SENS_MIN = 0.1, SENS_MAX = 1.5, SENS_DEFAULT = 0.5;
   var AIM_BASE_DEG_PER_PX = 0.15;   // 1.0× 감도에서 1px 드래그당 회전각(°) — v1.0(0.37°)의 40%
-  var ARROW_KEY_DEG = 0.4;          // 키보드 ← → 한 번
-  var FINE_TAP_DEG = 0.25;          // ◀ ▶ 탭 한 번
-  var FINE_HOLD_DEG = 16;           // ◀ ▶ 꾹 누르는 동안 초당 회전각(°)
+  var ARROW_KEY_DEG = 0.2;          // 키보드 ← → 한 번 (v1.4: 0.4° → 0.2°)
+  var FINE_TAP_DEG = 0.1;           // v1.4: ◀ ▶ 탭 한 번 = 0.1° (0.25° → 0.1°)
+  var FINE_HOLD_DELAY = 0.18;       // v1.4: 이 시간 안에 떼면 정확히 탭 한 번(0.1°)만
+  var FINE_HOLD_START_DEG = 0.8;    // v1.4: 꾹 누르기 시작은 초미세 0.8°/s
+  var FINE_HOLD_MAX_DEG = 14;       // v1.4: 점점 가속해 최대 14°/s
+  var FINE_HOLD_TAU = 1.0;          // 가속 곡선 시간상수(초)
   var PULL_MAX = 0.34;              // 3D 큐대 최대 당김(m)
   var TRAIL_MAX = 360;
   var POWER_MIN = 0.09;             // v1.3 최소 발사 임계 — 표시 %(ceil)와 정확히 일치(9% 이상만 발사)
@@ -192,7 +195,7 @@
   var S = {
     screen: 'title',          // 'title' | 'game'
     curSheet: null,           // 'ovQuick' | 'ovRoom' | 'ovPractice' | 'ovMenu' | 'ovResult' | 'ovSettings' | 'ovStats' | 'ovLayout' | null
-    camMode: 'aim',           // 'aim' | 'top' | 'free'
+    camMode: 'top',           // 'top'(기본·v1.4) | 'aim' | 'free'
     guide: true,
     clothKey: 'blue',
     config: null,
@@ -207,7 +210,7 @@
     orbit: { az: 0.72, pol: 0.98, dist: 3.65 },
     idleT: 0,
     finalCushion: null,       // 3구 결과 표시용 {count, met}
-    aimHold: 0,
+    aimHold: null,            // v1.4: ◀ ▶ 꾹 누름 {dir, t}
     resultTimer: 0,
     reducedMotion: false,
     sens: SENS_DEFAULT,
@@ -920,7 +923,7 @@
     var show = !!(sim && sim.state === 'aim' && S.screen === 'game' && S.guide && !S.curSheet && !S.striking);
     guideGroup.visible = show;
     if (!show) return;
-    var pr = sim.predict(S.aim.view);
+    var pr = sim.predict(S.aim.view, { top: S.aim.top, side: S.aim.side });
     var lvl = S.guideLevel || 'standard';
     if (S.camMode === 'top' && lvl === 'full') lvl = 'standard'; // 탑 뷰 복잡함 감소: 최대 표준
     var maxSeg = lvl === 'simple' ? 1 : (lvl === 'standard' ? 2 : 3);
@@ -1088,14 +1091,27 @@
       }
       camDes.up.set(0, 1, 0);
     } else if (S.camMode === 'top') {
-      var tanH = Math.tan(THREE.Math.degToRad(40) / 2);
-      var L = 3.52, Sz = 2.02;
-      var H;
-      if (aspect < 1) { H = Math.max(L / (2 * tanH), Sz / (2 * tanH * aspect)); camDes.up.set(1, 0, 0); }
-      else { H = Math.max(Sz / (2 * tanH), L / (2 * tanH * aspect)); camDes.up.set(0, 0, -1); }
-      camDes.pos.set(0, H, 0);
+      // v1.4: 수직 탑뷰가 기본 시점. 테이블 외곽(레일 포함)이 화면을 꽉 채우고,
+      // 가로는 위아래, 세로는 상단 칩·하단 미세 버튼 자리만 살짝 남긴다.
+      var fovTop = 38;
+      var tanH = Math.tan(THREE.Math.degToRad(fovTop) / 2);
+      var landTop = stageW >= stageH;
+      var padX = 8;
+      var padY = landTop ? clamp(stageH * 0.018, 4, 10) : clamp(stageH * 0.072, 36, 60);
+      var availW = Math.max(40, stageW - padX * 2), availH = Math.max(40, stageH - padY * 2);
+      var visH;
+      if (landTop) {
+        // 화면 세로 = z(짧은 축), 가로 = x(긴 축)
+        visH = Math.max((T.outerZ * 2) * stageH / availH, (T.outerX * 2) * stageH / availW);
+        camDes.up.set(0, 0, -1);
+      } else {
+        // 화면 세로 = x(긴 축), 가로 = z(짧은 축)
+        visH = Math.max((T.outerX * 2) * stageH / availH, (T.outerZ * 2) * stageH / availW);
+        camDes.up.set(1, 0, 0);
+      }
+      camDes.pos.set(0, visH / (2 * tanH), 0);
       camDes.tgt.set(0, 0, 0);
-      camDes.fov = 40;
+      camDes.fov = fovTop;
     } else { // free
       var o = S.orbit;
       var od = o.dist * (aspect < 0.95 ? 1.3 : 1);
@@ -1374,7 +1390,8 @@
 
   function syncCamUI() {
     el.camLabel.textContent = CAM_LABEL[S.camMode];
-    el.btnCam.classList.toggle('on', S.camMode !== 'aim');
+    el.btnCam.classList.toggle('on', S.camMode !== 'top');
+    document.body.classList.toggle('cam-top', S.camMode === 'top');
     syncFloatUI();
   }
 
@@ -1769,7 +1786,7 @@
     S.screen = 'title';
     S.config = null;
     S.striking = null; S.follow = null; S.pulse = null;
-    S.powerDrag = null; S.pullDrag = null; S.pullMode = false; S.aimHold = 0;
+    S.powerDrag = null; S.pullDrag = null; S.pullMode = false; S.aimHold = null;
     S.finalCushion = null;
     S.undoState = null; S.undoMeta = null; S.stats = null; S.freeBall = null;
     S.spinZoom = false; S.series = null; S.seriesCounted = false;
@@ -1800,9 +1817,9 @@
     setCloth(cfg.cloth || 'blue');
     rebuildBalls();
     S.screen = 'game';
-    S.camMode = 'aim';
+    S.camMode = 'top';   // v1.4: 수직 탑뷰가 기본 시점 (조준 뷰·자유 회전은 카메라 버튼으로)
     S.striking = null; S.follow = null; S.pulse = null;
-    S.powerDrag = null; S.pullDrag = null; S.pullMode = false; S.aimHold = 0;
+    S.powerDrag = null; S.pullDrag = null; S.pullMode = false; S.aimHold = null;
     S.finalCushion = null;
     S.aim = { angle: 0, view: 0, top: 0, side: 0, power: 0 };
     S.stats = newStats();
@@ -1989,6 +2006,7 @@
     toast(msg, kind, res.gameOver ? 2600 : 2100);
 
     if (res.gameOver) {
+      clearTrail();   // v1.4: 경기 종료 → 친 자국 정리
       setPowerEnabled(false);
       S.resultTimer = setTimeout(function () { showResult(res.winner); }, 850);
       return;
@@ -2049,6 +2067,7 @@
     }
     toast(msg, kind, res.gameOver ? 2600 : 2100);
     if (res.gameOver) {
+      clearTrail();   // v1.4: 경기 종료 → 친 자국 정리
       setPowerEnabled(false);
       S.resultTimer = setTimeout(function () { showResult(res.winner); }, 850);
       return;
@@ -2070,6 +2089,7 @@
   /* ═══════════════════════════ 턴 알림 · 연전 전적 ═══════════════════════════ */
   function notifyTurn(nextTurn) {
     var c = S.config; if (!c || c.mode === 'practice') return;
+    clearTrail();   // v1.4: 턴이 넘어가면 이전 수구 궤적 잔상을 자동으로 완전히 삭제
     el.hud.classList.remove('turnFlash'); void el.hud.offsetWidth; el.hud.classList.add('turnFlash');
     clearTimeout(S.turnBannerTimer);
     el.modeTag.textContent = (c.names[nextTurn] || ('P' + (nextTurn + 1))) + ' 차례';
@@ -2526,7 +2546,6 @@
     if (!canShoot()) return;
     S.pullMode = !S.pullMode;
     if (S.pullMode) {
-      if (S.camMode === 'top') { S.camMode = 'aim'; syncCamUI(); }
       S.spinZoom = false;
       toast('위쪽 60% 좌우 드래그 = 조준 · 아래쪽 40% 아래로 당기면 타격', 'info', 2400);
     }
@@ -2548,7 +2567,7 @@
   });
 
   /* ── 독 버튼 ── */
-  var CAM_CYCLE = ['aim', 'top', 'free'];
+  var CAM_CYCLE = ['top', 'aim', 'free'];   // v1.4: 탑 뷰(기본) → 조준 뷰(3D) → 자유 회전
   el.btnCam.addEventListener('click', function () {
     var i = CAM_CYCLE.indexOf(S.camMode);
     S.camMode = CAM_CYCLE[(i + 1) % CAM_CYCLE.length];
@@ -2741,17 +2760,17 @@
     e.preventDefault();
   }, { passive: false });
 
-  /* ── 미세 조준 버튼 (◀ ▶) — 탭 0.25°, 꾸욱 16°/s ── */
+  /* ── 미세 조준 버튼 (◀ ▶) — v1.4: 탭 0.1°, 꾹 누르면 초미세 0.8°/s에서 점점 가속(최대 14°/s) ── */
   function bindHold(btn, dir) {
     btn.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       SFX.unlock();
       if (!canShoot()) return;
-      S.aimHold = dir;
       try { btn.setPointerCapture(e.pointerId); } catch (err) {}
-      S.aim.angle += dir * FINE_TAP_DEG * Math.PI / 180;
+      S.aim.angle += dir * FINE_TAP_DEG * Math.PI / 180;   // 탭 한 번 = 0.1°
+      S.aimHold = { dir: dir, t: 0, id: e.pointerId };
     });
-    var stop = function () { if (S.aimHold === dir) S.aimHold = 0; };
+    var stop = function (e) { if (S.aimHold && S.aimHold.dir === dir) S.aimHold = null; };
     btn.addEventListener('pointerup', stop);
     btn.addEventListener('pointercancel', stop);
     btn.addEventListener('lostpointercapture', stop);
@@ -2827,16 +2846,25 @@
   el.powerBar.addEventListener('keydown', powerKey);
   if (el.powerRail) el.powerRail.addEventListener('keydown', powerKey);
 
-  /* ═══════════════════════════ 입력: 당점 미니 볼 · 확대 패드 ═══════════════════════════ */
+  /* ═══════════════════════════ 입력: 당점 미니 볼 · 확대 패드 (v1.4: rAF 연속 부동소수점 1:1 추적) ═══════════════════════════ */
   var spinDrag = null, spinTap = null, zoomDrag = null;
-  function spinFromRect(rect, e) {
-    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, range = (rect.width / 2) * 0.82;
-    var sx = (e.clientX - cx) / range, sy = (e.clientY - cy) / range;
-    var top = clamp(-sy, -1, 1), side = clamp(sx, -1, 1);
+  var spinPending = null;            // 다음 frame()에서 반영할 최신 포인터 좌표 {rect, x, y}
+  var SPIN_UI_R = 0.38;              // spinDot 시각 반경(볼 지름의 38% — CSS 의 left:50+side*38% 와 동일) → 손가락과 도트 1:1
+  /* 반올림·스냅·데드존 없이 연속 실수 좌표로 원(반경 1) 안에 clamp */
+  function applySpinFromRect(rect, clientX, clientY) {
+    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, range = rect.width * SPIN_UI_R;
+    var sx = (clientX - cx) / range, sy = (clientY - cy) / range;
+    var top = -sy, side = sx;
     var m = Math.sqrt(top * top + side * side);
     if (m > 1) { top /= m; side /= m; }
-    S.aim.top = Math.abs(top) < 0.05 ? 0 : top;
-    S.aim.side = Math.abs(side) < 0.05 ? 0 : side;
+    S.aim.top = top;
+    S.aim.side = side;
+  }
+  function queueSpin(rect, e) { spinPending = { rect: rect, x: e.clientX, y: e.clientY }; }
+  function flushSpin() {
+    if (!spinPending) return;
+    var p = spinPending; spinPending = null;
+    applySpinFromRect(p.rect, p.x, p.y);
     syncSpinUI();
   }
   function openSpinZoom() {
@@ -2856,14 +2884,16 @@
     if (!spinTap.moved) {
       if (Math.hypot(e.clientX - spinTap.x, e.clientY - spinTap.y) < 5) return;
       if (!canShoot()) { spinTap = null; return; }
-      spinTap.moved = true; spinDrag = { id: e.pointerId };
+      spinTap.moved = true;
+      spinDrag = { id: e.pointerId, rect: el.spinBall.getBoundingClientRect() };
     }
-    spinFromRect(el.spinBall.getBoundingClientRect(), e);
+    queueSpin(spinDrag.rect, e);   // rAF(frame)에서 한 번에 반영 → 끊김 없이 매끈하게
     e.preventDefault();
   });
   function endSpin(e) {
     if (spinTap && e.pointerId === spinTap.id) {
       var tap = e.type === 'pointerup' && !spinTap.moved;
+      if (spinDrag) flushSpin();
       spinTap = null; spinDrag = null;
       if (tap) openSpinZoom();
     }
@@ -2886,23 +2916,26 @@
     e.preventDefault();
   });
 
-  /* 확대 패드(1.6배): 미니 볼을 짧게 탭하면 종이쪽지처럼 열린다 */
+  /* 확대 패드(1.6배): 미니 볼을 짧게 탭하면 종이쪽지처럼 열린다 — 미니 볼과 같은 rAF 연속 추적 */
   if (el.zoomBall) {
     el.zoomBall.addEventListener('pointerdown', function (e) {
       SFX.unlock();
       if (!S.sim || S.sim.state !== 'aim' || S.curSheet) return;
-      zoomDrag = { id: e.pointerId };
+      zoomDrag = { id: e.pointerId, rect: el.zoomBall.getBoundingClientRect() };
       try { el.zoomBall.setPointerCapture(e.pointerId); } catch (err) {}
-      spinFromRect(el.zoomBall.getBoundingClientRect(), e);
+      applySpinFromRect(zoomDrag.rect, e.clientX, e.clientY); syncSpinUI();
       e.preventDefault();
     });
     el.zoomBall.addEventListener('pointermove', function (e) {
       if (!zoomDrag || e.pointerId !== zoomDrag.id) return;
-      spinFromRect(el.zoomBall.getBoundingClientRect(), e);
+      queueSpin(zoomDrag.rect, e);
       e.preventDefault();
     });
-    el.zoomBall.addEventListener('pointerup', function (e) { if (zoomDrag && e.pointerId === zoomDrag.id) zoomDrag = null; });
-    el.zoomBall.addEventListener('pointercancel', function (e) { if (zoomDrag && e.pointerId === zoomDrag.id) zoomDrag = null; });
+    var endZoom = function (e) {
+      if (zoomDrag && e.pointerId === zoomDrag.id) { flushSpin(); zoomDrag = null; }
+    };
+    el.zoomBall.addEventListener('pointerup', endZoom);
+    el.zoomBall.addEventListener('pointercancel', endZoom);
   }
   if (el.spinZoomClose) el.spinZoomClose.addEventListener('click', closeSpinZoom);
   if (el.spinReset) el.spinReset.addEventListener('click', function () { S.aim.top = 0; S.aim.side = 0; syncSpinUI(); });
@@ -2910,7 +2943,7 @@
 
   /* ═══════════════════════════ 온보딩 코치마크 (종이쪽지 3스텝) ═══════════════════════════ */
   var COACH_STEPS = [
-    { title: '조준', text: '테이블을 좌우로 드래그해 조준해요. ◀ ▶ 버튼은 미세 조준, 테이블을 짧게 탭하면 그쪽으로 바로 조준돼요.' },
+    { title: '조준', text: '테이블을 좌우로 드래그해 조준해요. ◀ ▶ 버튼은 한 번에 0.1° 미세 조준, 꾸욱 누르면 점점 빠르게 돌아가요. 테이블을 짧게 탭하면 그쪽으로 바로 조준돼요.' },
     { title: '파워', text: '파워 바(가로에선 오른쪽 세로 레일)를 ↓ 당겼다 놓으면 공을 쳐요. [당겨서 치기]를 켜면 위쪽 60% 좌우 드래그는 조준, 아래쪽 40%는 당기기예요.' },
     { title: '당점', text: '왼쪽 미니 볼의 빨간 점을 끌어 위·아래·좌·우 회전을 줘요. 볼을 탭하면 1.6배 확대 패드가 열려요.' }
   ];
@@ -3078,7 +3111,7 @@
       ctx.stroke();
     }
     if (sim.state === 'aim') {
-      var pr = sim.predict(S.aim.view);
+      var pr = sim.predict(S.aim.view, { top: S.aim.top, side: S.aim.side });
       if (pr.segments.length) {
         var s0 = pr.segments[0];
         ctx.strokeStyle = 'rgba(248,250,252,.9)'; ctx.lineWidth = 1.6;
@@ -3191,7 +3224,7 @@
 
   function updateCue(dt) {
     var sim = S.sim;
-    var show = !!(sim && S.screen === 'game' && !S.curSheet && S.camMode !== 'top' && (sim.state === 'aim' || S.striking || S.follow));
+    var show = !!(sim && S.screen === 'game' && !S.curSheet && (sim.state === 'aim' || S.striking || S.follow));
     cueGroup.visible = show;
     if (cueMats) cueMats.tip.emissiveIntensity = 0;
     if (!show) return;
@@ -3226,7 +3259,7 @@
 
   function updateSpinMark() {
     var sim = S.sim;
-    var on = !!(sim && sim.state === 'aim' && S.screen === 'game' && !S.curSheet && S.camMode !== 'top' && (Math.abs(S.aim.top) > 0.01 || Math.abs(S.aim.side) > 0.01));
+    var on = !!(sim && sim.state === 'aim' && S.screen === 'game' && !S.curSheet && (Math.abs(S.aim.top) > 0.01 || Math.abs(S.aim.side) > 0.01));
     spinMark.visible = on;
     if (!on) return;
     var cb = sim.cueBall();
@@ -3245,6 +3278,7 @@
     _last = now;
     if (dt < 0) dt = 0;
 
+    flushSpin();          // v1.4: 당점 드래그 — 프레임당 한 번, 연속 좌표로 반영
     updateAimSmoothing(dt);
     updateAi(dt);
 
@@ -3265,16 +3299,24 @@
       sampleTrail();
     }
 
-    // 미세 조준 ◀ ▶ 꾹 누름
-    if (S.aimHold !== 0 && canShoot()) {
-      var rate = S.aimHold * FINE_HOLD_DEG * Math.PI / 180 * dt;
-      if (S.camMode === 'free') {
-        var cue = S.sim.cueBall();
-        var deriv = snDeriv(cue, S.aim.view);
-        if (Math.abs(deriv) > 0.05) S.aim.angle += (-rate) / deriv;
-        else S.aim.angle += rate;
-      } else {
-        S.aim.angle += rate;
+    // 미세 조준 ◀ ▶ 꾹 누름 (v1.4: 0.18초 뒤부터 0.8°/s → 최대 14°/s로 부드럽게 가속)
+    if (S.aimHold) {
+      if (!canShoot()) S.aimHold = null;
+      else {
+        S.aimHold.t += dt;
+        if (S.aimHold.t > FINE_HOLD_DELAY) {
+          var hh = S.aimHold.t - FINE_HOLD_DELAY;
+          var dps = FINE_HOLD_START_DEG + (FINE_HOLD_MAX_DEG - FINE_HOLD_START_DEG) * (1 - Math.exp(-hh / FINE_HOLD_TAU));
+          var rate = S.aimHold.dir * dps * Math.PI / 180 * dt;
+          if (S.camMode === 'free') {
+            var cue = S.sim.cueBall();
+            var deriv = snDeriv(cue, S.aim.view);
+            if (Math.abs(deriv) > 0.05) S.aim.angle += (-rate) / deriv;
+            else S.aim.angle += rate;
+          } else {
+            S.aim.angle += rate;
+          }
+        }
       }
     }
 
@@ -3309,6 +3351,28 @@
     return d / 0.05;
   }
 
+  /* 테이블 외곽(레일 포함)과 안쪽 플레이 영역(천)의 현재 화면 픽셀 사각형 — 탑뷰 꽉 채움 검수용 */
+  function tableScreenRect() {
+    function rectOf(hx, hz) {
+      var pts = [[hx, hz], [-hx, hz], [hx, -hz], [-hx, -hz]];
+      var v = new THREE.Vector3();
+      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, out = false;
+      for (var i = 0; i < pts.length; i++) {
+        v.set(pts[i][0], 0.03, pts[i][1]).project(camera);
+        if (Math.abs(v.x) > 1.001 || Math.abs(v.y) > 1.001) out = true;
+        var px = (v.x * 0.5 + 0.5) * stageW, py = (-v.y * 0.5 + 0.5) * stageH;
+        if (px < minX) minX = px; if (px > maxX) maxX = px; if (py < minY) minY = py; if (py > maxY) maxY = py;
+      }
+      return { x: +minX.toFixed(1), y: +minY.toFixed(1), w: +(maxX - minX).toFixed(1), h: +(maxY - minY).toFixed(1), out: out };
+    }
+    var o = rectOf(T.outerX, T.outerZ), cl = rectOf(T.halfX, T.halfZ);
+    return {
+      x: o.x, y: o.y, w: o.w, h: o.h, stageW: stageW, stageH: stageH, out: o.out,
+      fillW: +(o.w / Math.max(stageW, 1)).toFixed(3), fillH: +(o.h / Math.max(stageH, 1)).toFixed(3),
+      cloth: cl
+    };
+  }
+
   /* ═══════════════════════════ 디버그 훅 (읽기 전용) ═══════════════════════════ */
   function snapshot() {
     var sim = S.sim;
@@ -3317,6 +3381,9 @@
       cloth: S.clothKey, viewport: { w: stageW, h: stageH, dpr: Math.min(window.devicePixelRatio || 1, 2) },
       aim: { angle: S.aim.angle, view: S.aim.view, power: S.aim.power, powerPct: currentPowerPct(), top: S.aim.top, side: S.aim.side },
       sens: S.sens, pullMode: S.pullMode, pullDrag: !!S.pullDrag, trailOn: S.trailOn, trailLen: S.trail.length,
+      trailVisible: !!trailMesh.visible, trailFirst: S.trail.length ? { x: +S.trail[0].x.toFixed(4), z: +S.trail[0].z.toFixed(4) } : null,
+      aimHold: S.aimHold ? { dir: S.aimHold.dir, t: S.aimHold.t } : null,
+      viewRect: tableScreenRect(),
       guideLevel: S.guideLevel, keepSpin: S.keepSpin, spinZoom: S.spinZoom, coachStep: S.coachStep, coachSeen: S.coachSeen,
       landscapeRail: isLandscapeRail(), spinMarkVisible: spinMark.visible,
       ai: S.ai ? { phase: S.ai.phase, difficulty: (S.config && S.config.ai) || null, shot: S.ai.shot ? { angle: S.ai.shot.angle, power: S.ai.shot.power } : null } : null,
