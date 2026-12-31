@@ -1,0 +1,19 @@
+{
+  "name": "체스 — 한판",
+  "short_name": "체스",
+  "description": "한 수, 한 컷. 3D 킬모션 컷신 6종과 체크메이트 컷신 3종, 테마 4종, AI 대전을 담은 한판의 체스.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#140609",
+  "theme_color": "#140609",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icon-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

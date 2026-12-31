@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0D12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="한판">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="한판">
+<meta name="description" content="한판 — 당구, 체스, 그리고 곧 오목까지. 폰 한 대로 가볍게 한 판 두는 미니 게임 허브.">
+<meta property="og:title" content="한판 — 미니 게임 허브">
+<meta property="og:description" content="한 번에 한 판, 가볍게 꺼내 드는 미니 게임. 당구 · 체스 · 오목.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon.png">
+<title>한판 — 미니 게임 허브</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="hub">
+  <header class="hub-top">
+    <div class="brand">
+      <p class="brand-kicker">미니 게임 허브</p>
+      <h1 class="brand-logo">한판</h1>
+    </div>
+    <p class="brand-line">한 번에 한 판,<br>가볍게 꺼내 드는 게임.</p>
+  </header>
+
+  <main>
+    <h2 class="sr-only">게임 목록</h2>
+    <div id="gameGrid" class="game-grid"></div>
+  </main>
+
+  <footer class="hub-foot">
+    <p>한판 · 당구 · 체스 · 오목</p>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="games.js"></script>
+<script>
+(function () {
+  'use strict';
+  var toastEl = document.getElementById('toast');
+  var timer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(function () { toastEl.hidden = true; }, 2600);
+  }
+  window.HanpanHub.mount(document.getElementById('gameGrid'), function (name) {
+    toast('곧 열려요! ' + name + '은 다음 업데이트에서 열어요.');
+  });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      try { navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {}); } catch (e) {}
+    });
+  }
+})();
+</script>
+</body>
+</html>

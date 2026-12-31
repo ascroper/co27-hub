@@ -1,0 +1,99 @@
+/* 한판 — 미니 게임 허브 (미니멀 다크) */
+:root {
+  --bg: #0B0D12; --text: #F5F2EA; --muted: #BCC3D2; --gold: #F2C063; --gold-2: #FFE4AC; --gold-ink: #211503;
+  --line: rgba(255, 255, 255, .12); --card: rgba(19, 23, 34, .82);
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
+  --serif: "Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR", "AppleMyungjo", Georgia, serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body { margin: 0; min-height: 100dvh; color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  background: radial-gradient(900px 560px at 50% -10%, #1E2739 0%, var(--bg) 62%) fixed, var(--bg); }
+h1, h2, p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.hub { max-width: 1120px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column;
+  padding: calc(var(--sat) + 18px) calc(var(--sar) + 16px) calc(var(--sab) + 24px) calc(var(--sal) + 16px); }
+
+.hub-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.brand-kicker { font-size: 11px; letter-spacing: .28em; color: var(--gold); font-weight: 800; margin-bottom: 6px; }
+.brand-logo { font-family: var(--serif); font-size: clamp(46px, 13vw, 64px); line-height: .95; font-weight: 900; letter-spacing: -.04em;
+  background: linear-gradient(180deg, #FFFFFF 6%, var(--gold-2) 56%, var(--gold) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  padding: 0 3px 6px 0; }
+.brand-line { font-size: 13px; line-height: 1.5; color: var(--muted); text-align: right; font-weight: 600; padding-bottom: 6px; }
+
+.hub main { flex: 1 1 auto; }
+.game-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+
+.game-card { display: flex; flex-direction: column; width: 100%; padding: 0; text-align: left; text-decoration: none; color: inherit;
+  font: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; cursor: pointer;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .42); transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.game-card:hover { transform: translateY(-2px); border-color: rgba(242, 192, 99, .55); }
+.game-card:active { transform: scale(.99); }
+.game-card.is-soon { border-style: dashed; border-color: rgba(255, 255, 255, .2); }
+
+.card-art { position: relative; aspect-ratio: 16 / 8.4; overflow: hidden; background: #0E1320; }
+.card-art svg { width: 100%; height: 100%; display: block; }
+.art-fallback { display: flex; align-items: center; justify-content: center; height: 100%; font-family: var(--serif); font-size: 56px; font-weight: 900; color: var(--gold); }
+.badge { position: absolute; top: 12px; left: 12px; font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 5px 10px; border-radius: 999px;
+  background: rgba(8, 10, 16, .84); border: 1px solid var(--line); color: var(--text); }
+.badge-live { color: #9CE9B4; border-color: rgba(120, 220, 150, .5); }
+.badge-new { color: var(--gold-ink); background: var(--gold); border-color: transparent; }
+.badge-soon { color: var(--muted); }
+
+.card-body { padding: 13px 15px 15px; display: flex; flex-direction: column; gap: 6px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-name { font-size: 21px; font-weight: 900; letter-spacing: -.01em; }
+.card-cta { font-size: 13px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+.card-cta.soon { color: var(--muted); }
+.card-desc { font-size: 13.5px; line-height: 1.55; color: var(--muted); font-weight: 500; word-break: keep-all; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.tag { font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); background: rgba(255, 255, 255, .04); }
+
+.hub-foot { margin-top: 18px; text-align: center; font-size: 12px; color: var(--muted); font-weight: 600; }
+
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 22px); z-index: 50; max-width: min(92vw, 440px);
+  background: rgba(14, 17, 24, .96); color: #FBF6EA; border: 1px solid rgba(242, 192, 99, .5); border-radius: 14px; padding: 11px 16px;
+  font-size: 13.5px; font-weight: 700; text-align: center; box-shadow: 0 12px 32px rgba(0, 0, 0, .55); line-height: 1.45; }
+
+/* 데스크톱 */
+@media (min-width: 900px) {
+  .hub { padding: calc(var(--sat) + 34px) calc(var(--sar) + 28px) calc(var(--sab) + 34px) calc(var(--sal) + 28px); }
+  .hub-top { margin-bottom: 26px; }
+  .brand-logo { font-size: 72px; }
+  .brand-line { font-size: 15px; padding-bottom: 10px; }
+  .game-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card-art { aspect-ratio: 16 / 9; }
+  .card-body { padding: 16px 17px 18px; gap: 8px; }
+  .card-name { font-size: 23px; }
+  .card-desc { font-size: 14.5px; }
+  .card-cta { font-size: 14px; }
+  .badge { top: 14px; left: 14px; font-size: 12px; }
+}
+
+/* 폰 가로 (낮은 높이) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hub { padding: calc(var(--sat) + 10px) calc(var(--sar) + 20px) calc(var(--sab) + 10px) calc(var(--sal) + 20px); min-height: 100dvh; }
+  .hub-top { margin-bottom: 10px; align-items: center; }
+  .brand-kicker { font-size: 10px; margin-bottom: 2px; letter-spacing: .22em; }
+  .brand-logo { font-size: 38px; padding-bottom: 2px; }
+  .brand-line { font-size: 12px; padding-bottom: 0; }
+  .game-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .card-art { aspect-ratio: 16 / 6.6; }
+  .badge { top: 8px; left: 8px; font-size: 10px; padding: 3px 8px; }
+  .card-body { padding: 8px 11px 10px; gap: 4px; }
+  .card-name { font-size: 17px; }
+  .card-cta { font-size: 12px; }
+  .card-desc { font-size: 12px; line-height: 1.42; }
+  .tag { font-size: 10.5px; padding: 3px 7px; }
+  .hub-foot { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card { transition: none; }
+}

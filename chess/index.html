@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="crimson">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#140609">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="체스">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="체스">
+<meta name="description" content="체스 — 한 수, 한 컷. 3D 킬모션 컷신 6종과 체크메이트 컷신 3종, 테마 4종, AI 대전을 담은 한판의 체스.">
+<meta property="og:title" content="체스 — 한판">
+<meta property="og:description" content="한 수, 한 컷. 잡는 순간 터지는 3D 킬모션 컷신 체스.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon.png">
+<title>체스 — 한판</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="app" data-screen="title">
+  <canvas id="bg" aria-hidden="true"></canvas>
+
+  <!-- ───────────── 타이틀 화면 ───────────── -->
+  <section id="titleScreen" class="screen" aria-label="체스 시작 화면">
+    <header class="title-top">
+      <a class="back-btn" href="../games/">← 한판</a>
+      <div class="quick-audio">
+        <button class="chip-btn" id="quickSfx" type="button" data-act="toggle-sfx" aria-pressed="true">효과음 켜짐</button>
+        <button class="chip-btn" id="quickBgm" type="button" data-act="toggle-bgm" aria-pressed="false">배경음 꺼짐</button>
+      </div>
+    </header>
+
+    <div class="title-hero">
+      <p class="title-kicker">한판 · 미니 게임</p>
+      <h1 class="title-logo">체스</h1>
+      <p class="title-tag">한 수, 한 컷. 잡는 순간 터지는 킬모션 체스.</p>
+    </div>
+
+    <nav class="title-menu" aria-label="모드 선택">
+      <button class="btn primary" type="button" data-act="start" data-mode="2p">
+        <span class="btn-t">한 폰 2인용</span>
+        <span class="btn-s">한 기기를 번갈아 두는 대국</span>
+      </button>
+      <div class="ai-block">
+        <div class="ai-head"><span class="ai-title">AI 대전</span><span class="ai-sub">난이도를 골라 주세요</span></div>
+        <div class="ai-row">
+          <button class="btn" type="button" data-act="start" data-mode="ai" data-level="easy">초급</button>
+          <button class="btn" type="button" data-act="start" data-mode="ai" data-level="medium">중급</button>
+          <button class="btn" type="button" data-act="start" data-mode="ai" data-level="hard">고급</button>
+        </div>
+      </div>
+      <button class="btn" type="button" data-act="open-room">
+        <span class="btn-t">방 만들기</span>
+        <span class="btn-s">4자리 코드로 이어 두기</span>
+      </button>
+    </nav>
+
+    <footer class="title-foot">
+      <p id="recordLine" class="record-line">연전 전적 · 플레이어 1 0승 : 0승 플레이어 2</p>
+      <button class="link-btn" type="button" data-act="reset-record">전적 초기화</button>
+    </footer>
+  </section>
+
+  <!-- ───────────── 대국 화면 ───────────── -->
+  <section id="gameScreen" class="screen" hidden aria-label="체스 대국">
+    <header id="topbar">
+      <a class="back-btn" href="../games/" aria-label="한판 허브로 돌아가기">← 한판</a>
+      <div id="turnBadge" class="turn-badge" role="status" aria-live="polite">
+        <span class="turn-dot" aria-hidden="true"></span><span id="turnText">플레이어 1 차례</span>
+      </div>
+      <button class="icon-btn" type="button" data-act="open-menu" aria-label="메뉴와 설정">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>
+        </svg>
+      </button>
+    </header>
+
+    <main id="stage">
+      <div id="evalWrap" aria-hidden="true">
+        <span id="evalNum">0.0</span>
+        <div id="evalBar"><div id="evalFill"></div></div>
+      </div>
+
+      <div id="boardArea">
+        <div class="pstrip" id="foeStrip">
+          <span class="pwho" id="foeName">플레이어 2</span>
+          <span class="pcaps" id="foeCaps"></span>
+          <span class="padv" id="foeAdv" hidden></span>
+        </div>
+        <div id="boardWrap">
+          <canvas id="board" aria-label="체스판"></canvas>
+        </div>
+        <div class="pstrip" id="youStrip">
+          <span class="pwho" id="youName">플레이어 1</span>
+          <span class="pcaps" id="youCaps"></span>
+          <span class="padv" id="youAdv" hidden></span>
+        </div>
+      </div>
+
+      <aside id="side" aria-label="대국 정보">
+        <div class="side-head">
+          <p class="side-mode" id="sideMode">한 폰 2인용</p>
+          <p class="side-status" id="sideStatus">플레이어 1 차례</p>
+          <p class="side-eval" id="sideEval">우세: 팽팽해요</p>
+        </div>
+        <div class="side-moves">
+          <h2 class="side-h">기보</h2>
+          <ol id="sideMoveList" class="movelist"><li class="mv-empty">아직 둔 수가 없어요</li></ol>
+        </div>
+        <div class="side-actions">
+          <button class="btn sm" type="button" data-act="undo">무르기</button>
+          <button class="btn sm" type="button" data-act="open-menu">설정</button>
+          <button class="btn sm" type="button" data-act="new-game">새 게임</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer id="dock">
+      <button class="dock-btn" type="button" data-act="undo" id="btnUndo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        <span>무르기</span>
+      </button>
+      <button class="dock-btn" type="button" data-act="open-moves">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>
+        <span>기보</span>
+      </button>
+      <button class="dock-btn" type="button" data-act="open-themes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.8 2-1.7 0-1.5-.9-2 1-2h1.8A4.2 4.2 0 0 0 21 13c0-5.2-4-10-9-10z"/><circle cx="7.6" cy="11.6" r="1" fill="currentColor" stroke="none"/><circle cx="11" cy="7.6" r="1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.2" r="1" fill="currentColor" stroke="none"/></svg>
+        <span>테마</span>
+      </button>
+      <button class="dock-btn" type="button" data-act="open-menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+        <span>메뉴</span>
+      </button>
+    </footer>
+  </section>
+
+  <!-- 종이쪽지 시트 -->
+  <div id="sheetLayer" hidden>
+    <div id="sheetScrim" data-act="close-sheet"></div>
+    <div id="sheet" class="paper" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="paper-tape" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="sheetTitle">설정</h2>
+        <button class="sheet-close" type="button" data-act="close-sheet" aria-label="닫기">✕</button>
+      </div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <canvas id="cutscene" hidden aria-hidden="true"></canvas>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<script src="assets/engine.js"></script>
+<script src="assets/ai.js"></script>
+<script src="assets/pieces.js"></script>
+<script src="assets/themes.js"></script>
+<script src="assets/audio.js"></script>
+<script src="assets/cutscene.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
