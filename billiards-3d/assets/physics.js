@@ -17,15 +17,26 @@
   var SUBSTEPS = 8;              // dt / 8 서브스텝 (터널링 방지)
   var MAX_SPEED = 5.4;           // 풀파워 초기 속도 m/s
   var MIN_SPEED = 0.5;
-  var ROLL_DECEL = 0.36;         // 구름 마찰 감속 m/s^2
+  /* v1.1 물리 튜닝 (국제식 캐롬 천 · 시모니스 기준)
+   * v1.0 진단: ① 당점 0(중앙)이 '스턴'으로 계산돼 정면 충돌 뒤 수구가 3% 속도로 죽었고
+   *           ② 구름 감속 0.36 + 쿠션 반발 0.78 이 너무 세서 중간 파워가 2쿠션 만에 멈췄다. */
+  var ROLL_DECEL = 0.24;         // 구름 마찰(선형) 감속 m/s^2
+  var DRAG_QUAD = 0.012;         // 속도 비례(제곱) 항 1/s — 빠를수록 조금 더 줄고 끝자락은 완만
+  var EPS = 0.012;               // 정지 임계 속도 m/s
   var BALL_REST = 0.94;          // 공-공 반발계수
-  var CUSHION_REST = 0.78;       // 쿠션 반발계수
-  var CUSHION_TANGENT = 0.97;    // 쿠션 접선 감쇠
-  var FOLLOW_K = 0.55;           // 밀어치기/끌어치기 계수
+  var CUSHION_REST = 0.84;       // 쿠션 반발계수
+  var CUSHION_TANGENT = 0.985;   // 쿠션 접선 감쇠
+  /* 당점(상/하) → 첫 접촉 순간 스핀(접촉점 표면 속도 = 배율 × 충돌 전 속도)을 굴림으로 환산:
+   *   v_final = (5·v_충돌후 + 2·s)/7
+   *   top = 0  → 배율 1.0 (자연 굴림: 정면 충돌 뒤에도 약 31% 속도로 이어 굴러간다)
+   *   top = +1 → 배율 2.5 (강한 밀어치기: 약 74%)
+   *   top = -1 → 배율 -2.0 (끌어치기: 약 -55% 로 되돌아옴) */
+  var SPIN_TOP_K = 1.5;          // 상단(밀어치기) 스핀 배율 1 + top*K
+  var SPIN_DRAW_K = 3.0;         // 하단(끌어치기) 스핀 배율 1 + top*K (top=-1 → -2.0)
+  var NATURAL_FOLLOW = 0.307;    // 참고용: 정면 충돌 시 자연 굴림 수구 속도 비율 (문서·테스트용 상수)
   var SIDE_CUSHION_K = 0.36;     // 좌우 회전이 쿠션 반사각에 주는 변화량
   var SIDE_CUSHION_DECAY = 0.62; // 쿠션 1회당 사이드 회전 잔존
   var BALL_TANGENT_K = 0.02;     // 공-공 접선 마찰 손실
-  var STOP_SPEED = 0.008;
   var MAX_CATCHUP = 0.5;         // 프레임당 시뮬레이션 최대 보정 시간
   var MAX_STEPS_PER_ADVANCE = 60;
   var GUIDE_BOUNCES = 2;
@@ -195,9 +206,11 @@
       b = balls[i];
       var sp = hypot(b.vx, b.vz);
       if (sp > 0) {
-        var dec = ROLL_DECEL * h;
-        if (dec >= sp) { b.vx = 0; b.vz = 0; }
-        else { var k = (sp - dec) / sp; b.vx *= k; b.vz *= k; }
+        // 선형 구름 마찰 + 약한 제곱 항, 정지 임계(EPS) 아래로 내려가면 0 (끝자락이 완만)
+        var dec = (ROLL_DECEL + DRAG_QUAD * sp) * h;
+        var ns = sp - dec;
+        if (ns <= EPS) { b.vx = 0; b.vz = 0; }
+        else { var k = ns / sp; b.vx *= k; b.vz *= k; }
       }
       if (b.side !== 0) {
         b.side *= Math.pow(0.996, h * 60);
@@ -295,15 +308,17 @@
     t.cueHits++;
     if (!t.firstHit) t.firstHit = other.id;
 
-    // 당점(상/하)은 수구의 첫 공 접촉 순간 한 번만 작용
+    // 당점(상/하)은 수구의 첫 공 접촉 순간 한 번만 작용.
+    // 충돌 뒤에도 남아 있는 스핀(자연 굴림 포함)이 미끄럼 마찰을 거쳐 구름으로 바뀌는 최종 속도를 바로 반영한다:
+    //   v_final = (5·v_after + 2·s)/7,  s = dir · preSpeed · (top>=0 ? 1+top·SPIN_TOP_K : 1+top·SPIN_DRAW_K)
     if (!t.spinUsed) {
       t.spinUsed = true;
-      if (hitter.top !== 0) {
-        var u = t.dir;
-        var add = hitter.top * FOLLOW_K * preSpeed;
-        hitter.vx += u.x * add;
-        hitter.vz += u.z * add;
-      }
+      var top = hitter.top || 0;
+      var mul = top >= 0 ? (1 + top * SPIN_TOP_K) : (1 + top * SPIN_DRAW_K);
+      var u = t.dir;
+      var sx = u.x * preSpeed * mul, sz = u.z * preSpeed * mul;
+      hitter.vx = (5 * hitter.vx + 2 * sx) / 7;
+      hitter.vz = (5 * hitter.vz + 2 * sz) / 7;
       hitter.top = 0;
     }
   };
@@ -391,6 +406,48 @@
     if (res.scored) this._emit({ type: 'point', practice: false });
     else if (res.foul) this._emit({ type: 'foul' });
     else this._emit({ type: 'miss' });
+  };
+
+  /** 공 위치를 id → [x, z] 맵으로 직접 배치 (프리셋·프리볼). 속도·회전 초기화. */
+  Sim.prototype.placeBalls = function (map) {
+    for (var id in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, id)) continue;
+      var b = this.ballById(id);
+      if (!b) continue;
+      var p = map[id];
+      var lx = TABLE.halfX - TABLE.R, lz = TABLE.halfZ - TABLE.R;
+      b.x = clamp(p[0], -lx, lx); b.z = clamp(p[1], -lz, lz);
+      b.vx = 0; b.vz = 0; b.top = 0; b.side = 0;
+    }
+    this.track = null; this.shotCue = null; this.events = [];
+  };
+
+  /** 연습 모드 되돌리기용 상태 저장/복원 (공 위치·점수·샷 수) */
+  Sim.prototype.saveState = function () {
+    return {
+      balls: this.balls.map(function (b) { return { x: b.x, z: b.z, top: b.top, side: b.side }; }),
+      turn: this.turn, scores: this.scores.slice(), winner: this.winner,
+      lastResult: this.lastResult ? JSON.parse(JSON.stringify(this.lastResult)) : null,
+      shotIndex: this.shotIndex, practiceHits: this.practiceHits, practiceShots: this.practiceShots
+    };
+  };
+
+  Sim.prototype.restoreState = function (s) {
+    if (!s) return false;
+    for (var i = 0; i < this.balls.length && i < s.balls.length; i++) {
+      var b = this.balls[i], c = s.balls[i];
+      b.x = c.x; b.z = c.z; b.vx = 0; b.vz = 0; b.top = c.top || 0; b.side = c.side || 0;
+    }
+    this.state = 'aim';
+    this.turn = s.turn;
+    this.scores = s.scores.slice();
+    this.winner = s.winner;
+    this.lastResult = s.lastResult;
+    this.shotIndex = s.shotIndex;
+    this.practiceHits = s.practiceHits;
+    this.practiceShots = s.practiceShots;
+    this.track = null; this.shotCue = null; this.events = [];
+    return true;
   };
 
   /* ─────────────────────── 예상 궤적 가이드 ─────────────────────── */
@@ -486,10 +543,16 @@
     MAX_SPEED: MAX_SPEED,
     MIN_SPEED: MIN_SPEED,
     ROLL_DECEL: ROLL_DECEL,
+    DRAG_QUAD: DRAG_QUAD,
+    EPS: EPS,
     BALL_REST: BALL_REST,
     CUSHION_REST: CUSHION_REST,
-    FOLLOW_K: FOLLOW_K,
+    CUSHION_TANGENT: CUSHION_TANGENT,
+    SPIN_TOP_K: SPIN_TOP_K,
+    SPIN_DRAW_K: SPIN_DRAW_K,
+    NATURAL_FOLLOW: NATURAL_FOLLOW,
     SIDE_CUSHION_K: SIDE_CUSHION_K,
+    SIDE_CUSHION_DECAY: SIDE_CUSHION_DECAY,
     Sim: Sim
   };
 });

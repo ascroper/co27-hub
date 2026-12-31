@@ -16,26 +16,35 @@
     btnMenu: $('btnMenu'), p1card: $('p1card'), p2card: $('p2card'),
     p1name: $('p1name'), p2name: $('p2name'), p1sub: $('p1sub'), p1score: $('p1score'), p2score: $('p2score'),
     modeTag: $('modeTag'), cushionPill: $('cushionPill'),
-    toast: $('toast'), webglFail: $('webglFail'), btnRack: $('btnRack'), freeAim: $('freeAim'),
+    toast: $('toast'), webglFail: $('webglFail'),
+    stageTop: $('stageTop'), btnStats: $('btnStats'), statsChip: $('statsChip'), btnSet: $('btnSet'), sensChip: $('sensChip'),
+    pracTools: $('pracTools'), btnLayout: $('btnLayout'), btnUndo: $('btnUndo'),
+    pipWrap: $('pipWrap'), pip: $('pip'), fineAim: $('fineAim'),
+    btnPull: $('btnPull'), pullLabel: $('pullLabel'), pullPct: $('pullPct'), streakBadge: $('streakBadge'), btnFree: $('btnFree'), freeLabel: $('freeLabel'),
     aimLeft: $('aimLeft'), aimRight: $('aimRight'),
     spinPad: $('spinPad'), spinBall: $('spinBall'), spinDot: $('spinDot'), spinLabel: $('spinLabel'),
     powerBar: $('powerBar'), pbFill: $('pbFill'), pbPct: $('pbPct'), pbLabel: $('pbLabel'),
     btnCam: $('btnCam'), camLabel: $('camLabel'), btnGuide: $('btnGuide'), guideLabel: $('guideLabel'),
     btnMute: $('btnMute'), muteLabel: $('muteLabel'), icoSoundOn: $('icoSoundOn'), icoSoundOff: $('icoSoundOff'),
     ovTitle: $('ovTitle'), ovQuick: $('ovQuick'), ovRoom: $('ovRoom'), ovPractice: $('ovPractice'),
-    ovMenu: $('ovMenu'), ovResult: $('ovResult'),
+    ovMenu: $('ovMenu'), ovResult: $('ovResult'), ovSettings: $('ovSettings'), ovStats: $('ovStats'), ovLayout: $('ovLayout'),
     mQuick: $('mQuick'), mRoom: $('mRoom'), mPractice: $('mPractice'),
     quickMode: $('quickMode'), quickTarget: $('quickTarget'), quickCustomRow: $('quickCustomRow'),
     quickCustom: $('quickCustom'), quickMinus: $('quickMinus'), quickPlus: $('quickPlus'),
     quickStart: $('quickStart'), quickHint: $('quickHint'),
     roomMode: $('roomMode'), roomTarget: $('roomTarget'), roomCustomRow: $('roomCustomRow'),
     roomCustom: $('roomCustom'), roomMinus: $('roomMinus'), roomPlus: $('roomPlus'),
-    roomFoul: $('roomFoul'), roomCloth: $('roomCloth'), roomGuide: $('roomGuide'),
+    roomFoul: $('roomFoul'), roomCloth: $('roomCloth'), roomGuide: $('roomGuide'), roomCue: $('roomCue'),
     roomP1: $('roomP1'), roomP2: $('roomP2'), roomCode: $('roomCode'), btnCopyCode: $('btnCopyCode'),
     roomStart: $('roomStart'), roomHonest: $('roomHonest'),
     pracMode: $('pracMode'), pracCloth: $('pracCloth'), pracGuide: $('pracGuide'), pracStart: $('pracStart'),
-    btnResume: $('btnResume'), btnMenuRack: $('btnMenuRack'), btnMenuHome: $('btnMenuHome'),
-    resTitle: $('resTitle'), resScore: $('resScore'), resMeta: $('resMeta'), resAgain: $('resAgain'), resHome: $('resHome')
+    btnResume: $('btnResume'), btnMenuStats: $('btnMenuStats'), btnMenuLayout: $('btnMenuLayout'), btnMenuHome: $('btnMenuHome'),
+    menuSens: $('menuSens'), menuSensVal: $('menuSensVal'), menuTrail: $('menuTrail'), menuPip: $('menuPip'), menuCue: $('menuCue'),
+    setSens: $('setSens'), setSensVal: $('setSensVal'), setTrail: $('setTrail'), setPip: $('setPip'), setCue: $('setCue'), setClose: $('setClose'),
+    statTable: $('statTable'), statLog: $('statLog'), statsClose: $('statsClose'),
+    layoutHint: $('layoutHint'), btnLayoutReset: $('btnLayoutReset'), btnLayoutUndo: $('btnLayoutUndo'), layoutClose: $('layoutClose'),
+    resTitle: $('resTitle'), resScore: $('resScore'), resMeta: $('resMeta'), resStats: $('resStats'), resLog: $('resLog'),
+    resAgain: $('resAgain'), resHome: $('resHome')
   };
 
   if (!BP || !THREE) {
@@ -136,23 +145,44 @@
   })();
 
   /* ═══════════════════════════ 상태 ═══════════════════════════ */
+  var SENS_MIN = 0.1, SENS_MAX = 1.5, SENS_DEFAULT = 0.5;
+  var AIM_BASE_DEG_PER_PX = 0.15;   // 1.0× 감도에서 1px 드래그당 회전각(°) — v1.0(0.37°)의 40%
+  var ARROW_KEY_DEG = 0.4;          // 키보드 ← → 한 번
+  var FINE_TAP_DEG = 0.25;          // ◀ ▶ 탭 한 번
+  var FINE_HOLD_DEG = 16;           // ◀ ▶ 꾹 누르는 동안 초당 회전각(°)
+  var PULL_MAX = 0.34;              // 3D 큐대 최대 당김(m)
+  var TRAIL_MAX = 360;
+
   var S = {
     screen: 'title',          // 'title' | 'game'
-    curSheet: null,           // 'ovQuick' | 'ovRoom' | 'ovPractice' | 'ovMenu' | 'ovResult' | null
+    curSheet: null,           // 'ovQuick' | 'ovRoom' | 'ovPractice' | 'ovMenu' | 'ovResult' | 'ovSettings' | 'ovStats' | 'ovLayout' | null
     camMode: 'aim',           // 'aim' | 'top' | 'free'
     guide: true,
     clothKey: 'blue',
     config: null,
     sim: null,
-    aim: { angle: 0, top: 0, side: 0, power: 0 },
+    aim: { angle: 0, view: 0, top: 0, side: 0, power: 0 },   // angle=목표, view=보간된 표시각
     striking: null,           // {t, dur, power}
+    follow: null,             // {t, dur, power} 팔로우스루·리코일
+    pulse: null,              // {t, dur} 임팩트 펄스
     powerDrag: null,
+    pullMode: false,          // 당겨서 치기 모드 (화면 세로 드래그 = 큐대 당기기)
+    pullDrag: null,
     orbit: { az: 0.72, pol: 0.98, dist: 3.65 },
     idleT: 0,
     finalCushion: null,       // 3구 결과 표시용 {count, met}
     aimHold: 0,
     resultTimer: 0,
-    reducedMotion: false
+    reducedMotion: false,
+    sens: SENS_DEFAULT,
+    trailOn: true,
+    trail: [],                // 직전 샷 수구 궤적 [{x,z}]
+    pip: true,
+    cueSkin: 'maple',
+    stats: null,
+    undoState: null,
+    undoLogLen: 0,
+    freeBall: null            // 파울 뒤 프리볼 {moving:false}
   };
   try { S.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
@@ -162,9 +192,25 @@
     navy: { name: '로얄 네이비', base: '#1A3270', edge: '#0E1E48' }
   };
   var CAM_LABEL = { aim: '조준 뷰', top: '탑 뷰', free: '자유 회전' };
+  var CUE_SKINS = {
+    maple: { name: '클래식 메이플', shaft: ['#E7CDA2', '#D2AE78', '#B08B55'], grain: ['#8a6535', '#fff3dc'], butt: '#17120F', bgrain: ['#3a2a1c', '#000000'], ring: 0xBC8B3A, tip: 0x2A5DA8 },
+    ebony: { name: '다크 에보니', shaft: ['#3D4452', '#2A303C', '#181C24'], grain: ['#11141a', '#7b8aa3'], butt: '#0B0C10', bgrain: ['#2a3140', '#000000'], ring: 0x9AA7BD, tip: 0x2A5DA8 },
+    gold: { name: '골드 토너먼트', shaft: ['#F8E2A6', '#E6B54E', '#B57F14'], grain: ['#7a5310', '#fff4cf'], butt: '#17110A', bgrain: ['#7a5310', '#000000'], ring: 0xFBBF24, tip: 0x2A5DA8 }
+  };
+  var PRESETS = {
+    chogu: { name: '초구', balls: { white: [-0.71, 0.10], yellow: [-0.71, -0.10], red: [1.02, 0.0] } },
+    side: { name: '옆돌리기', balls: { white: [-0.95, 0.42], yellow: [0.50, 0.46], red: [1.05, -0.22] } },
+    front: { name: '앞돌리기', balls: { white: [-0.95, -0.38], yellow: [0.30, -0.48], red: [0.98, 0.28] } }
+  };
 
   try {
     if (localStorage.getItem('billiards3d.muted') === '1') { SFX.setMuted(true); }
+    var sv = parseFloat(localStorage.getItem('billiards3d.sens'));
+    if (isFinite(sv)) S.sens = clamp(Math.round(sv * 10) / 10, SENS_MIN, SENS_MAX);
+    if (localStorage.getItem('billiards3d.trail') === '0') S.trailOn = false;
+    if (localStorage.getItem('billiards3d.pip') === '0') S.pip = false;
+    var sk = localStorage.getItem('billiards3d.cueSkin');
+    if (sk && CUE_SKINS[sk]) S.cueSkin = sk;
   } catch (e) {}
 
   /* ═══════════════════════════ Three.js 초기화 ═══════════════════════════ */
@@ -544,30 +590,36 @@
     }
   }
 
-  /* ── 큐대 ── */
-  function makeCueShaftTex() {
+  /* ── 큐대 (스킨 3종: 클래식 메이플 / 다크 에보니 / 골드 토너먼트) ── */
+  function makeCueShaftTex(skin) {
+    var sk = CUE_SKINS[skin] || CUE_SKINS.maple;
     var cq = canvasTex(256, 64);
     (function (x) {
       var g = x.createLinearGradient(0, 0, 0, 64);
-      g.addColorStop(0, '#E7CDA2'); g.addColorStop(0.5, '#D2AE78'); g.addColorStop(1, '#B08B55');
+      g.addColorStop(0, sk.shaft[0]); g.addColorStop(0.5, sk.shaft[1]); g.addColorStop(1, sk.shaft[2]);
       x.fillStyle = g; x.fillRect(0, 0, 256, 64);
       for (var i = 0; i < 60; i++) {
         x.globalAlpha = 0.05 + Math.random() * 0.1;
-        x.fillStyle = Math.random() < 0.5 ? '#8a6535' : '#fff3dc';
+        x.fillStyle = Math.random() < 0.5 ? sk.grain[0] : sk.grain[1];
         x.fillRect(Math.random() * 256, Math.random() * 64, 60 + Math.random() * 140, 1 + Math.random() * 2);
+      }
+      if (skin === 'gold') { // 토너먼트 골드: 샤프트 이음새에 엷은 골드 밴드
+        x.globalAlpha = 0.35; x.fillStyle = '#FFF3C4';
+        for (var b = 0; b < 3; b++) x.fillRect(0, 18 + b * 12, 256, 2);
       }
       x.globalAlpha = 1;
     })(cq.x);
     cq.t.needsUpdate = true;
     return cq.t;
   }
-  function makeCueButtTex() {
+  function makeCueButtTex(skin) {
+    var sk = CUE_SKINS[skin] || CUE_SKINS.maple;
     var cb = canvasTex(256, 64);
     (function (x) {
-      x.fillStyle = '#17120F'; x.fillRect(0, 0, 256, 64);
+      x.fillStyle = sk.butt; x.fillRect(0, 0, 256, 64);
       for (var i = 0; i < 40; i++) {
         x.globalAlpha = 0.10 + Math.random() * 0.12;
-        x.fillStyle = Math.random() < 0.5 ? '#3a2a1c' : '#000000';
+        x.fillStyle = Math.random() < 0.5 ? sk.bgrain[0] : sk.bgrain[1];
         x.fillRect(Math.random() * 256, Math.random() * 64, 50 + Math.random() * 150, 1 + Math.random() * 2);
       }
       x.globalAlpha = 1;
@@ -577,17 +629,19 @@
   }
 
   var cueGroup = new THREE.Group();
+  var cueMats = null;
   (function buildCue() {
-    cueTexShaft = makeCueShaftTex();
-    cueTexButt = makeCueButtTex();
+    cueTexShaft = makeCueShaftTex(S.cueSkin);
+    cueTexButt = makeCueButtTex(S.cueSkin);
 
     var shaftMat = new THREE.MeshStandardMaterial({ map: cueTexShaft, roughness: 0.36, metalness: 0.05, envMapIntensity: 0.7 });
     var buttMat = new THREE.MeshStandardMaterial({ map: cueTexButt, roughness: 0.32, metalness: 0.15, envMapIntensity: 0.9 });
     cueShaftMat = shaftMat; cueButtMat = buttMat;
     var ferruleMat = new THREE.MeshStandardMaterial({ color: 0xF1EDE2, roughness: 0.3, metalness: 0.0 });
-    var tipMat = new THREE.MeshStandardMaterial({ color: 0x2A5DA8, roughness: 0.7, metalness: 0.0 });
-    var ringMat = brassMat;
+    var tipMat = new THREE.MeshStandardMaterial({ color: 0x2A5DA8, roughness: 0.7, metalness: 0.0, emissive: 0x000000, emissiveIntensity: 0 });
+    var ringMat = new THREE.MeshStandardMaterial({ color: (CUE_SKINS[S.cueSkin] || CUE_SKINS.maple).ring, roughness: 0.34, metalness: 0.9, envMapIntensity: 1.0 });
     var capMat = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.6 });
+    cueMats = { shaft: shaftMat, butt: buttMat, ferrule: ferruleMat, tip: tipMat, ring: ringMat, cap: capMat };
 
     function seg(rTop, rBot, len, zEnd, mat) {
       // zEnd = 끝(팁 쪽) z 좌표. len 만큼 -Z 방향으로 뻗는다.
@@ -608,6 +662,21 @@
   cueGroup.visible = false;
   scene.add(cueGroup);
 
+  function applyCueSkin(key) {
+    if (!CUE_SKINS[key]) key = 'maple';
+    S.cueSkin = key;
+    var sk = CUE_SKINS[key];
+    if (!cueMats) return;
+    cueTexShaft = makeCueShaftTex(key); cueTexButt = makeCueButtTex(key);
+    cueShaftMat.map = cueTexShaft; cueShaftMat.needsUpdate = true;
+    cueButtMat.map = cueTexButt; cueButtMat.needsUpdate = true;
+    cueMats.ring.color.setHex(sk.ring); cueMats.ring.needsUpdate = true;
+    cueMats.tip.color.setHex(sk.tip); cueMats.tip.needsUpdate = true;
+    try { localStorage.setItem('billiards3d.cueSkin', key); } catch (e) {}
+    ['menuCue', 'setCue', 'roomCue'].forEach(function (id) { if (el[id]) setOpt(id, key); });
+    if (S.config) S.config.cueSkin = key;
+  }
+
   /* ── 가이드선 ── */
   var guideGroup = new THREE.Group(); scene.add(guideGroup);
   function makeStrip(color, opacity) {
@@ -615,17 +684,30 @@
     var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, depthWrite: false }));
     m.renderOrder = 3; m.visible = false; guideGroup.add(m); return m;
   }
-  var segStrip0 = makeStrip(0xF8FAFC, 0.82);
-  var segStrip1 = makeStrip(0xF8FAFC, 0.46);
-  var segStrip2 = makeStrip(0xF8FAFC, 0.24);
-  var objStrip = makeStrip(0xFBBF24, 0.92);
-  var cueStrip = makeStrip(0xF8FAFC, 0.44);
+  var segStrip0 = makeStrip(0xF8FAFC, 0.86);
+  var segStrip1 = makeStrip(0xF8FAFC, 0.54);
+  var segStrip2 = makeStrip(0xF8FAFC, 0.30);
+  var objStrip = makeStrip(0xFBBF24, 0.95);
+  var cueStrip = makeStrip(0xF8FAFC, 0.50);
   var ghostRing = new THREE.Mesh(
-    new THREE.RingGeometry(T.R - 0.003, T.R, 48),
-    new THREE.MeshBasicMaterial({ color: 0xF8FAFC, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.RingGeometry(T.R - 0.0055, T.R + 0.0015, 56),
+    new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false })
   );
   ghostRing.rotation.x = -Math.PI / 2; ghostRing.renderOrder = 4; ghostRing.visible = false;
   guideGroup.add(ghostRing);
+  var ghostDot = new THREE.Mesh(
+    new THREE.CircleGeometry(0.0085, 20),
+    new THREE.MeshBasicMaterial({ color: 0xFBBF24, transparent: true, opacity: 0.95, depthWrite: false })
+  );
+  ghostDot.rotation.x = -Math.PI / 2; ghostDot.renderOrder = 5; ghostDot.visible = false;
+  guideGroup.add(ghostDot);
+  // 1차 쿠션 반사 지점 마커 (공을 맞히지 않을 때 첫 쿠션에 찍힌다)
+  var bounceMark = new THREE.Mesh(
+    new THREE.RingGeometry(0.020, 0.028, 32),
+    new THREE.MeshBasicMaterial({ color: 0xFBBF24, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
+  );
+  bounceMark.rotation.x = -Math.PI / 2; bounceMark.renderOrder = 4; bounceMark.visible = false;
+  guideGroup.add(bounceMark);
 
   function setStrip(mesh, x1, z1, x2, z2, w) {
     var dx = x2 - x1, dz = z2 - z1, len = Math.sqrt(dx * dx + dz * dz);
@@ -635,31 +717,42 @@
     mesh.rotation.set(0, -Math.atan2(dz, dx), 0);
     mesh.scale.set(len, 1, w);
   }
-  var stripLine = 0.0075;
-  var GUIDE_BOUNCES = 2;
+  var stripLine = 0.0085;
 
   function updateGuide() {
     var sim = S.sim;
     var show = !!(sim && sim.state === 'aim' && S.screen === 'game' && S.guide && !S.curSheet && !S.striking);
     guideGroup.visible = show;
     if (!show) return;
-    var pr = sim.predict(S.aim.angle);
+    var pr = sim.predict(S.aim.view);
     var strips = [segStrip0, segStrip1, segStrip2];
     for (var i = 0; i < strips.length; i++) {
       var s = pr.segments[i];
       if (s) setStrip(strips[i], s.x1, s.z1, s.x2, s.z2, stripLine); else strips[i].visible = false;
     }
     if (pr.ghost) {
-      ghostRing.visible = true;
+      ghostRing.visible = true; ghostDot.visible = true;
       ghostRing.position.set(pr.ghost.x, 0.0045, pr.ghost.z);
-    } else ghostRing.visible = false;
+      ghostDot.position.set(pr.ghost.x, 0.005, pr.ghost.z);
+    } else { ghostRing.visible = false; ghostDot.visible = false; }
+    // 1차 쿠션 반사 마커
+    if (!pr.ghost && pr.segments.length) {
+      var s0 = pr.segments[0];
+      bounceMark.visible = true;
+      bounceMark.position.set(s0.x2, 0.0048, s0.z2);
+    } else bounceMark.visible = false;
+    // 당기는 동안 고스트 링을 은은하게 펄스(차징)
+    if (S.pullDrag && S.aim.power > 0.02) {
+      var tp = performance.now() * 0.001;
+      ghostRing.scale.setScalar(0.92 + 0.16 * S.aim.power + 0.05 * Math.sin(tp * 18) * S.aim.power);
+    } else ghostRing.scale.setScalar(1);
     if (pr.obj) {
       var oe = clampToTable(pr.obj.x1, pr.obj.z1, pr.obj.x2, pr.obj.z2);
-      setStrip(objStrip, pr.obj.x1, pr.obj.z1, oe[0], oe[1], 0.009);
+      setStrip(objStrip, pr.obj.x1, pr.obj.z1, oe[0], oe[1], 0.011);
     } else objStrip.visible = false;
     if (pr.cueAfter) {
       var ce = clampToTable(pr.cueAfter.x1, pr.cueAfter.z1, pr.cueAfter.x2, pr.cueAfter.z2);
-      setStrip(cueStrip, pr.cueAfter.x1, pr.cueAfter.z1, ce[0], ce[1], 0.0065);
+      setStrip(cueStrip, pr.cueAfter.x1, pr.cueAfter.z1, ce[0], ce[1], 0.008);
     } else cueStrip.visible = false;
   }
   function clampToTable(x1, z1, x2, z2) {
@@ -669,6 +762,76 @@
     if (dz > 1e-9) t = Math.min(t, (lz - z1) / dz); else if (dz < -1e-9) t = Math.min(t, (-lz - z1) / dz);
     t = clamp(t, 0, 1);
     return [x1 + dx * t, z1 + dz * t];
+  }
+
+  /* ── 직전 샷 궤적 잔상 (수구 경로 리본) ── */
+  var _trailPos = new Float32Array(TRAIL_MAX * 2 * 3);
+  var _trailIdx = new Uint16Array((TRAIL_MAX - 1) * 6);
+  (function () {
+    for (var ti = 0; ti < TRAIL_MAX - 1; ti++) {
+      var a = ti * 2;
+      _trailIdx[ti * 6] = a; _trailIdx[ti * 6 + 1] = a + 1; _trailIdx[ti * 6 + 2] = a + 2;
+      _trailIdx[ti * 6 + 3] = a + 1; _trailIdx[ti * 6 + 4] = a + 3; _trailIdx[ti * 6 + 5] = a + 2;
+    }
+  })();
+  var _trailGeo = new THREE.BufferGeometry();
+  _trailGeo.setAttribute('position', new THREE.BufferAttribute(_trailPos, 3));
+  _trailGeo.setIndex(new THREE.BufferAttribute(_trailIdx, 1));
+  _trailGeo.setDrawRange(0, 0);
+  var trailMesh = new THREE.Mesh(_trailGeo, new THREE.MeshBasicMaterial({ color: 0xFBBF24, transparent: true, opacity: 0.44, depthWrite: false, side: THREE.DoubleSide }));
+  trailMesh.frustumCulled = false; trailMesh.renderOrder = 2; trailMesh.visible = false;
+  scene.add(trailMesh);
+
+  function clearTrail() { S.trail.length = 0; _trailGeo.setDrawRange(0, 0); trailMesh.visible = false; }
+  function sampleTrail() {
+    var sim = S.sim;
+    if (!sim || sim.state !== 'rolling' || !sim.track || !sim.shotCue) return;
+    var cb = sim.shotCue;
+    var tr = S.trail, last = tr[tr.length - 1];
+    if (last && Math.hypot(cb.x - last.x, cb.z - last.z) < 0.03) return;
+    if (tr.length >= TRAIL_MAX) return;
+    tr.push({ x: cb.x, z: cb.z });
+  }
+  function renderTrail() {
+    var on = S.trailOn && S.trail.length > 1;
+    trailMesh.visible = on;
+    if (!on) return;
+    var tr = S.trail, n = Math.min(tr.length, TRAIL_MAX);
+    var hw = 0.0055, y = 0.0050;
+    for (var i = 0; i < n; i++) {
+      var p = tr[i], p0 = tr[Math.max(0, i - 1)], p1 = tr[Math.min(n - 1, i + 1)];
+      var dx = p1.x - p0.x, dz = p1.z - p0.z, l = Math.hypot(dx, dz) || 1;
+      var nx = -dz / l * hw, nz = dx / l * hw;
+      _trailPos[i * 6] = p.x + nx; _trailPos[i * 6 + 1] = y; _trailPos[i * 6 + 2] = p.z + nz;
+      _trailPos[i * 6 + 3] = p.x - nx; _trailPos[i * 6 + 4] = y; _trailPos[i * 6 + 5] = p.z - nz;
+    }
+    _trailGeo.attributes.position.needsUpdate = true;
+    _trailGeo.setDrawRange(0, (n - 1) * 6);
+    _trailGeo.computeBoundingSphere();
+  }
+
+  /* ── 임팩트 펄스 (큐→수구 접촉 순간) ── */
+  var pulseMesh = new THREE.Mesh(
+    new THREE.RingGeometry(T.R * 0.86, T.R * 1.12, 44),
+    new THREE.MeshBasicMaterial({ color: 0xFFF3C4, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+  );
+  pulseMesh.rotation.x = -Math.PI / 2; pulseMesh.renderOrder = 6; pulseMesh.visible = false;
+  scene.add(pulseMesh);
+  function triggerPulse(x, z) {
+    S.pulse = { t: 0, dur: 0.30 };
+    pulseMesh.position.set(x, 0.0055, z);
+    pulseMesh.visible = true;
+    pulseMesh.scale.setScalar(1);
+    pulseMesh.material.opacity = 0.95;
+  }
+  function updatePulse(dt) {
+    if (!S.pulse) { if (pulseMesh.visible) pulseMesh.visible = false; return; }
+    S.pulse.t += dt;
+    var p = Math.min(S.pulse.t / S.pulse.dur, 1);
+    var e = 1 - Math.pow(1 - p, 2);
+    pulseMesh.scale.setScalar(1 + 2.8 * e);
+    pulseMesh.material.opacity = 0.95 * (1 - e);
+    if (p >= 1) { S.pulse = null; pulseMesh.visible = false; }
   }
 
   /* ═══════════════════════════ 카메라 ═══════════════════════════ */
@@ -697,16 +860,26 @@
     var sim = S.sim;
     var cue = sim ? sim.cueBall() : { x: 0, z: 0 };
     if (S.camMode === 'aim') {
-      var dir = _tmpA.set(Math.cos(S.aim.angle), 0, Math.sin(S.aim.angle));
+      var dir = _tmpA.set(Math.cos(S.aim.view), 0, Math.sin(S.aim.view));
       var right = _tmpB.set(-dir.z, 0, dir.x);
-      camDes.pos.set(
-        cue.x - dir.x * 0.55 + right.x * 0.10,
-        T.R + 0.245,
-        cue.z - dir.z * 0.55 + right.z * 0.10
-      );
-      camDes.tgt.set(cue.x + dir.x * 0.82, 0.012, cue.z + dir.z * 0.82);
+      // 당기기(또는 파워 바 드래그·타격 순간)에는 카메라가 큐와 함께 뒤로 물러나
+      // 당겨진 3D 큐대가 화면 밖으로 나가지 않고 그대로 보인다.
+      var back = (S.pullDrag || S.powerDrag || S.striking) ? (S.aim.power || 0) * 0.42 : 0;
+      if (aspect > 1.35) {
+        // 가로: 뒤로 물러서고 높게 · 화각 넓게 — 테이블과 당겨진 큐대가 함께 넉넉히 들어온다
+        camDes.pos.set(cue.x - dir.x * (0.84 + back) + right.x * 0.16, T.R + 0.34 + back * 0.18, cue.z - dir.z * (0.84 + back) + right.z * 0.16);
+        camDes.tgt.set(cue.x + dir.x * 0.80, 0.012, cue.z + dir.z * 0.80);
+        camDes.fov = 54;
+      } else {
+        camDes.pos.set(
+          cue.x - dir.x * (0.76 + back) + right.x * 0.10,
+          T.R + 0.30 + back * 0.2,
+          cue.z - dir.z * (0.76 + back) + right.z * 0.10
+        );
+        camDes.tgt.set(cue.x + dir.x * 0.95, 0.012, cue.z + dir.z * 0.95);
+        camDes.fov = aspect < 0.95 ? 48 : 42;
+      }
       camDes.up.set(0, 1, 0);
-      camDes.fov = aspect < 0.95 ? 46 : 40;
     } else if (S.camMode === 'top') {
       var tanH = Math.tan(THREE.Math.degToRad(40) / 2);
       var L = 3.52, Sz = 2.02;
@@ -761,7 +934,7 @@
       railMat.map = makeWoodTexture('#3A2211', '#7C4F2C', '#1C0E07', 13); railMat.needsUpdate = true;
       apronMat.map = makeWoodTexture('#2A190E', '#4E3018', '#120A05', 29); apronMat.needsUpdate = true;
       vigTex = makeVignetteTexture(); if (vigMat) { vigMat.map = vigTex; vigMat.needsUpdate = true; }
-      cueTexShaft = makeCueShaftTex(); cueTexButt = makeCueButtTex();
+      cueTexShaft = makeCueShaftTex(S.cueSkin); cueTexButt = makeCueButtTex(S.cueSkin);
       if (cueShaftMat) { cueShaftMat.map = cueTexShaft; cueShaftMat.needsUpdate = true; }
       if (cueButtMat) { cueButtMat.map = cueTexButt; cueButtMat.needsUpdate = true; }
       setCloth(S.clothKey); clothMat.needsUpdate = true; cushionMat.needsUpdate = true;
@@ -780,19 +953,31 @@
     if (ctxTrace.length > 30) ctxTrace = ctxTrace.slice(-30);
   });
 
-  /* ═══════════════════════════ 리사이즈 ═══════════════════════════ */
+  /* ═══════════════════════════ 리사이즈 (세로↔가로 실시간 회전) ═══════════════════════════ */
+  var _resizeRaf = 0;
   function resize() {
     var w = el.stage.clientWidth, h = el.stage.clientHeight;
     if (w < 2 || h < 2) return;
+    if (w === stageW && h === stageH && renderer.getSize(new THREE.Vector2()).x === w) { /* noop */ }
     stageW = w; stageH = h;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(el.stage);
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+  function queueResize() {
+    if (_resizeRaf) return;
+    _resizeRaf = requestAnimationFrame(function () { _resizeRaf = 0; resize(); });
+  }
+  if (window.ResizeObserver) new ResizeObserver(queueResize).observe(el.stage);
+  window.addEventListener('resize', queueResize);
+  window.addEventListener('orientationchange', function () {
+    // iOS Safari는 회전 직후 한 번에 사이즈가 다 안 바뀐다 — 여러 번 확인
+    queueResize(); setTimeout(resize, 80); setTimeout(resize, 220); setTimeout(resize, 480);
+  });
+  if (window.visualViewport) {
+    try { window.visualViewport.addEventListener('resize', queueResize); } catch (e) {}
+  }
 
   /* ═══════════════════════════ 토스트·HUD ═══════════════════════════ */
   var toastTimer = 0;
@@ -870,8 +1055,15 @@
     el.pbPct.textContent = pct + '%';
     el.powerBar.setAttribute('aria-valuenow', String(pct));
     if (S.striking) el.pbLabel.textContent = '치는 중…';
-    else if (S.powerDrag) el.pbLabel.textContent = pct > 0 ? '놓으면 칠게' : '↓ 당겨서 치기';
+    else if (S.powerDrag || S.pullDrag) el.pbLabel.textContent = pct > 0 ? '놓으면 칠게' : '↓ 당겨서 치기';
     else el.pbLabel.textContent = '↓ 당겨서 치기';
+    if (S.pullDrag) {
+      el.pullPct.hidden = false;
+      el.pullPct.textContent = pct + '%';
+      el.pullPct.classList.toggle('low', pct < 15);
+    } else {
+      el.pullPct.hidden = true;
+    }
   }
 
   function setPowerEnabled(on) {
@@ -894,8 +1086,31 @@
 
   function syncCamUI() {
     el.camLabel.textContent = CAM_LABEL[S.camMode];
-    el.freeAim.hidden = !(S.screen === 'game' && S.camMode === 'free' && !S.curSheet);
     el.btnCam.classList.toggle('on', S.camMode !== 'aim');
+    syncFloatUI();
+  }
+
+  /* ── 무대 위 떠 있는 버튼·칩 표시 상태 ── */
+  function syncFloatUI() {
+    var inGame = S.screen === 'game' && !!S.sim;
+    var playing = inGame && !S.curSheet;
+    var isPractice = inGame && !!S.config && S.config.mode === 'practice';
+    el.stageTop.hidden = !playing;
+    el.pracTools.hidden = !(playing && isPractice);
+    el.fineAim.hidden = !playing;
+    var fb = !!S.freeBall && playing;
+    el.btnFree.hidden = !fb;
+    if (fb) {
+      el.btnFree.classList.toggle('on', !!S.freeBall.moving);
+      el.freeLabel.textContent = S.freeBall.moving ? '배치 완료' : '프리볼 옮기기';
+    }
+    el.btnPull.hidden = !(playing && !fb);
+    el.btnPull.classList.toggle('on', S.pullMode);
+    el.btnPull.setAttribute('aria-pressed', S.pullMode ? 'true' : 'false');
+    el.pullLabel.textContent = S.pullMode ? '당겨서 놓기' : '당겨서 치기';
+    el.pipWrap.hidden = !(playing && S.pip && S.camMode !== 'top');
+    el.btnUndo.disabled = !(isPractice && !!S.undoState && S.sim.state === 'aim' && !S.striking && !S.follow);
+    if (!S.pullDrag) el.pullPct.hidden = true;
   }
   function syncGuideUI() {
     el.btnGuide.classList.toggle('on', S.guide);
@@ -912,8 +1127,195 @@
     el.muteLabel.textContent = m ? '음소거' : '소리';
   }
 
+  /* ═══════════════════════════ 조준 감도 · 설정 ═══════════════════════════ */
+  function radPerPx() { return AIM_BASE_DEG_PER_PX * S.sens * Math.PI / 180; }
+  function syncSensUI() {
+    var v = S.sens;
+    el.sensChip.textContent = '감도 ' + v.toFixed(1) + '×';
+    if (el.menuSens) el.menuSens.value = String(v);
+    if (el.setSens) el.setSens.value = String(v);
+    var txt = v.toFixed(1) + '× · ' + (AIM_BASE_DEG_PER_PX * v).toFixed(3) + '°/px';
+    if (el.menuSensVal) el.menuSensVal.textContent = txt;
+    if (el.setSensVal) el.setSensVal.textContent = txt;
+  }
+  function setSens(v) {
+    v = clamp(Math.round(v * 10) / 10, SENS_MIN, SENS_MAX);
+    S.sens = v;
+    try { localStorage.setItem('billiards3d.sens', String(v)); } catch (e) {}
+    syncSensUI();
+  }
+  function syncToggleUI() {
+    setOpt('menuTrail', S.trailOn ? 'on' : 'off'); setOpt('setTrail', S.trailOn ? 'on' : 'off');
+    setOpt('menuPip', S.pip ? 'on' : 'off'); setOpt('setPip', S.pip ? 'on' : 'off');
+    ['menuCue', 'setCue', 'roomCue'].forEach(function (id) { setOpt(id, S.cueSkin); });
+  }
+  function setTrailOn(on) {
+    S.trailOn = !!on;
+    try { localStorage.setItem('billiards3d.trail', on ? '1' : '0'); } catch (e) {}
+    syncToggleUI(); renderTrail();
+  }
+  function setPipOn(on) {
+    S.pip = !!on;
+    try { localStorage.setItem('billiards3d.pip', on ? '1' : '0'); } catch (e) {}
+    syncToggleUI(); syncFloatUI();
+  }
+
+  /* ═══════════════════════════ 경기 기록 (이닝 · 하이런 · AVG · 파울) ═══════════════════════════ */
+  function newStats() {
+    return { innings: [1, 0], run: [0, 0], highRun: [0, 0], fouls: [0, 0], log: [], shots: 0, runP: 0, bestRunP: 0 };
+  }
+  function escHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]; });
+  }
+  function showStreak(n) {
+    el.streakBadge.textContent = n + '연속!';
+    el.streakBadge.classList.remove('pop');
+    void el.streakBadge.offsetWidth;
+    el.streakBadge.classList.add('pop');
+  }
+  function recordStats(res) {
+    var st = S.stats, c = S.config;
+    if (!st || !c) return;
+    st.shots = res.shot;
+    var who = res.turnBefore;
+    if (c.mode === 'practice') {
+      if (res.scored) { st.runP++; if (st.runP > st.bestRunP) st.bestRunP = st.runP; if (st.runP >= 2) showStreak(st.runP); }
+      else st.runP = 0;
+      var ptxt = res.scored
+        ? ((res.type === 'four' ? '양 빨간공' : '3쿠션') + ' 성공')
+        : (res.foul ? '파울 (상대 수구 접촉)' : (res.reason === 'few-cushions' ? '쿠션 부족 (' + (res.cushionsAtSecond || 0) + '/3)' : (res.reason === 'opp-cue' ? '파울' : '실패')));
+      st.log.push({ n: res.shot, turn: 0, kind: res.scored ? 'score' : (res.foul || res.reason === 'opp-cue' ? 'foul' : 'miss'), text: ptxt });
+    } else {
+      if (res.scored) {
+        st.run[who]++;
+        if (st.run[who] > st.highRun[who]) st.highRun[who] = st.run[who];
+        st.log.push({ n: res.shot, turn: who, kind: 'score', text: res.type === 'four' ? '양 빨간공 득점 +1' : '3쿠션 성공 +1 (쿠션 ' + res.cushionsAtSecond + '/3)' });
+        if (st.run[who] >= 2) showStreak(st.run[who]);
+      } else {
+        st.run[who] = 0;
+        if (res.foul) st.fouls[who]++;
+        var mtxt = res.foul ? ('파울 (상대 수구 접촉)' + (res.penalty < 0 ? ' −1점' : ''))
+          : (res.type === 'three' ? (res.reason === 'few-cushions' ? '쿠션 부족 (' + (res.cushionsAtSecond || 0) + '/3)' : '실패') : (res.reason === 'miss-all' ? '공을 못 맞힘' : '노득점'));
+        st.log.push({ n: res.shot, turn: who, kind: res.foul ? 'foul' : 'miss', text: mtxt });
+        if (res.nextTurn !== who && !res.gameOver) st.innings[res.nextTurn]++;
+      }
+    }
+    if (st.log.length > 40) st.log.splice(0, st.log.length - 40);
+    updateStatsChip();
+    syncFloatUI();
+  }
+  function updateStatsChip() {
+    var st = S.stats, c = S.config, sim = S.sim;
+    if (!st || !c || !sim) return;
+    if (c.mode === 'practice') {
+      el.statsChip.textContent = '샷 ' + sim.practiceShots + ' · 성공 ' + sim.practiceHits;
+    } else {
+      var p = sim.turn;
+      var inn = Math.max(1, st.innings[p]);
+      el.statsChip.textContent = '이닝 ' + st.innings[p] + ' · AVG ' + (sim.scores[p] / inn).toFixed(2);
+    }
+  }
+  function statsModel() {
+    var c = S.config, sim = S.sim, st = S.stats;
+    if (!c || !sim || !st) return { head: [], rows: [] };
+    if (c.mode === 'practice') {
+      var shots = sim.practiceShots, hits = sim.practiceHits;
+      return {
+        head: ['연습', '성공', '샷', '성공률', '최고 연속'],
+        rows: [{ cls: 'p1', dot: 'white', name: '연습', vals: [hits, shots, (shots ? hits / shots : 0).toFixed(2), st.bestRunP] }]
+      };
+    }
+    return {
+      head: ['선수', '점수', '이닝', '하이런', 'AVG', '파울'],
+      rows: [0, 1].map(function (p) {
+        var inn = st.innings[p];
+        return { cls: 'p' + (p + 1), dot: p === 0 ? 'white' : 'yellow', name: c.names[p], vals: [sim.scores[p], inn, st.highRun[p], (sim.scores[p] / Math.max(1, inn)).toFixed(2), st.fouls[p]] };
+      })
+    };
+  }
+  function statRowHtml(cells, isHead, cls) {
+    var h = '<div class="stRow ' + (isHead ? 'stHead ' : '') + (cls || '') + '">';
+    for (var i = 0; i < cells.length; i++) h += '<span class="' + (i === 0 ? 'stName' : 'stV') + '">' + cells[i] + '</span>';
+    return h + '</div>';
+  }
+  function renderStatsSheet() {
+    var m = statsModel(), st = S.stats, c = S.config;
+    var html = statRowHtml(m.head.map(escHtml), true);
+    m.rows.forEach(function (r) {
+      var cells = ['<i class="bdot bdot-' + r.dot + '"></i>' + escHtml(r.name)].concat(r.vals.map(escHtml));
+      html += statRowHtml(cells, false, r.cls);
+    });
+    el.statTable.innerHTML = html;
+    if (!st || !st.log.length) { el.statLog.innerHTML = '<li class="empty">아직 친 샷이 없어요.</li>'; return; }
+    var items = st.log.slice(-12).reverse();
+    el.statLog.innerHTML = items.map(function (g) {
+      var who = (c.mode === 'practice') ? '' : (c.names[g.turn] + ' · ');
+      var tag = g.kind === 'score' ? '득점' : g.kind === 'foul' ? '파울' : '실패';
+      return '<li class="' + g.kind + '"><span class="slNo">#' + g.n + '</span><span class="slTag">' + tag + '</span><span class="slTxt">' + escHtml(who + g.text) + '</span></li>';
+    }).join('');
+  }
+  function renderResultStats() {
+    var c = S.config, sim = S.sim, st = S.stats;
+    if (!c || !sim || !st) return;
+    var html = '';
+    if (c.mode === 'practice') {
+      html += statRowHtml(['연습', '샷', '최고 연속', '성공률'], true);
+      html += statRowHtml(['<i class="bdot bdot-white"></i>연습', sim.practiceShots, st.bestRunP, (sim.practiceShots ? sim.practiceHits / sim.practiceShots : 0).toFixed(2)], false, 'p1');
+    } else {
+      html += statRowHtml(['선수', '이닝', '하이런', 'AVG', '파울'], true);
+      [0, 1].forEach(function (p) {
+        var inn = st.innings[p];
+        html += statRowHtml(['<i class="bdot bdot-' + (p === 0 ? 'white' : 'yellow') + '"></i>' + escHtml(c.names[p]), inn, st.highRun[p], (sim.scores[p] / Math.max(1, inn)).toFixed(2), st.fouls[p]], false, 'p' + (p + 1));
+      });
+    }
+    el.resStats.innerHTML = html;
+    var logs = st.log.slice(-6);
+    el.resLog.innerHTML = logs.map(function (g) {
+      var who = (c.mode === 'practice') ? '' : (c.names[g.turn] + ' · ');
+      return '<li class="' + g.kind + '"><span class="slNo">#' + g.n + '</span><span class="slTxt">' + escHtml(who + g.text) + '</span></li>';
+    }).join('');
+    el.resLog.hidden = !logs.length;
+  }
+
+  /* ═══════════════════════════ 연습 되돌리기 · 3쿠션 프리셋 ═══════════════════════════ */
+  function applyPreset(key) {
+    if (!S.sim || !S.config || S.config.mode !== 'practice' || S.sim.state !== 'aim') return;
+    if (S.config.practiceType !== 'three') { toast('프리셋은 3구 연습에서 쓸 수 있어요', 'info', 1500); return; }
+    var pr = PRESETS[key]; if (!pr) return;
+    S.sim.placeBalls(pr.balls);
+    S.sim.lastResult = null;
+    S.finalCushion = null; S.undoState = null; S.follow = null; S.freeBall = null;
+    clearTrail(); rebuildBalls(); autoAim();
+    syncSpinUI(); syncPowerUI(); syncFloatUI(); updateCushionPill(); updateStatsChip();
+    toast('배치: ' + pr.name, 'info', 1100);
+  }
+  function resetLayout() {
+    if (!S.sim || !S.config || S.config.mode !== 'practice' || S.sim.state !== 'aim') return;
+    S.sim.rack();
+    S.sim.lastResult = null;
+    S.finalCushion = null; S.undoState = null; S.follow = null; S.freeBall = null;
+    clearTrail(); rebuildBalls(); autoAim();
+    syncSpinUI(); syncPowerUI(); syncFloatUI(); updateCushionPill(); updateStatsChip();
+    toast('배치를 처음 자리로 되돌렸어요', 'info', 1200);
+  }
+  function doUndo() {
+    if (!S.sim || !S.config || S.config.mode !== 'practice' || !S.undoState || S.sim.state !== 'aim') return false;
+    S.sim.restoreState(S.undoState);
+    S.undoState = null;
+    if (S.stats && S.undoMeta) {
+      S.stats.log.length = Math.min(S.stats.log.length, S.undoMeta.logLen);
+      S.stats.runP = S.undoMeta.runP;
+      S.stats.bestRunP = S.undoMeta.bestRunP;
+    }
+    S.finalCushion = null; S.follow = null; S.freeBall = null;
+    clearTrail(); rebuildBalls(); autoAim();
+    syncSpinUI(); syncPowerUI(); syncFloatUI(); updateCushionPill(); updateStatsChip();
+    toast('방금 샷을 되돌렸어요', 'info', 1200);
+    return true;
+  }
+
   /* ═══════════════════════════ 오버레이/화면 전환 ═══════════════════════════ */
-  var SHEETS = ['ovQuick', 'ovRoom', 'ovPractice', 'ovMenu', 'ovResult'];
+  var SHEETS = ['ovQuick', 'ovRoom', 'ovPractice', 'ovMenu', 'ovResult', 'ovSettings', 'ovStats', 'ovLayout'];
   function hideSheets() {
     SHEETS.forEach(function (id) { el[id].hidden = true; });
     S.curSheet = null;
@@ -923,10 +1325,12 @@
     S.curSheet = id;
     el[id].style.animation = 'none'; void el[id].offsetWidth; el[id].style.animation = '';
     if (S.powerDrag) { S.powerDrag = null; S.aim.power = 0; }
+    if (S.pullDrag) { S.pullDrag = null; S.aim.power = 0; }
     if (S.striking) { S.striking = null; }
+    S.pullMode = false;
     syncPowerUI();
     el.ovTitle.hidden = true;
-    el.freeAim.hidden = true;
+    syncFloatUI();
   }
   function closeSheet() {
     hideSheets();
@@ -942,17 +1346,18 @@
     el.hud.hidden = !inGame;
     el.dock.hidden = !inGame;
     el.ovTitle.hidden = inGame || !!S.curSheet;
-    el.btnRack.hidden = !(inGame && S.config && S.config.mode === 'practice' && !S.curSheet);
-    el.freeAim.hidden = !(inGame && S.camMode === 'free' && !S.curSheet);
+    syncFloatUI();
   }
 
   function goTitle() {
     hideSheets();
     S.screen = 'title';
     S.config = null;
-    S.striking = null;
-    S.powerDrag = null;
+    S.striking = null; S.follow = null; S.pulse = null;
+    S.powerDrag = null; S.pullDrag = null; S.pullMode = false; S.aimHold = 0;
     S.finalCushion = null;
+    S.undoState = null; S.stats = null; S.freeBall = null;
+    clearTrail();
     S.sim = new BP.Sim({ mode: 'four' });
     S.sim.onEvent = null;
     rebuildBalls();
@@ -973,10 +1378,13 @@
     rebuildBalls();
     S.screen = 'game';
     S.camMode = 'aim';
-    S.striking = null;
-    S.powerDrag = null;
+    S.striking = null; S.follow = null; S.pulse = null;
+    S.powerDrag = null; S.pullDrag = null; S.pullMode = false; S.aimHold = 0;
     S.finalCushion = null;
-    S.aim = { angle: 0, top: 0, side: 0, power: 0 };
+    S.aim = { angle: 0, view: 0, top: 0, side: 0, power: 0 };
+    S.stats = newStats();
+    S.undoState = null; S.undoMeta = null; S.freeBall = null;
+    clearTrail();
     clearTimeout(S.resultTimer);
     lastPillText = '';
     autoAim();
@@ -984,9 +1392,10 @@
     applyScreen();
     updateHudStatic();
     syncGuideUI(); syncCamUI(); syncSpinUI(); syncPowerUI(); setPowerEnabled(true);
-    updateCushionPill();
+    syncSensUI(); syncToggleUI();
+    updateCushionPill(); updateStatsChip();
     if (cfg.mode === 'practice') {
-      toast((cfg.practiceType === 'three' ? '3구' : '4구') + ' 연습 시작 — 공이 멈추면 ↺ 배치 리셋', 'info', 2200);
+      toast((cfg.practiceType === 'three' ? '3구' : '4구') + ' 연습 시작 — 왼쪽 위 배치·되돌리기', 'info', 2200);
     } else {
       toast(cfg.names[0] + ' 차례 · ' + (cfg.mode === 'four' ? '4구 ' : '3구 ') + cfg.target + '점', 'info', 1700);
     }
@@ -1007,6 +1416,7 @@
       for (i = 0; i < sim.balls.length; i++) { if (sim.balls[i] !== cue) { target = sim.balls[i]; break; } }
     }
     S.aim.angle = target ? Math.atan2(target.z - cue.z, target.x - cue.x) : 0;
+    S.aim.view = S.aim.angle;
     S.aim.top = 0; S.aim.side = 0; S.aim.power = 0;
     syncSpinUI(); syncPowerUI();
   }
@@ -1018,28 +1428,39 @@
   /* ═══════════════════════════ 샷 흐름 ═══════════════════════════ */
   function startStrike(power) {
     if (!canShoot() || power < 0.04) return;
-    S.striking = { t: 0, dur: 0.075, power: clamp(power, 0.04, 1) };
-    S.aim.power = S.striking.power;
-    S.powerDrag = null;
+    var pw = clamp(power, 0.04, 1);
+    if (S.config && S.config.mode === 'practice') {
+      S.undoState = S.sim.saveState();
+      S.undoMeta = S.stats ? { logLen: S.stats.log.length, runP: S.stats.runP, bestRunP: S.stats.bestRunP } : null;
+    }
+    S.striking = { t: 0, dur: 0.05 + 0.045 * pw, power: pw };
+    S.aim.power = pw;
+    S.powerDrag = null; S.pullDrag = null; S.pullMode = false;
+    S.freeBall = null;
+    el.pullPct.hidden = true;
     setPowerEnabled(false);
-    syncPowerUI();
+    syncPowerUI(); syncFloatUI();
     updateGuide();
   }
 
   function doShoot(power) {
     var sim = S.sim;
     if (!sim) return;
-    var ok = sim.shoot({ angle: S.aim.angle, power: power, top: S.aim.top, side: S.aim.side });
+    var cue = sim.cueBall();
+    var ok = sim.shoot({ angle: S.aim.view, power: power, top: S.aim.top, side: S.aim.side });
     S.striking = null;
     S.aim.power = 0;
     S.finalCushion = null;
-    syncPowerUI();
+    clearTrail();
     if (ok) {
+      S.trail.push({ x: cue.x, z: cue.z });
+      S.follow = { t: 0, dur: 0.26, power: power };
+      triggerPulse(cue.x, cue.z);
       SFX.strike(power);
       updateGuide();
-    } else {
-      setPowerEnabled(canShoot());
     }
+    syncPowerUI();
+    if (!ok) setPowerEnabled(canShoot());
   }
 
   function onSimEvent(evt) {
@@ -1060,8 +1481,8 @@
     var c = S.config, sim = S.sim;
     if (!c || !sim) return;
     updateHudScores();
+    recordStats(res);
     var practice = c.mode === 'practice';
-    var other = 1 - res.turnBefore;
 
     if (res.scored && !practice) popScore(res.scorer, '+1', 'gold');
     if (res.foul && res.penalty < 0) popScore(res.turnBefore, '−1', 'red');
@@ -1078,7 +1499,7 @@
       if (res.scored) { msg = res.type === 'four' ? '득점! 양 빨간공 성공' : '득점! 3쿠션 성공'; kind = 'good'; }
       else if (res.type === 'four') msg = res.reason === 'opp-cue' ? '상대 수구 접촉 — 파울' : '빗나감 — 다시 시도';
       else msg = res.reason === 'few-cushions' ? ('쿠션 부족 (' + (res.cushionsAtSecond || 0) + '/3) — 다시') : '공 부족 — 다시 시도';
-      if (!res.scored) kind = res.reason === 'opp-cue' ? 'bad' : 'info';
+      if (!res.scored && res.reason === 'opp-cue') kind = 'bad';
     } else if (res.scored) {
       msg = res.type === 'four' ? '득점! +1 — 한 번 더' : ('3쿠션 성공! +1 (쿠션 ' + res.cushionsAtSecond + '/3)');
       kind = 'good';
@@ -1103,20 +1524,21 @@
     }
     if (practice) {
       S.aim.power = 0;
-      syncPowerUI();
+      syncPowerUI(); syncFloatUI();
       setPowerEnabled(true);
       return;
     }
-    // 다음 샷 준비
+    // 다음 샷 준비 (4구 파울이면 프리볼 기회)
     S.aim.power = 0;
+    S.freeBall = res.foul ? { moving: false } : null;
     if (res.nextTurn !== res.turnBefore) {
       autoAim(); // 턴 교대: 새 수구 기준으로 자동 조준 + 당점 초기화
     } else {
       S.aim.top = 0; S.aim.side = 0; // 득점 후 턴 유지: 각도는 그대로, 당점만 초기화
       syncSpinUI();
     }
-    syncPowerUI();
-    setPowerEnabled(true);
+    syncPowerUI(); syncFloatUI();
+    setPowerEnabled(canShoot());
   }
 
   function showResult(winner) {
@@ -1126,6 +1548,7 @@
     el.resTitle.dataset.winner = String(winner);
     el.resScore.textContent = sim.scores[0] + ' : ' + sim.scores[1];
     el.resMeta.textContent = (c.mode === 'four' ? '4구' : '3구') + ' · 목표 ' + c.target + '점 · ' + sim.shotIndex + '샷';
+    renderResultStats();
     openSheet('ovResult');
   }
 
@@ -1195,8 +1618,27 @@
     setOpt('roomFoul', room.foul);
     setOpt('roomCloth', room.cloth);
     setOpt('roomGuide', room.guide);
+    setOpt('roomCue', S.cueSkin);
     syncRoomFoulState();
     openSheet('ovRoom');
+  }
+  function openSettings() {
+    syncSensUI(); syncToggleUI();
+    openSheet('ovSettings');
+  }
+  function openStats() {
+    renderStatsSheet();
+    openSheet('ovStats');
+  }
+  function openLayout() {
+    var isThree = !!(S.config && S.config.mode === 'practice' && S.config.practiceType === 'three');
+    var prs = el.ovLayout.querySelectorAll('[data-preset]');
+    for (var i = 0; i < prs.length; i++) prs[i].disabled = !isThree;
+    el.layoutHint.textContent = isThree
+      ? '프리셋을 고르면 공이 그 자리로 옮겨져요. 공이 멈춘 뒤에 누르세요.'
+      : '프리셋은 3구 연습 전용이에요. 지금은 배치 리셋·되돌리기만 쓸 수 있어요.';
+    el.btnLayoutUndo.disabled = !(S.undoState && S.sim && S.sim.state === 'aim');
+    openSheet('ovLayout');
   }
   function syncRoomFoulState() {
     var dis = room.mode === 'three';
@@ -1234,9 +1676,23 @@
   bindOpts('roomFoul', function (v) { room.foul = v; });
   bindOpts('roomCloth', function (v) { room.cloth = v; });
   bindOpts('roomGuide', function (v) { room.guide = v; });
+  bindOpts('roomCue', function (v) { applyCueSkin(v); });
   bindOpts('pracMode', function (v) { prac.mode = v; });
   bindOpts('pracCloth', function (v) { prac.cloth = v; });
   bindOpts('pracGuide', function (v) { prac.guide = v; });
+  bindOpts('menuTrail', function (v) { setTrailOn(v === 'on'); });
+  bindOpts('menuPip', function (v) { setPipOn(v === 'on'); });
+  bindOpts('menuCue', function (v) { applyCueSkin(v); });
+  bindOpts('setTrail', function (v) { setTrailOn(v === 'on'); });
+  bindOpts('setPip', function (v) { setPipOn(v === 'on'); });
+  bindOpts('setCue', function (v) { applyCueSkin(v); });
+
+  /* ── 조준 감도 슬라이더 (메뉴 · 빠른 설정 두 곳 동기화) ── */
+  ['menuSens', 'setSens'].forEach(function (id) {
+    if (!el[id]) return;
+    el[id].addEventListener('input', function () { setSens(parseFloat(el[id].value)); });
+    el[id].addEventListener('change', function () { setSens(parseFloat(el[id].value)); });
+  });
 
   function bindStepper(minusId, plusId, inputId) {
     el[minusId].addEventListener('click', function () {
@@ -1306,35 +1762,54 @@
 
   /* ── 메뉴 ── */
   el.btnMenu.addEventListener('click', function () {
-    el.btnMenuRack.hidden = !(S.config && S.config.mode === 'practice');
+    el.btnMenuLayout.hidden = !(S.config && S.config.mode === 'practice');
+    syncSensUI(); syncToggleUI();
     openSheet('ovMenu');
   });
   el.btnResume.addEventListener('click', closeSheet);
-  el.btnMenuRack.addEventListener('click', function () {
-    if (S.sim && S.config && S.config.mode === 'practice') {
-      S.sim.rack();
-      S.finalCushion = null;
-      S.striking = null;
-      S.aim.power = 0;
-      rebuildBalls();
-      closeSheet();
-      setPowerEnabled(true);
-      toast('배치를 처음 위치로 되돌렸어요', 'info', 1300);
-    }
-  });
+  el.btnMenuStats.addEventListener('click', openStats);
+  el.btnMenuLayout.addEventListener('click', openLayout);
   el.btnMenuHome.addEventListener('click', function () { goTitle(); });
 
-  el.btnRack.addEventListener('click', function () {
-    if (S.sim && S.config && S.config.mode === 'practice' && S.sim.state === 'aim') {
-      S.sim.rack();
-      S.finalCushion = null;
-      S.striking = null;
-      S.aim.power = 0;
-      rebuildBalls();
-      syncPowerUI();
-      setPowerEnabled(true);
-      toast('배치 리셋', 'info', 1000);
+  /* ── 무대 위 칩·버튼 ── */
+  el.btnStats.addEventListener('click', openStats);
+  el.btnSet.addEventListener('click', openSettings);
+  el.statsClose.addEventListener('click', closeSheet);
+  el.setClose.addEventListener('click', closeSheet);
+  el.layoutClose.addEventListener('click', closeSheet);
+  el.btnLayout.addEventListener('click', openLayout);
+  el.btnUndo.addEventListener('click', function () { doUndo(); });
+  el.btnLayoutUndo.addEventListener('click', function () { if (doUndo()) closeSheet(); });
+  el.btnLayoutReset.addEventListener('click', function () { resetLayout(); closeSheet(); });
+  el.ovLayout.querySelectorAll('[data-preset]').forEach(function (b) {
+    b.addEventListener('click', function () { if (b.disabled) return; applyPreset(b.dataset.preset); closeSheet(); });
+  });
+  el.pipWrap.addEventListener('click', function () {
+    if (S.screen !== 'game' || !S.sim) return;
+    if (S.camMode !== 'top') { S.camMode = 'top'; syncCamUI(); }
+  });
+  el.btnPull.addEventListener('click', function () {
+    if (S.screen !== 'game' || S.curSheet) return;
+    if (!canShoot()) return;
+    S.pullMode = !S.pullMode;
+    if (S.pullMode) {
+      if (S.camMode === 'top') { S.camMode = 'aim'; syncCamUI(); }
+      toast('화면을 아래로 당겼다 놓으면 칩니다 — 좌우로는 조준되지 않아요', 'info', 2200);
     }
+    syncFloatUI();
+  });
+  el.btnFree.addEventListener('click', function () {
+    if (!S.freeBall) return;
+    if (!S.freeBall.moving) {
+      S.freeBall.moving = true;
+      toast('테이블을 눌러 수구를 옮기세요 (다른 공과 겹치면 자동으로 붙어서 밀려나요)', 'info', 2400);
+    } else {
+      S.freeBall = null;
+      S.sim.lastResult = null;
+      toast('프리볼 배치 완료', 'good', 1200);
+    }
+    syncFloatUI();
+    syncPowerUI();
   });
 
   /* ── 독 버튼 ── */
@@ -1358,18 +1833,55 @@
     syncMuteUI();
   });
 
-  /* ═══════════════════════════ 입력: 조준 드래그 ═══════════════════════════ */
+  /* ═══════════════════════════ 입력: 조준 드래그 · 당겨서 치기 ═══════════════════════════ */
   var aimDrag = null, orbitDrag = null;
+
+  function placePullPct(clientX, clientY) {
+    var rect = el.stage.getBoundingClientRect();
+    var x = clamp(clientX - rect.left, 44, rect.width - 44);
+    var y = clamp(clientY - rect.top - 12, 56, rect.height - 8);
+    el.pullPct.style.left = x + 'px';
+    el.pullPct.style.top = y + 'px';
+  }
+  function pullRangePx() { return clamp(stageH * 0.24, 120, 220); }
+  function updatePull(e) {
+    if (!S.pullDrag) return;
+    var dy = e.clientY - S.pullDrag.startY;
+    S.aim.power = clamp(dy / pullRangePx(), 0, 1);
+    S.pullDrag.x = e.clientX; S.pullDrag.y = e.clientY;
+    placePullPct(e.clientX, e.clientY);
+    syncPowerUI();
+  }
+  function endPull(cancel) {
+    if (!S.pullDrag) return;
+    var p = S.aim.power;
+    S.pullDrag = null;
+    el.pullPct.hidden = true;
+    if (!cancel && p >= 0.04 && canShoot()) {
+      startStrike(p);
+    } else {
+      S.aim.power = 0;
+      syncPowerUI();
+      syncFloatUI();
+    }
+  }
 
   el.canvas.addEventListener('pointerdown', function (e) {
     SFX.unlock();
     if (S.screen !== 'game' || S.curSheet) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     try { el.canvas.setPointerCapture(e.pointerId); } catch (err) {}
-    if (S.camMode === 'free') {
+    if (S.freeBall && S.freeBall.moving) { tryPlaceFreeBall(e); e.preventDefault(); return; }
+    if (S.pullMode) {
+      if (!canShoot()) return;
+      S.pullDrag = { id: e.pointerId, startY: e.clientY, x: e.clientX, y: e.clientY };
+      S.aim.power = 0;
+      placePullPct(e.clientX, e.clientY);
+      syncPowerUI();
+    } else if (S.camMode === 'free') {
       orbitDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, az: S.orbit.az, pol: S.orbit.pol };
     } else if (canShoot()) {
-      aimDrag = { id: e.pointerId, x: e.clientX };
+      aimDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     }
     e.preventDefault();
   });
@@ -1381,12 +1893,18 @@
       S.orbit.pol = clamp(orbitDrag.pol - dy * 0.006, 0.42, 1.38);
       return;
     }
+    if (S.pullDrag && e.pointerId === S.pullDrag.id) {
+      if (!canShoot()) { endPull(true); return; }
+      updatePull(e);
+      e.preventDefault();
+      return;
+    }
     if (aimDrag && e.pointerId === aimDrag.id) {
       if (!canShoot()) { aimDrag = null; return; }
       var ddx = e.clientX - aimDrag.x;
-      aimDrag.x = e.clientX;
-      S.aim.angle += ddx * 0.0065;
-      // 각도 정규화
+      aimDrag.x = e.clientX; aimDrag.y = e.clientY;
+      // 감도: 1.0× = 0.15°/px, 기본 0.5× = 0.075°/px (v1.0의 1/5)
+      S.aim.angle += ddx * radPerPx();
       if (S.aim.angle > Math.PI * 3) S.aim.angle -= Math.PI * 2;
       if (S.aim.angle < -Math.PI * 3) S.aim.angle += Math.PI * 2;
       e.preventDefault();
@@ -1394,6 +1912,7 @@
   });
 
   function endCanvasDrag(e) {
+    if (S.pullDrag && e.pointerId === S.pullDrag.id) { endPull(e.type === 'pointercancel'); return; }
     if (orbitDrag && e.pointerId === orbitDrag.id) orbitDrag = null;
     if (aimDrag && e.pointerId === aimDrag.id) aimDrag = null;
   }
@@ -1406,13 +1925,15 @@
     e.preventDefault();
   }, { passive: false });
 
-  /* ── 자유 회전 조준 버튼 (◀ ▶) ── */
+  /* ── 미세 조준 버튼 (◀ ▶) — 탭 0.25°, 꾸욱 16°/s ── */
   function bindHold(btn, dir) {
     btn.addEventListener('pointerdown', function (e) {
       e.preventDefault();
+      SFX.unlock();
+      if (!canShoot()) return;
       S.aimHold = dir;
       try { btn.setPointerCapture(e.pointerId); } catch (err) {}
-      if (canShoot()) S.aim.angle += dir * 0.035;
+      S.aim.angle += dir * FINE_TAP_DEG * Math.PI / 180;
     });
     var stop = function () { if (S.aimHold === dir) S.aimHold = 0; };
     btn.addEventListener('pointerup', stop);
@@ -1513,13 +2034,114 @@
     if (S.screen !== 'game' || S.curSheet) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (!canShoot()) return;
-    if (e.key === 'ArrowLeft') { S.aim.angle -= 0.025; e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { S.aim.angle += 0.025; e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { S.aim.angle -= ARROW_KEY_DEG * Math.PI / 180; e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { S.aim.angle += ARROW_KEY_DEG * Math.PI / 180; e.preventDefault(); }
   });
+
+  /* ═══════════════════════════ 프리볼 (파울 뒤 수구 옮기기) ═══════════════════════════ */
+  var _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
+  var _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -T.R), _hitP = new THREE.Vector3();
+  function tryPlaceFreeBall(e) {
+    if (!S.sim || S.sim.state !== 'aim') return;
+    var rect = el.canvas.getBoundingClientRect();
+    _ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    _ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    _ray.setFromCamera(_ndc, camera);
+    if (!_ray.ray.intersectPlane(_plane, _hitP)) return;
+    var R = T.R, lx = T.halfX - R, lz = T.halfZ - R;
+    var x = clamp(_hitP.x, -lx, lx), z = clamp(_hitP.z, -lz, lz);
+    var cue = S.sim.cueBall(), i, it, minD = 2 * R + 0.004;
+    for (it = 0; it < 16; it++) {
+      var pushed = false;
+      for (i = 0; i < S.sim.balls.length; i++) {
+        var b = S.sim.balls[i];
+        if (b === cue) continue;
+        var dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz);
+        if (d < minD) {
+          if (d < 1e-5) { dx = 1; dz = 0; d = 1; }
+          x = b.x + dx / d * minD; z = b.z + dz / d * minD; pushed = true;
+        }
+      }
+      x = clamp(x, -lx, lx); z = clamp(z, -lz, lz);
+      if (!pushed) break;
+    }
+    var ok = true;
+    for (i = 0; i < S.sim.balls.length; i++) {
+      var bb = S.sim.balls[i]; if (bb === cue) continue;
+      if (Math.hypot(x - bb.x, z - bb.z) < 2 * R - 1e-6) { ok = false; break; }
+    }
+    if (!ok) { toast('다른 공과 겹치지 않는 자리로 옮겨 주세요', 'info', 1300); return; }
+    cue.x = x; cue.z = z; cue.vx = 0; cue.vz = 0;
+    cue.top = 0; cue.side = 0;
+    S.sim.lastResult = null;
+  }
+
+  /* ═══════════════════════════ 미니 탑뷰 (PiP) ═══════════════════════════ */
+  var pipCtx = el.pip ? el.pip.getContext('2d') : null;
+  function pipRound(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+  function drawPip() {
+    if (!pipCtx || el.pipWrap.hidden) return;
+    var sim = S.sim; if (!sim) return;
+    var W = el.pip.width, H = el.pip.height, m = 5, ctx = pipCtx;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#2a1a0d'; pipRound(ctx, 0, 0, W, H, 12); ctx.fill();
+    var cloth = CLOTHS[S.clothKey] || CLOTHS.blue;
+    ctx.fillStyle = cloth.base; ctx.fillRect(m, m, W - 2 * m, H - 2 * m);
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.strokeRect(m + 0.5, m + 0.5, W - 2 * m - 1, H - 2 * m - 1);
+    var s = (W - 2 * m) / (T.halfX * 2);
+    function px(x) { return W / 2 + x * s; }
+    function py(z) { return H / 2 + z * s; }
+    if (S.trailOn && S.trail.length > 1) {
+      ctx.strokeStyle = 'rgba(251,191,36,.6)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (var ti = 0; ti < S.trail.length; ti++) {
+        var tp = S.trail[ti];
+        if (ti === 0) ctx.moveTo(px(tp.x), py(tp.z)); else ctx.lineTo(px(tp.x), py(tp.z));
+      }
+      ctx.stroke();
+    }
+    if (sim.state === 'aim') {
+      var pr = sim.predict(S.aim.view);
+      if (pr.segments.length) {
+        var s0 = pr.segments[0];
+        ctx.strokeStyle = 'rgba(248,250,252,.9)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(px(s0.x1), py(s0.z1)); ctx.lineTo(px(s0.x2), py(s0.z2)); ctx.stroke();
+      }
+      if (pr.obj) {
+        var oe = clampToTable(pr.obj.x1, pr.obj.z1, pr.obj.x2, pr.obj.z2);
+        ctx.strokeStyle = 'rgba(251,191,36,.95)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(px(pr.obj.x1), py(pr.obj.z1)); ctx.lineTo(px(oe[0]), py(oe[1])); ctx.stroke();
+      }
+      if (pr.ghost) {
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(px(pr.ghost.x), py(pr.ghost.z), Math.max(4, T.R * s), 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    for (var i = 0; i < sim.balls.length; i++) {
+      var b = sim.balls[i];
+      var col = b.color === 'white' ? '#F4F0E5' : b.color === 'yellow' ? '#F2B81E' : '#DC2626';
+      var rr = Math.max(5, T.R * s * 1.15);
+      ctx.beginPath(); ctx.arc(px(b.x), py(b.z), rr, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.stroke();
+    }
+  }
 
   /* ═══════════════════════════ 프레임 루프 ═══════════════════════════ */
   var _last = 0;
   var _v2 = new THREE.Vector3();
+
+  function updateAimSmoothing(dt) {
+    var d = S.aim.angle - S.aim.view;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) < 0.00003) { S.aim.view = S.aim.angle; return; }
+    S.aim.view += d * (1 - Math.exp(-dt * 24));
+  }
 
   function updateBalls(dt) {
     var sim = S.sim;
@@ -1546,21 +2168,34 @@
 
   function updateCue(dt) {
     var sim = S.sim;
-    var show = !!(sim && S.screen === 'game' && !S.curSheet && S.camMode !== 'top' && (sim.state === 'aim' || S.striking));
+    var show = !!(sim && S.screen === 'game' && !S.curSheet && S.camMode !== 'top' && (sim.state === 'aim' || S.striking || S.follow));
     cueGroup.visible = show;
+    if (cueMats) cueMats.tip.emissiveIntensity = 0;
     if (!show) return;
     var cueBall = sim.cueBall();
-    var dir = _v2.set(Math.cos(S.aim.angle), 0, Math.sin(S.aim.angle)).clone();
+    var dir = _v2.set(Math.cos(S.aim.view), 0, Math.sin(S.aim.view)).clone();
     var pull;
     if (S.striking) {
       var p = Math.min(S.striking.t / S.striking.dur, 1);
       var e = p * p;
-      pull = (S.striking.power * 0.30) * (1 - e) + (-0.014) * e;
+      pull = (S.striking.power * PULL_MAX) * (1 - e) + (-0.022) * e;
+    } else if (S.follow) {
+      var fp = Math.min(S.follow.t / S.follow.dur, 1);
+      // 팔로우스루(앞으로 살짝 더) → 리코일(제자리로)
+      pull = -0.022 * (1 - fp) - 0.022 * Math.sin(fp * Math.PI) * (0.4 + 0.6 * S.follow.power);
     } else {
-      pull = (S.aim.power || 0) * 0.30;
+      pull = (S.aim.power || 0) * PULL_MAX;
     }
     var reach = T.R + 0.012 + pull + 0.006;
-    cueGroup.position.set(cueBall.x - dir.x * reach, T.R + 0.004, cueBall.z - dir.z * reach);
+    var jitter = 0;
+    if (S.pullDrag && S.aim.power > 0.03) {
+      // 당기는 동안 미세 떨림 + 팁 글로우(차징)
+      var tnow = performance.now() * 0.001;
+      jitter = Math.sin(tnow * 56) * 0.0014 * S.aim.power;
+      if (cueMats) { cueMats.tip.emissive.setHex(0x9fd8ff); cueMats.tip.emissiveIntensity = 0.4 + 1.6 * S.aim.power; }
+    }
+    var rx = -dir.z, rz = dir.x;
+    cueGroup.position.set(cueBall.x - dir.x * reach + rx * jitter, T.R + 0.004, cueBall.z - dir.z * reach + rz * jitter);
     _tmpA.copy(cueGroup.position).add(dir);
     cueGroup.lookAt(_tmpA);
     cueGroup.rotateX(0.085);
@@ -1573,28 +2208,35 @@
     _last = now;
     if (dt < 0) dt = 0;
 
-    // 스트라이크 애니메이션
+    updateAimSmoothing(dt);
+
+    // 스트라이크·팔로우스루·임팩트 펄스
     if (S.striking) {
       S.striking.t += dt;
       if (S.striking.t >= S.striking.dur) doShoot(S.striking.power);
     }
+    if (S.follow) {
+      S.follow.t += dt;
+      if (S.follow.t >= S.follow.dur) S.follow = null;
+    }
+    updatePulse(dt);
 
-    // 물리
+    // 물리 + 잔상 샘플
     if (S.sim && S.sim.state === 'rolling' && !S.curSheet) {
       S.sim.advance(dt);
+      sampleTrail();
     }
 
-    // 자유 회전 ◀ ▶ 홀드
+    // 미세 조준 ◀ ▶ 꾹 누름
     if (S.aimHold !== 0 && canShoot()) {
-      var step = S.aimHold * 0.95 * dt;
+      var rate = S.aimHold * FINE_HOLD_DEG * Math.PI / 180 * dt;
       if (S.camMode === 'free') {
         var cue = S.sim.cueBall();
-        var deriv = snDeriv(cue, S.aim.angle);
-        // 화면에서 시계 방향(▶) = NDC 각도 감소
-        if (Math.abs(deriv) > 0.05) S.aim.angle += (-S.aimHold * 0.95 * dt) / deriv;
-        else S.aim.angle += step;
+        var deriv = snDeriv(cue, S.aim.view);
+        if (Math.abs(deriv) > 0.05) S.aim.angle += (-rate) / deriv;
+        else S.aim.angle += rate;
       } else {
-        S.aim.angle += step;
+        S.aim.angle += rate;
       }
     }
 
@@ -1602,13 +2244,12 @@
     updateCue(dt);
     updateGuide();
     updateCamera(dt);
+    renderTrail();
+    drawPip();
 
     if (S.sim) {
-      if (S.sim.state === 'rolling') {
-        updateCushionPill();
-      } else {
-        updateCushionPill();
-        // 파워바 활성/비활성 동기화 (상태 전환 시)
+      updateCushionPill();
+      if (S.sim.state !== 'rolling') {
         var en = canShoot();
         if (el.powerBar.classList.contains('disabled') === en && !S.powerDrag) setPowerEnabled(en);
       }
@@ -1635,15 +2276,20 @@
     var out = {
       screen: S.screen, sheet: S.curSheet, camMode: S.camMode, guide: S.guide, muted: SFX.isMuted(),
       cloth: S.clothKey, viewport: { w: stageW, h: stageH, dpr: Math.min(window.devicePixelRatio || 1, 2) },
-      aim: { angle: S.aim.angle, power: S.aim.power, top: S.aim.top, side: S.aim.side },
-      striking: !!S.striking, ctxLost: ctxLost, ctxRestores: ctxRestores, ctxTrace: ctxTrace.slice(-8),
-      camera: { mode: S.camMode, pos: [camera.position.x, camera.position.y, camera.position.z] },
-      config: S.config ? JSON.parse(JSON.stringify(S.config)) : null
+      aim: { angle: S.aim.angle, view: S.aim.view, power: S.aim.power, top: S.aim.top, side: S.aim.side },
+      sens: S.sens, pullMode: S.pullMode, pullDrag: !!S.pullDrag, trailOn: S.trailOn, trailLen: S.trail.length,
+      pip: S.pip, pipVisible: !el.pipWrap.hidden, cueSkin: S.cueSkin,
+      striking: !!S.striking, follow: !!S.follow, pulse: !!S.pulse,
+      canUndo: !!(S.undoState && S.config && S.config.mode === 'practice'), freeBall: S.freeBall ? { moving: !!S.freeBall.moving } : null,
+      ctxLost: ctxLost, ctxRestores: ctxRestores, ctxTrace: ctxTrace.slice(-8),
+      camera: { mode: S.camMode, pos: [camera.position.x, camera.position.y, camera.position.z], fov: camera.fov, aspect: camera.aspect },
+      config: S.config ? JSON.parse(JSON.stringify(S.config)) : null,
+      stats: S.stats ? JSON.parse(JSON.stringify({ innings: S.stats.innings, run: S.stats.run, highRun: S.stats.highRun, fouls: S.stats.fouls, shots: S.stats.shots, bestRunP: S.stats.bestRunP, log: S.stats.log.slice(-8) })) : null
     };
     if (sim) {
       out.sim = {
         mode: sim.mode, practiceType: sim.practiceType, state: sim.state, turn: sim.turn,
-        scores: sim.scores.slice(), practiceHits: sim.practiceHits, shotIndex: sim.shotIndex,
+        scores: sim.scores.slice(), practiceHits: sim.practiceHits, practiceShots: sim.practiceShots, shotIndex: sim.shotIndex,
         winner: sim.winner, target: sim.target, foulRule: sim.foulRule,
         tableType: sim.mode === 'practice' ? sim.practiceType : sim.mode,
         balls: sim.balls.map(function (b) { return { id: b.id, kind: b.kind, x: b.x, z: b.z, vx: b.vx, vz: b.vz, top: b.top, side: b.side }; }),
@@ -1668,7 +2314,7 @@
     rebuildBalls();
     resize();
     applyScreen();
-    syncGuideUI(); syncMuteUI(); syncCamUI(); syncSpinUI(); syncPowerUI();
+    syncGuideUI(); syncMuteUI(); syncCamUI(); syncSpinUI(); syncPowerUI(); syncSensUI(); syncToggleUI();
     updateCushionPill();
     requestAnimationFrame(frame);
   }
