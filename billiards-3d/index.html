@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0D1117">
+<meta name="description" content="당구 한판 3D — 한 폰으로 즐기는 정통 캐롬 4구·3구 3D 웹 당구. 진짜 물리, 당점, 쓰리쿠션 카운트.">
+<meta property="og:title" content="당구 한판 3D — 4구·3구 캐롬">
+<meta property="og:description" content="한 폰으로 즐기는 정통 캐롬 4구·3구. Three.js 3D, 밀어치기·끌어치기·좌우 회전, 실시간 쿠션 카운트.">
+<meta property="og:type" content="website">
+<title>당구 한판 3D — 4구·3구 캐롬</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230D1117'/%3E%3Ccircle cx='24' cy='40' r='13' fill='%23F4F1E8'/%3E%3Ccircle cx='41' cy='25' r='11' fill='%23DC2626'/%3E%3Ccircle cx='48' cy='46' r='9' fill='%23FBBF24'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0D1117; --bg0:#090D13; --bg2:#111827;
+  --ivory:#F8FAFC; --soft:#CBD5E1; --muted:#94A3B8; --dim:#64748B;
+  --red:#DC2626; --red2:#991B1B; --gold:#FBBF24; --gold2:#D99A0B;
+  --line:rgba(248,250,252,.10); --line2:rgba(248,250,252,.20);
+  --panel:rgba(13,17,23,.82);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+[hidden]{display:none !important;}
+html,body{margin:0; height:100%; background:var(--bg); color:var(--ivory); font-family:var(--font); overflow:hidden; overscroll-behavior:none; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;}
+button{font-family:inherit; color:inherit; cursor:pointer;}
+input{font-family:inherit;}
+:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+.tnum,.pscore,.rcCode,.winScore,#pbPct,.mi{font-variant-numeric:tabular-nums;}
+
+#app{position:fixed; inset:0; height:100dvh; width:100%; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr auto; background:var(--bg);}
+#hud{grid-row:1; grid-column:1; min-width:0;} #stage{grid-row:2; grid-column:1; min-width:0;} #dock{grid-row:3; grid-column:1; min-width:0;}
+
+/* ───────────── HUD (상단 스코어 바) ───────────── */
+#hud{
+  position:relative; z-index:20; display:flex; align-items:stretch; gap:2px;
+  padding:calc(var(--sat) + 6px) calc(var(--sar) + 8px) 6px calc(var(--sal) + 8px);
+  background:linear-gradient(180deg, rgba(9,13,19,.97) 0%, rgba(13,17,23,.86) 100%);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+}
+.hudMenu{
+  flex:0 0 auto; width:44px; min-height:44px; display:flex; align-items:center; justify-content:center;
+  background:transparent; border:0; border-right:1px solid var(--line); padding:0; color:var(--soft);
+  border-radius:4px;
+}
+.hudMenu:active{background:rgba(248,250,252,.06);}
+.hudMenu svg{width:20px; height:20px;}
+.pcard{
+  position:relative; flex:1 1 0; min-width:0; display:flex; align-items:center; gap:5px;
+  padding:2px 4px; min-height:46px; opacity:.5; transition:opacity .25s ease; overflow:hidden;
+  border-left:2px solid transparent; border-radius:2px;
+}
+.pcard.p2{flex-direction:row-reverse; border-left:0; border-right:2px solid transparent; text-align:right;}
+.pcard.active{opacity:1;}
+.pcard.p1.active{border-left-color:var(--gold); background:linear-gradient(90deg, rgba(251,191,36,.09), rgba(251,191,36,0) 70%);}
+.pcard.p2.active{border-right-color:var(--gold); background:linear-gradient(270deg, rgba(251,191,36,.09), rgba(251,191,36,0) 70%);}
+.bdot{flex:0 0 auto; width:13px; height:13px; border-radius:50%; display:inline-block; box-shadow:inset -2px -2px 3px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.18);}
+.bdot-white{background:radial-gradient(circle at 35% 30%, #ffffff, #ebe6d8 62%, #b9b3a4);}
+.bdot-yellow{background:radial-gradient(circle at 35% 30%, #ffe37a, #f2b81e 62%, #a87a0c);}
+.pinfo{display:flex; flex-direction:column; min-width:0; flex:1 1 auto; line-height:1.12;}
+.pname{font-size:13px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+.psub{font-size:11px; color:var(--muted); font-weight:600; white-space:nowrap;}
+.pcard.active .psub::after{content:" · 차례"; color:var(--gold); font-weight:800;}
+.pscore{flex:0 0 auto; font-size:30px; font-weight:900; letter-spacing:-.03em; line-height:1; min-width:1.02em; text-align:center;}
+.pcard.p1 .pscore{text-align:right;}
+.pcard.p2 .pscore{text-align:left;}
+.pcard.active .pscore{color:var(--ivory); text-shadow:0 0 18px rgba(251,191,36,.25);}
+body.practice .pcard.active .psub::after{content:none;}
+.scorePop{position:absolute; right:6px; top:-4px; font-size:15px; font-weight:900; color:var(--gold); pointer-events:none; animation:popUp .95s ease-out forwards; text-shadow:0 2px 8px rgba(0,0,0,.6);}
+.scorePop.red{color:#f87171;}
+.pcard.p2 .scorePop{right:auto; left:6px;}
+@keyframes popUp{0%{opacity:0; transform:translateY(8px) scale(.8);} 18%{opacity:1; transform:translateY(-2px) scale(1.18);} 100%{opacity:0; transform:translateY(-26px) scale(1);}}
+.hudCenter{flex:0 0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:0 2px; min-width:58px; max-width:112px;}
+.modeTag{font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--gold); white-space:nowrap;}
+.cushionPill{
+  font-size:12px; font-weight:800; letter-spacing:.02em; padding:2px 9px; border-radius:999px; white-space:nowrap;
+  color:var(--gold); background:rgba(251,191,36,.10); border:1px solid rgba(251,191,36,.38);
+  transition:background .15s, color .15s, transform .15s;
+}
+.cushionPill.met{background:var(--gold); color:#161006; border-color:var(--gold); transform:scale(1.06);}
+.cushionPill.fail{background:rgba(220,38,38,.16); color:#fca5a5; border-color:rgba(220,38,38,.45);}
+.cushionPill.mid{background:rgba(251,191,36,.20);}
+body.practice .pcard.p2{display:none;}
+body.practice .hudCenter{max-width:150px;}
+
+/* ───────────── STAGE (3D 캔버스) ───────────── */
+#stage{position:relative; min-height:0; overflow:hidden; background:#0D1117;}
+#gl{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; outline:none;}
+#stageFloat{position:absolute; inset:0; pointer-events:none; z-index:10;}
+#stageFloat > *{pointer-events:auto;}
+.floatBtn{
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px; min-width:44px;
+  padding:0 12px; font-size:12.5px; font-weight:700; color:var(--ivory);
+  background:rgba(9,13,19,.72); border:1px solid var(--line2); border-radius:6px;
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+}
+.floatBtn:active{background:rgba(251,191,36,.18);}
+.floatBtn svg{width:16px; height:16px;}
+#btnRack{position:absolute; top:10px; right:calc(var(--sar) + 10px);}
+#freeAim{position:absolute; left:50%; bottom:10px; transform:translateX(-50%); display:flex; gap:8px;}
+#freeAim .floatBtn{width:64px; font-size:16px; padding:0;}
+#toast{
+  position:absolute; top:12px; left:50%; transform:translate(-50%,-8px); z-index:12;
+  max-width:calc(100% - 24px); padding:9px 16px 9px 13px; pointer-events:none;
+  background:rgba(9,13,19,.90); border:1px solid var(--line2); border-left:3px solid var(--gold); border-radius:4px;
+  font-size:13.5px; font-weight:800; letter-spacing:-.01em; color:var(--ivory); text-align:center;
+  opacity:0; transition:opacity .22s ease, transform .22s ease; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);
+}
+#toast.show{opacity:1; transform:translate(-50%,0);}
+body.practice #toast{top:64px;}
+#toast.good{border-left-color:var(--gold); color:var(--gold);}
+#toast.bad{border-left-color:var(--red); color:#fecaca;}
+#toast.info{border-left-color:var(--soft); color:var(--ivory);}
+#webglFail{position:absolute; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px; background:#0B0F15; gap:10px;}
+#webglFail h3{margin:0; font-size:19px;}
+#webglFail p{margin:0; font-size:13.5px; color:var(--muted); line-height:1.55; max-width:320px;}
+
+/* ───────────── DOCK (하단 컨트롤 독) ───────────── */
+#dock{
+  position:relative; z-index:20; display:flex; align-items:stretch; gap:8px;
+  padding:8px calc(var(--sar) + 10px) calc(var(--sab) + 8px) calc(var(--sal) + 10px);
+  background:linear-gradient(0deg, rgba(7,10,15,.98) 0%, rgba(10,14,20,.90) 100%);
+  border-top:1px solid var(--line);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+}
+#spinPad{
+  flex:0 0 auto; width:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  touch-action:none; user-select:none; -webkit-user-select:none; cursor:pointer;
+}
+.spinBall{
+  position:relative; width:52px; height:52px; border-radius:50%;
+  background:radial-gradient(circle at 34% 28%, #ffffff 0%, #f0ecdf 55%, #b7b1a1 100%);
+  box-shadow:inset -5px -7px 12px rgba(0,0,0,.28), inset 3px 4px 6px rgba(255,255,255,.7), 0 0 0 1px rgba(255,255,255,.22), 0 4px 10px rgba(0,0,0,.5);
+}
+.spinDot{
+  position:absolute; left:50%; top:50%; width:13px; height:13px; margin:-6.5px 0 0 -6.5px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #f87171, #DC2626 60%, #7f1010);
+  box-shadow:0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.6);
+  transition:left .04s linear, top .04s linear;
+}
+.spinBall::after{content:""; position:absolute; left:50%; top:50%; width:4px; height:4px; margin:-2px 0 0 -2px; border-radius:50%; background:rgba(0,0,0,.16);}
+.dockLabel{font-size:11px; font-weight:700; letter-spacing:.04em; color:#B6C2D2;}
+#powerBar{
+  position:relative; flex:1 1 0; min-width:0; min-height:62px; overflow:hidden;
+  display:flex; flex-direction:column; justify-content:flex-end;
+  border:1px solid var(--line2); border-radius:5px;
+  background:linear-gradient(180deg, rgba(248,250,252,.055) 0%, rgba(248,250,252,.015) 100%);
+  touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab;
+}
+#powerBar:active{cursor:grabbing;}
+#powerBar.disabled{opacity:.45; pointer-events:none;}
+.pbFill{position:absolute; left:0; right:0; bottom:0; height:0%; background:linear-gradient(0deg, #DC2626 0%, #F59E0B 55%, #FBBF24 100%); opacity:.88; pointer-events:none;}
+.pbTicks{position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 18px);}
+.pbText{
+  position:relative; display:flex; align-items:baseline; justify-content:space-between; gap:6px; min-width:0;
+  padding:0 10px 9px; font-size:12.5px; font-weight:800; letter-spacing:.01em; pointer-events:none;
+  text-shadow:0 1px 4px rgba(0,0,0,.75); white-space:nowrap;
+}
+#pbLabel{overflow:hidden; text-overflow:ellipsis;}
+#pbPct{font-size:13.5px; color:var(--gold);}
+.dockBtns{flex:0 0 auto; display:flex; gap:4px;}
+.dBtn{
+  width:48px; min-height:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  padding:0; background:rgba(248,250,252,.03); border:1px solid var(--line); border-radius:5px;
+  color:var(--soft); font-size:11px; font-weight:700; letter-spacing:.01em; line-height:1;
+  transition:border-color .15s, color .15s, background .15s;
+}
+.dBtn svg{width:19px; height:19px;}
+.dBtn:active{background:rgba(248,250,252,.09);}
+.dBtn.on{color:var(--gold); border-color:rgba(251,191,36,.55); background:rgba(251,191,36,.07);}
+.dBtn.off{color:var(--dim);}
+
+/* ───────────── OVERLAY 공통 ───────────── */
+.overlay{
+  position:fixed; inset:0; z-index:40; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:calc(var(--sat) + 16px) calc(var(--sar) + 20px) calc(var(--sab) + 20px) calc(var(--sal) + 20px);
+  opacity:1; animation:ovIn .22s ease-out;
+}
+@keyframes ovIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+.overlay.sheet{background:radial-gradient(130% 70% at 50% 0%, #151E2C 0%, #0B1017 55%, #090D13 100%);}
+.sheetInner{width:100%; max-width:520px; margin:0 auto; padding:4px 0 18px; display:flex; flex-direction:column; gap:14px;}
+.sheetHead{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--line);}
+.sKicker{margin:0 0 4px; font-size:11px; font-weight:800; letter-spacing:.16em; color:var(--gold);}
+.sheetHead h2{margin:0; font-size:26px; font-weight:900; letter-spacing:-.03em; line-height:1.1;}
+.xBtn{
+  flex:0 0 auto; width:44px; height:44px; display:flex; align-items:center; justify-content:center;
+  background:transparent; border:1px solid var(--line); border-radius:6px; color:var(--soft); padding:0;
+}
+.xBtn:active{background:rgba(248,250,252,.08);}
+.xBtn svg{width:18px; height:18px;}
+.sheetLead{margin:0; font-size:13.5px; line-height:1.55; color:var(--soft);}
+.hintLine{margin:0; font-size:12.5px; color:var(--muted); line-height:1.5;}
+.honestNote{
+  margin:0; padding:9px 12px; font-size:12.5px; line-height:1.45; color:#CBD5E1;
+  border-left:2px solid var(--gold); background:rgba(251,191,36,.06); word-break:keep-all;
+}
+.cta{
+  width:100%; min-height:54px; padding:0 18px; border:0; border-radius:6px;
+  background:linear-gradient(135deg, #FBBF24 0%, #F59E0B 60%, #E08B06 100%); color:#1A1204;
+  font-size:17px; font-weight:900; letter-spacing:-.01em; display:flex; align-items:center; justify-content:center; gap:8px;
+  box-shadow:0 8px 22px rgba(251,191,36,.16);
+}
+.cta:active{transform:scale(.99); filter:brightness(.95);}
+.ghostBtn{
+  width:100%; min-height:48px; padding:0 18px; background:transparent; color:var(--ivory);
+  border:1px solid var(--line2); border-radius:6px; font-size:15px; font-weight:800;
+}
+.ghostBtn:active{background:rgba(248,250,252,.07);}
+
+/* 설정 목록 */
+.setList{display:flex; flex-direction:column;}
+.setRow{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  padding:9px 0; border-bottom:1px solid var(--line); min-height:52px;
+}
+.setRow.col{flex-direction:column; align-items:stretch; gap:8px;}
+.sLabel{flex:0 0 auto; font-size:12px; font-weight:800; letter-spacing:.08em; color:var(--muted); white-space:nowrap;}
+.opts{display:flex; flex-wrap:wrap; gap:2px; align-items:center; justify-content:flex-end;}
+.setRow.col .opts{justify-content:flex-start;}
+.opt{
+  min-height:44px; padding:0 13px; background:transparent; border:0; border-bottom:2px solid transparent; border-radius:0;
+  font-size:14.5px; font-weight:700; color:var(--muted); letter-spacing:-.01em;
+  display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+}
+.opt:active{color:var(--ivory);}
+.opt.on{color:var(--gold); border-bottom-color:var(--gold); font-weight:800;}
+.opt:disabled{opacity:.35; cursor:not-allowed;}
+.opts[aria-disabled="true"]{opacity:.4;}
+.sw{width:13px; height:13px; border-radius:50%; display:inline-block; box-shadow:0 0 0 1px rgba(255,255,255,.35), inset -2px -2px 3px rgba(0,0,0,.35);}
+.clothOpts{gap:4px;}
+.clothOpts .opt{padding:0 10px; font-size:13.5px; border:1px solid var(--line); border-radius:6px; border-bottom-width:1px; flex:1 1 auto; justify-content:center;}
+.clothOpts .opt.on{border-color:var(--gold); background:rgba(251,191,36,.07);}
+.customWrap{display:flex; align-items:center; gap:6px;}
+.customWrap input{
+  width:76px; height:44px; text-align:center; font-size:17px; font-weight:800; color:var(--ivory);
+  background:rgba(248,250,252,.05); border:1px solid var(--line2); border-radius:5px; font-variant-numeric:tabular-nums;
+  -moz-appearance:textfield;
+}
+.customWrap input::-webkit-outer-spin-button,.customWrap input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+.stepBtn{width:44px; height:44px; border:1px solid var(--line2); background:transparent; border-radius:5px; font-size:20px; font-weight:700; color:var(--ivory); padding:0;}
+.stepBtn:active{background:rgba(248,250,252,.08);}
+.nameWrap{display:flex; flex-direction:column; gap:8px; width:100%;}
+.nameField{display:flex; align-items:center; gap:10px;}
+.nfTag{flex:0 0 96px; display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--soft); white-space:nowrap;}
+.nameField input{
+  flex:1 1 auto; min-width:0; height:44px; padding:0 12px; font-size:15px; font-weight:700; color:var(--ivory);
+  background:rgba(248,250,252,.04); border:0; border-bottom:1px solid var(--line2); border-radius:0;
+}
+.nameField input::placeholder{color:var(--dim);}
+.nameField input:focus{border-bottom-color:var(--gold); outline:none;}
+
+/* 방 코드 카드 (클럽 멤버십 카드 느낌) */
+.roomCard{
+  position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:16px 18px; border-radius:8px; overflow:hidden;
+  background:linear-gradient(115deg, #1B2433 0%, #101722 55%, #1A1409 100%);
+  border:1px solid rgba(251,191,36,.28);
+  box-shadow:0 12px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.roomCard::before{
+  content:""; position:absolute; right:-30px; top:-40px; width:150px; height:150px; border-radius:50%;
+  border:20px solid rgba(251,191,36,.07); pointer-events:none;
+}
+.rcLabel{margin:0 0 2px; font-size:10.5px; font-weight:800; letter-spacing:.22em; color:var(--gold);}
+.rcCode{margin:0; font-size:42px; font-weight:900; letter-spacing:.14em; line-height:1; color:var(--ivory);}
+.rcCopy{
+  position:relative; z-index:1; flex:0 0 auto; min-height:44px; padding:0 14px; background:rgba(251,191,36,.10);
+  border:1px solid rgba(251,191,36,.5); border-radius:5px; color:var(--gold); font-size:13px; font-weight:800;
+}
+.rcCopy:active{background:rgba(251,191,36,.22);}
+
+/* 메뉴 / 결과 */
+.menuBtn{
+  width:100%; min-height:56px; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:0 4px; background:transparent; border:0; border-bottom:1px solid var(--line); text-align:left;
+}
+.menuBtn b{font-size:16.5px; font-weight:800; letter-spacing:-.01em;}
+.menuBtn span{font-size:12.5px; color:var(--muted); font-weight:600;}
+.menuBtn:active{background:rgba(248,250,252,.05);}
+.menuBtn.danger b{color:#fca5a5;}
+.howTo{padding-top:4px;}
+.htTitle{margin:0 0 6px; font-size:11px; font-weight:800; letter-spacing:.14em; color:var(--gold);}
+.howTo ul{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px;}
+.howTo li{font-size:13px; line-height:1.5; color:var(--soft);}
+.howTo li b{display:inline-block; min-width:38px; color:var(--ivory);}
+.resultSheet{display:flex; align-items:center; justify-content:center;}
+.resultInner{text-align:center; align-items:center; gap:8px;}
+.winTitle{margin:6px 0 0; font-size:34px; font-weight:900; letter-spacing:-.03em; line-height:1.1;}
+.winTitle em{font-style:normal; color:var(--gold);}
+.winScore{margin:0; font-size:64px; font-weight:900; letter-spacing:-.04em; line-height:1.05;}
+.winMeta{margin:0 0 16px; font-size:13px; color:var(--muted); font-weight:600;}
+.resBtns{width:100%; display:flex; flex-direction:column; gap:10px;}
+
+/* ───────────── 타이틀 ───────────── */
+#ovTitle{
+  background:linear-gradient(180deg, rgba(8,11,16,.90) 0%, rgba(8,11,16,.42) 26%, rgba(8,11,16,.10) 48%, rgba(8,11,16,.78) 74%, rgba(8,11,16,.97) 100%);
+  padding-left:calc(var(--sal) + 22px); padding-right:calc(var(--sar) + 22px);
+  overflow:hidden;
+}
+.titInner{width:100%; max-width:460px; height:100%; min-height:100%; margin:0 auto; display:flex; flex-direction:column;}
+.brandRow{display:flex; align-items:center; gap:8px; padding-top:4px; font-size:11px; font-weight:800; letter-spacing:.2em; color:var(--gold);}
+.brandRow svg{width:14px; height:14px;}
+.titleBlock{padding-top:26px;}
+.titleKicker{margin:0 0 8px; font-size:13px; font-weight:700; letter-spacing:.02em; color:var(--soft);}
+.title{margin:0; font-size:clamp(46px, 13.5vw, 74px); font-weight:900; letter-spacing:-.045em; line-height:.98; color:var(--ivory); text-shadow:0 6px 30px rgba(0,0,0,.55);}
+.title .t3d{
+  display:inline-block; vertical-align:top; margin-left:6px; margin-top:.12em; padding:2px 7px; font-size:.30em; letter-spacing:.04em;
+  color:var(--gold); border:2px solid var(--gold); border-radius:6px; line-height:1.05; text-shadow:none;
+}
+.titleSub{margin:12px 0 0; font-size:14px; font-weight:600; color:var(--soft); line-height:1.5; text-shadow:0 2px 10px rgba(0,0,0,.6);}
+.menuList{margin-top:auto; display:flex; flex-direction:column; padding-bottom:10px;}
+.menuRow{
+  display:flex; align-items:center; gap:14px; width:100%; min-height:64px; padding:10px 6px 10px 12px;
+  background:transparent; color:var(--ivory); border:0; border-top:1px solid var(--line); text-align:left;
+  transition:background .15s;
+}
+.menuRow:last-child{border-bottom:1px solid var(--line);}
+.menuRow .mi{flex:0 0 24px; font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--gold);}
+.menuRow .mt{flex:1 1 auto; min-width:0;}
+.menuRow .mt b{display:block; font-size:18.5px; font-weight:800; letter-spacing:-.015em; line-height:1.2;}
+.menuRow .mt i{display:block; margin-top:2px; font-style:normal; font-size:12.5px; color:var(--muted); font-weight:600; line-height:1.3;}
+.menuRow .arr{flex:0 0 auto; font-size:19px; color:var(--gold); font-weight:700;}
+.menuRow.primary{border-left:3px solid var(--red); padding-left:14px; background:linear-gradient(90deg, rgba(220,38,38,.16), rgba(220,38,38,0) 62%);}
+.menuRow.primary .mt b{font-size:20px;}
+.menuRow:active{background:rgba(251,191,36,.09);}
+.titleFoot{padding:10px 0 0; font-size:11.5px; font-weight:600; letter-spacing:.03em; color:var(--dim); text-align:center;}
+
+/* ───────────── 가로(낮은 화면) ───────────── */
+@media (max-height:480px) and (orientation:landscape){
+  #hud{padding-top:calc(var(--sat) + 2px); padding-bottom:2px;}
+  .hudMenu{width:44px; min-height:44px;}
+  .pcard{min-height:40px;}
+  .pscore{font-size:24px;}
+  .pname{font-size:12px;}
+  .psub{font-size:10.5px;}
+  .hudCenter{gap:1px;}
+  .modeTag{font-size:10.5px;}
+  .cushionPill{font-size:11px; padding:1px 7px;}
+  #dock{padding-top:4px; padding-bottom:calc(var(--sab) + 4px); gap:6px;}
+  #spinPad{width:52px; flex-direction:row; gap:4px;}
+  .spinBall{width:44px; height:44px;}
+  .dockLabel{display:none;}
+  #powerBar{min-height:46px;}
+  .pbText{padding:0 9px 6px; font-size:11.5px;}
+  .dBtn{width:46px; min-height:46px; font-size:0; gap:0;}
+  .dBtn svg{width:20px; height:20px;}
+  #toast{top:6px; padding:6px 12px; font-size:12.5px;}
+  body.practice #toast{top:56px;}
+  #btnRack{top:6px; right:calc(var(--sar) + 8px); min-height:44px; padding:0 10px;}
+  #freeAim{bottom:6px;}
+  .overlay{padding-top:calc(var(--sat) + 10px); padding-bottom:calc(var(--sab) + 12px);}
+  .sheetHead h2{font-size:21px;}
+  .sheetInner{gap:10px; max-width:620px;}
+  .setRow{min-height:48px; padding:6px 0;}
+  .cta{min-height:46px; font-size:15.5px;}
+  .titleBlock{padding-top:8px;}
+  .title{font-size:clamp(34px, 7.4vh, 54px);}
+  .titleSub{margin-top:6px; font-size:12.5px;}
+  .titInner{max-width:560px; }
+  .menuRow{min-height:50px; padding-top:6px; padding-bottom:6px;}
+  .menuRow .mt b{font-size:16px;}
+  .menuRow .mt i{font-size:11.5px;}
+  .titleFoot{padding-top:4px;}
+  .winScore{font-size:46px;}
+  .winTitle{font-size:26px;}
+  .customWrap input{height:44px;}
+}
+@media (max-width:389px){
+  .dBtn{width:46px;}
+  #spinPad{width:56px;}
+  .spinBall{width:46px; height:46px;}
+  .pbText{font-size:11.5px; padding-left:8px; padding-right:8px;}
+  .pscore{font-size:28px;}
+}
+@media (max-width:329px){
+  .dBtn{width:44px;}
+  #spinPad{width:52px;}
+  .spinBall{width:44px; height:44px;}
+  .pscore{font-size:26px;}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- 상단 스코어 바 -->
+  <header id="hud" hidden>
+    <button id="btnMenu" class="hudMenu" aria-label="메뉴 열기" title="메뉴">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    </button>
+    <div class="pcard p1 active" id="p1card">
+      <span class="bdot bdot-white" aria-hidden="true"></span>
+      <div class="pinfo"><span class="pname" id="p1name">플레이어 1</span><span class="psub" id="p1sub">흰공</span></div>
+      <span class="pscore" id="p1score">0</span>
+    </div>
+    <div class="hudCenter">
+      <span class="modeTag" id="modeTag">4구 · 10점</span>
+      <span class="cushionPill" id="cushionPill" hidden>쿠션 0/3</span>
+    </div>
+    <div class="pcard p2" id="p2card">
+      <span class="pscore" id="p2score">0</span>
+      <div class="pinfo"><span class="pname" id="p2name">플레이어 2</span><span class="psub">노란공</span></div>
+      <span class="bdot bdot-yellow" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <!-- 3D 무대 -->
+  <main id="stage">
+    <canvas id="gl" role="img" aria-label="3D 캐롬 당구대 — 조준하고 파워 바를 당겼다 놓아 공을 칩니다"></canvas>
+    <div id="stageFloat">
+      <button id="btnRack" class="floatBtn" hidden aria-label="공 배치를 처음 위치로 되돌리기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        배치 리셋
+      </button>
+      <div id="freeAim" hidden>
+        <button id="aimLeft" class="floatBtn" aria-label="왼쪽으로 조준 회전">◀</button>
+        <button id="aimRight" class="floatBtn" aria-label="오른쪽으로 조준 회전">▶</button>
+      </div>
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="webglFail" hidden>
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#FBBF24" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+      <h3>3D(WebGL)를 켤 수 없어요</h3>
+      <p>이 브라우저(또는 앱 안 웹뷰)가 3D 그래픽을 막고 있어요. Safari나 Chrome에서 이 주소를 열어 주세요.</p>
+    </div>
+  </main>
+
+  <!-- 하단 컨트롤 독 -->
+  <footer id="dock" hidden>
+    <div id="spinPad" role="slider" aria-label="당점 선택 — 위아래는 밀어치기·끌어치기, 좌우는 사이드 회전" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+      <div class="spinBall" id="spinBall"><span class="spinDot" id="spinDot"></span></div>
+      <span class="dockLabel" id="spinLabel">당점</span>
+    </div>
+    <div id="powerBar" role="slider" aria-label="파워 — 아래로 당겼다 놓으면 칩니다" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+      <div class="pbFill" id="pbFill"></div>
+      <div class="pbTicks"></div>
+      <div class="pbText"><span id="pbLabel">↓ 당겨서 치기</span><span id="pbPct">0%</span></div>
+    </div>
+    <div class="dockBtns">
+      <button id="btnCam" class="dBtn" aria-label="카메라 전환 — 조준 뷰, 탑 뷰, 자유 회전" title="카메라 전환">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.2"/></svg>
+        <span id="camLabel">조준 뷰</span>
+      </button>
+      <button id="btnGuide" class="dBtn on" aria-label="가이드선 켜기/끄기" aria-pressed="true" title="가이드선">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L20 4"/><circle cx="16" cy="8" r="3.2"/><path d="M4 16h4"/></svg>
+        <span id="guideLabel">가이드</span>
+      </button>
+      <button id="btnMute" class="dBtn" aria-label="소리 켜기/끄기" aria-pressed="false" title="소리">
+        <svg id="icoSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+        <svg id="icoSoundOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>
+        <span id="muteLabel">소리</span>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<!-- ═══════════ 타이틀 ═══════════ -->
+<section id="ovTitle" class="overlay" aria-label="타이틀">
+  <div class="titInner">
+    <div class="brandRow">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7 10-7 10-7-10z"/></svg>
+      <span>CAROM LOUNGE · 3D</span>
+    </div>
+    <div class="titleBlock">
+      <p class="titleKicker">한 폰으로 즐기는 정통 캐롬</p>
+      <h1 class="title">당구 한판<span class="t3d">3D</span></h1>
+      <p class="titleSub">4구 · 3구 — 쿠션·당점까지 진짜 물리</p>
+    </div>
+    <nav class="menuList" aria-label="게임 모드">
+      <button class="menuRow primary" id="mQuick">
+        <span class="mi">01</span>
+        <span class="mt"><b>한 폰 2인용</b><i>패스 앤 플레이 — 번갈아 치기</i></span>
+        <span class="arr" aria-hidden="true">→</span>
+      </button>
+      <button class="menuRow" id="mRoom">
+        <span class="mi">02</span>
+        <span class="mt"><b>방 만들기</b><i>4자리 코드 · 규칙·천 색·이름 설정</i></span>
+        <span class="arr" aria-hidden="true">→</span>
+      </button>
+      <button class="menuRow" id="mPractice">
+        <span class="mi">03</span>
+        <span class="mt"><b>혼자 연습</b><i>3쿠션 · 당점 · 자유 연습</i></span>
+        <span class="arr" aria-hidden="true">→</span>
+      </button>
+    </nav>
+    <p class="titleFoot">오프라인 실행 · 설치 없음 · Three.js WebGL 3D</p>
+  </div>
+</section>
+
+<!-- ═══════════ 한 폰 2인용 설정 ═══════════ -->
+<section id="ovQuick" class="overlay sheet" hidden aria-label="한 폰 2인용 설정">
+  <div class="sheetInner">
+    <header class="sheetHead">
+      <div><p class="sKicker">PASS &amp; PLAY</p><h2>한 폰 2인용</h2></div>
+      <button class="xBtn" data-close="ovQuick" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <p class="sheetLead">한 핸드폰을 번갈아 들고 P1(흰공) · P2(노란공)가 치는 패스 앤 플레이.</p>
+    <div class="setList">
+      <div class="setRow"><span class="sLabel">경기 방식</span>
+        <div class="opts" id="quickMode" role="group" aria-label="경기 방식">
+          <button class="opt on" data-val="four">4구</button>
+          <button class="opt" data-val="three">3구</button>
+        </div>
+      </div>
+      <div class="setRow"><span class="sLabel">목표 점수</span><div class="opts" id="quickTarget" role="group" aria-label="목표 점수"></div></div>
+      <div class="setRow" id="quickCustomRow" hidden><span class="sLabel">직접 입력</span>
+        <div class="customWrap">
+          <button class="stepBtn" id="quickMinus" aria-label="목표 점수 1점 줄이기">−</button>
+          <input id="quickCustom" type="number" inputmode="numeric" min="1" max="99" value="7" aria-label="목표 점수 직접 입력">
+          <button class="stepBtn" id="quickPlus" aria-label="목표 점수 1점 늘리기">+</button>
+        </div>
+      </div>
+    </div>
+    <p class="hintLine" id="quickHint">가이드선 ON · 시모니스 블루 · P1(흰공)부터 시작</p>
+    <button class="cta" id="quickStart">바로 시작</button>
+  </div>
+</section>
+
+<!-- ═══════════ 방 만들기 ═══════════ -->
+<section id="ovRoom" class="overlay sheet" hidden aria-label="방 만들기">
+  <div class="sheetInner">
+    <header class="sheetHead">
+      <div><p class="sKicker">LOCAL ROOM</p><h2>방 만들기</h2></div>
+      <button class="xBtn" data-close="ovRoom" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="roomCard">
+      <div class="rcMain"><p class="rcLabel">ROOM CODE</p><p class="rcCode" id="roomCode">K7Q2</p></div>
+      <button class="rcCopy" id="btnCopyCode">코드 복사</button>
+    </div>
+    <div class="setList">
+      <div class="setRow"><span class="sLabel">경기 방식</span>
+        <div class="opts" id="roomMode" role="group" aria-label="경기 방식">
+          <button class="opt on" data-val="four">4구</button>
+          <button class="opt" data-val="three">3구</button>
+        </div>
+      </div>
+      <div class="setRow"><span class="sLabel">목표 점수</span><div class="opts" id="roomTarget" role="group" aria-label="목표 점수"></div></div>
+      <div class="setRow" id="roomCustomRow" hidden><span class="sLabel">직접 입력</span>
+        <div class="customWrap">
+          <button class="stepBtn" id="roomMinus" aria-label="목표 점수 1점 줄이기">−</button>
+          <input id="roomCustom" type="number" inputmode="numeric" min="1" max="99" value="7" aria-label="목표 점수 직접 입력">
+          <button class="stepBtn" id="roomPlus" aria-label="목표 점수 1점 늘리기">+</button>
+        </div>
+      </div>
+      <div class="setRow"><span class="sLabel">파울 규칙</span>
+        <div class="opts" id="roomFoul" role="group" aria-label="파울 규칙">
+          <button class="opt on" data-val="minus1">−1점</button>
+          <button class="opt" data-val="none">점수 유지</button>
+        </div>
+      </div>
+      <div class="setRow col"><span class="sLabel">테이블 천</span>
+        <div class="opts clothOpts" id="roomCloth" role="group" aria-label="테이블 천 색">
+          <button class="opt on" data-val="blue"><i class="sw" style="background:#1E5AA8"></i>시모니스 블루</button>
+          <button class="opt" data-val="green"><i class="sw" style="background:#12805A"></i>에메랄드 그린</button>
+          <button class="opt" data-val="navy"><i class="sw" style="background:#1A3270"></i>로얄 네이비</button>
+        </div>
+      </div>
+      <div class="setRow"><span class="sLabel">가이드선</span>
+        <div class="opts" id="roomGuide" role="group" aria-label="가이드선">
+          <button class="opt on" data-val="on">ON</button>
+          <button class="opt" data-val="off">OFF</button>
+        </div>
+      </div>
+      <div class="setRow col"><span class="sLabel">플레이어</span>
+        <div class="nameWrap">
+          <label class="nameField"><span class="nfTag"><i class="bdot bdot-white"></i>P1 · 흰공</span><input id="roomP1" type="text" maxlength="10" placeholder="플레이어 1" autocomplete="off" enterkeyhint="done"></label>
+          <label class="nameField"><span class="nfTag"><i class="bdot bdot-yellow"></i>P2 · 노란공</span><input id="roomP2" type="text" maxlength="10" placeholder="플레이어 2" autocomplete="off" enterkeyhint="done"></label>
+        </div>
+      </div>
+    </div>
+    <p class="honestNote" id="roomHonest">현재 버전은 같은 핸드폰 2인 전용 방(온라인 대전은 추후 지원)</p>
+    <button class="cta" id="roomStart">이 방으로 시작</button>
+  </div>
+</section>
+
+<!-- ═══════════ 혼자 연습 설정 ═══════════ -->
+<section id="ovPractice" class="overlay sheet" hidden aria-label="혼자 연습 설정">
+  <div class="sheetInner">
+    <header class="sheetHead">
+      <div><p class="sKicker">SOLO PRACTICE</p><h2>혼자 연습</h2></div>
+      <button class="xBtn" data-close="ovPractice" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <p class="sheetLead">턴 제한 없이 당점·회전·쓰리쿠션을 연습해. 공이 멈추면 오른쪽 위 ‘배치 리셋’으로 처음 위치로 되돌린다.</p>
+    <div class="setList">
+      <div class="setRow"><span class="sLabel">연습 종류</span>
+        <div class="opts" id="pracMode" role="group" aria-label="연습 종류">
+          <button class="opt on" data-val="three">3구 · 쓰리쿠션</button>
+          <button class="opt" data-val="four">4구 · 양 빨공</button>
+        </div>
+      </div>
+      <div class="setRow col"><span class="sLabel">테이블 천</span>
+        <div class="opts clothOpts" id="pracCloth" role="group" aria-label="테이블 천 색">
+          <button class="opt on" data-val="blue"><i class="sw" style="background:#1E5AA8"></i>시모니스 블루</button>
+          <button class="opt" data-val="green"><i class="sw" style="background:#12805A"></i>에메랄드 그린</button>
+          <button class="opt" data-val="navy"><i class="sw" style="background:#1A3270"></i>로얄 네이비</button>
+        </div>
+      </div>
+      <div class="setRow"><span class="sLabel">가이드선</span>
+        <div class="opts" id="pracGuide" role="group" aria-label="가이드선">
+          <button class="opt on" data-val="on">ON</button>
+          <button class="opt" data-val="off">OFF</button>
+        </div>
+      </div>
+    </div>
+    <button class="cta" id="pracStart">연습 시작</button>
+  </div>
+</section>
+
+<!-- ═══════════ 게임 메뉴 ═══════════ -->
+<section id="ovMenu" class="overlay sheet" hidden aria-label="메뉴">
+  <div class="sheetInner">
+    <header class="sheetHead">
+      <div><p class="sKicker">GAME MENU</p><h2>잠시 멈춤</h2></div>
+      <button class="xBtn" data-close="ovMenu" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="setList">
+      <button class="menuBtn" id="btnResume"><b>계속하기</b><span>→</span></button>
+      <button class="menuBtn" id="btnMenuRack"><b>공 배치 리셋</b><span>연습 모드</span></button>
+      <button class="menuBtn danger" id="btnMenuHome"><b>타이틀로 나가기</b><span>이 판은 끝나요</span></button>
+    </div>
+    <div class="howTo">
+      <p class="htTitle">조작법</p>
+      <ul>
+        <li><b>조준</b>테이블을 좌우로 드래그 (자유 회전에선 ◀ ▶ 버튼)</li>
+        <li><b>치기</b>아래 파워 바를 ↓ 아래로 당겼다가 놓기</li>
+        <li><b>당점</b>왼쪽 미니 볼의 빨간 점을 끌어 상·하·좌·우 회전</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 결과 ═══════════ -->
+<section id="ovResult" class="overlay sheet resultSheet" hidden aria-label="경기 결과">
+  <div class="sheetInner resultInner">
+    <p class="sKicker">GAME OVER</p>
+    <h2 class="winTitle" id="resTitle">플레이어 1 승리</h2>
+    <p class="winScore tnum" id="resScore">10 : 4</p>
+    <p class="winMeta" id="resMeta">4구 · 목표 10점 · 37샷</p>
+    <div class="resBtns">
+      <button class="cta" id="resAgain">같은 조건으로 한 판 더</button>
+      <button class="ghostBtn" id="resHome">타이틀로</button>
+    </div>
+  </div>
+</section>
+
+<script src="assets/three.min.js"></script>
+<script src="assets/physics.js"></script>
+<script src="assets/game.js"></script>
+</body>
+</html>
