@@ -2,9 +2,9 @@
  * 체스 — Service Worker
  * 범위: 이 스크립트가 있는 폴더(chess/) 안의 동일 출처 정적 파일만 다룬다.
  * 상위(co27-hub 루트, games/, billiards-3d/) 요청은 건드리지 않는다.
- * 전략: network-first + 오프라인 캐시 폴백. 버전 키: hanpan-chess-v1.0
+ * 전략: network-first + 오프라인 캐시 폴백. 버전 키: hanpan-chess-v1.1
  */
-const CACHE = 'hanpan-chess-v1.0';
+const CACHE = 'hanpan-chess-v1.1';
 const SCOPE = new URL(self.registration.scope).pathname; // 예: /co27-hub/chess/
 const PRECACHE = [
   './',

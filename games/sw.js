@@ -2,9 +2,9 @@
  * 한판 — Service Worker (허브)
  * 범위: 이 스크립트가 있는 폴더(games/) 안의 동일 출처 정적 파일만 다룬다.
  * 상위(co27-hub 루트)나 다른 게임(chess/, billiards-3d/) 요청은 건드리지 않는다.
- * 전략: network-first + 오프라인 캐시 폴백. 버전 키: hanpan-hub-v1.0
+ * 전략: network-first + 오프라인 캐시 폴백. 버전 키: hanpan-hub-v1.1
  */
-const CACHE = 'hanpan-hub-v1.0';
+const CACHE = 'hanpan-hub-v1.1';
 const SCOPE = new URL(self.registration.scope).pathname; // 예: /co27-hub/games/
 const PRECACHE = [
   './',
