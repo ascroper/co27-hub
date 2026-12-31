@@ -3,7 +3,7 @@
  * 브라우저에서는 window.BilliardsPhysics, Node 테스트에서는 module.exports 로 쓴다.
  *
  * 좌표: x = 장축(길이 2.84m), z = 단축(폭 1.42m), 단위 m.
- * 홀수 없는 캐롬 테이블(4구 / 3구 / 연습).
+ * 캐롬(4구 / 3구 / 연습) + v1.2 8볼(포켓볼: 6포켓 · 16공 · 정식 규칙).
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -12,6 +12,39 @@
   'use strict';
 
   var TABLE = Object.freeze({ halfX: 1.42, halfZ: 0.71, R: 0.036 });
+
+  /* ── 8볼(포켓볼) 테이블 상수 ──
+   * 포켓 6개: 코너 4 + 중앙 사이드 2. 포켓 중심은 레일 교차점(코너) / 중앙 단쿠션 위.
+   * 공 중심이 포켓 중심에서 r 안에 들어오면 낙하한다. 공이 쿠션에 닿는 순간의 자리(법선으로 R)가
+   * 이미 이 원 안이면 쿠션에서 반사하지 않고 개구부로 통과한다 → Q = sqrt(r² − R²). */
+  var POOL = (function () {
+    var R = TABLE.R, cornerR = 0.080, sideR = 0.072;
+    return Object.freeze({
+      cornerR: cornerR, sideR: sideR,
+      cornerQ: Math.sqrt(cornerR * cornerR - R * R),
+      sideQ: Math.sqrt(sideR * sideR - R * R),
+      cueX: -1.05,                    // 브레이크 수구 자리(헤드 스트링 x=-0.71 뒤)
+      headX: -TABLE.halfX / 2,        // 헤드 스트링
+      footX: TABLE.halfX / 2          // 풋 스폿(삼각 랙 꼭짓점)
+    });
+  })();
+  var POCKETS = Object.freeze([
+    Object.freeze({ x: -TABLE.halfX, z: -TABLE.halfZ, r: POOL.cornerR, kind: 'corner' }),
+    Object.freeze({ x: 0, z: -TABLE.halfZ, r: POOL.sideR, kind: 'side' }),
+    Object.freeze({ x: TABLE.halfX, z: -TABLE.halfZ, r: POOL.cornerR, kind: 'corner' }),
+    Object.freeze({ x: -TABLE.halfX, z: TABLE.halfZ, r: POOL.cornerR, kind: 'corner' }),
+    Object.freeze({ x: 0, z: TABLE.halfZ, r: POOL.sideR, kind: 'side' }),
+    Object.freeze({ x: TABLE.halfX, z: TABLE.halfZ, r: POOL.cornerR, kind: 'corner' })
+  ]);
+  /* 국제 표준 삼각 랙 배치(꼭짓점이 풋 스폿, 15공 밀집 삼각형).
+   * 3열 가운데 = 8번, 뒤 코너 양끝 = 6(솔리드) · 9(스트라이프). */
+  var RACK_ROWS = Object.freeze([[1], [2, 10], [11, 8, 3], [4, 12, 13, 5], [6, 14, 7, 15, 9]]);
+  function ballGroupOf(num) {
+    if (num === 8) return 'eight';
+    if (num >= 1 && num <= 7) return 'solid';
+    if (num >= 9 && num <= 15) return 'stripe';
+    return null;
+  }
 
   var FIXED_DT = 1 / 120;        // 고정 타임스텝
   var SUBSTEPS = 8;              // dt / 8 서브스텝 (터널링 방지)
@@ -48,6 +81,29 @@
 
   function makeBalls(mode) {
     var defs;
+    if (mode === 'eight') {
+      var R8 = TABLE.R;
+      var dxRow = 2 * R8 * Math.sqrt(3) / 2 + 0.0008;   // 열 간격(밀집 삼각형)
+      var dzCol = 2 * R8 + 0.0006;                       // 한 열 안 공 간격
+      defs = [{ id: 'cue', kind: 'cue', color: 'cue', num: 0, group: 'cue', x: POOL.cueX, z: 0 }];
+      var pos = {};
+      for (var k = 0; k < RACK_ROWS.length; k++) {
+        for (var ii = 0; ii < RACK_ROWS[k].length; ii++) {
+          pos[RACK_ROWS[k][ii]] = [POOL.footX + k * dxRow, (ii - k / 2) * dzCol];
+        }
+      }
+      for (var n = 1; n <= 15; n++) {
+        defs.push({ id: 'b' + n, kind: 'object', color: 'n' + n, num: n, group: ballGroupOf(n), x: pos[n][0], z: pos[n][1] });
+      }
+      return defs.map(function (d) {
+        return {
+          uid: nextUid++,
+          id: d.id, kind: d.kind, color: d.color, num: d.num, group: d.group,
+          x: d.x, z: d.z, vx: 0, vz: 0,
+          top: 0, side: 0, shotDir: null, pocketed: false
+        };
+      });
+    }
     if (mode === 'four') {
       defs = [
         { id: 'white', kind: 'cue', color: 'white', x: -0.71, z: 0.10 },
@@ -66,10 +122,10 @@
     return defs.map(function (d) {
       return {
         uid: nextUid++,
-        id: d.id, kind: d.kind, color: d.color,
+        id: d.id, kind: d.kind, color: d.color, num: 0, group: null,
         x: d.x, z: d.z, vx: 0, vz: 0,
         top: 0, side: 0,      // 당점: top +1 밀어치기(상단), -1 끌어치기(하단) / side +1 오른쪽
-        shotDir: null
+        shotDir: null, pocketed: false
       };
     });
   }
@@ -93,11 +149,20 @@
     this.events = [];
     this.track = null;
     this.shotCue = null;
+    this.groups = [null, null];       // 8볼: 선수별 그룹 'solid' | 'stripe' (null = 오픈 테이블)
+    this.isOpen = true;               // 8볼: 오픈 테이블 여부
+    this.ballInHand = false;          // 8볼: 다음 샷 전 프리볼(수구 아무 데나 배치)
     this.balls = makeBalls(this._tableType());
   }
 
   Sim.prototype._tableType = function () {
     return this.mode === 'practice' ? this.practiceType : this.mode;
+  };
+
+  Sim.prototype._isEight = function () { return this._tableType() === 'eight'; };
+
+  Sim.prototype._resetEightState = function () {
+    this.groups = [null, null]; this.isOpen = true; this.ballInHand = false;
   };
 
   Sim.prototype.rack = function () {
@@ -106,8 +171,9 @@
     this.track = null;
     this.shotCue = null;
     for (var i = 0; i < this.balls.length; i++) {
-      this.balls[i].vx = 0; this.balls[i].vz = 0; this.balls[i].top = 0; this.balls[i].side = 0;
+      this.balls[i].vx = 0; this.balls[i].vz = 0; this.balls[i].top = 0; this.balls[i].side = 0; this.balls[i].pocketed = false;
     }
+    this._resetEightState();
   };
 
   Sim.prototype.resetMatch = function () {
@@ -122,8 +188,23 @@
   };
 
   Sim.prototype.cueBall = function (turn) {
+    if (this._isEight()) return this.balls[0];
     var t = turn == null ? this.turn : turn;
     return this.balls[t === 0 ? 0 : 1];
+  };
+
+  /** 8볼: 해당 그룹(솔리드/스트라이프)에서 아직 테이블에 남은 공 수 */
+  Sim.prototype.remaining = function (group) {
+    var n = 0;
+    for (var i = 0; i < this.balls.length; i++) {
+      var b = this.balls[i];
+      if (b.kind === 'object' && !b.pocketed && b.group === group) n++;
+    }
+    return n;
+  };
+  Sim.prototype.eightAlive = function () {
+    var b = this.ballById('b8');
+    return !!(b && !b.pocketed);
   };
 
   Sim.prototype.ballById = function (id) {
@@ -168,6 +249,16 @@
       dir: { x: dx, z: dz },
       startedAt: Date.now()
     };
+    if (this._isEight()) {
+      this.track.pocketed = [];
+      this.track.scratch = false;
+      this.track.isBreak = this.shotIndex === 1;
+      this.track.isOpenAtStart = this.isOpen;
+      this.track.groupsAtStart = this.groups.slice();
+      this.track.remainingAtStart = { solid: this.remaining('solid'), stripe: this.remaining('stripe') };
+      this.track.turn = this.turn;
+      this.ballInHand = false;
+    }
     this._emit({ type: 'strike', speed: speed, power: power });
     return true;
   };
@@ -202,8 +293,10 @@
 
   Sim.prototype._substep = function (h) {
     var balls = this.balls, R = TABLE.R, i, j, b;
+    var eight = this._isEight();
     for (i = 0; i < balls.length; i++) {
       b = balls[i];
+      if (b.pocketed) continue;
       var sp = hypot(b.vx, b.vz);
       if (sp > 0) {
         // 선형 구름 마찰 + 약한 제곱 항, 정지 임계(EPS) 아래로 내려가면 0 (끝자락이 완만)
@@ -219,22 +312,104 @@
       b.x += b.vx * h;
       b.z += b.vz * h;
     }
-    for (i = 0; i < balls.length; i++) this._cushions(balls[i]);
+    // 8볼: 포켓 흡수 판정(6개 포켓 반경 진입 → 낙하·제거)
+    if (eight) {
+      for (i = 0; i < balls.length; i++) {
+        b = balls[i];
+        if (!b.pocketed) this._checkPockets(b);
+      }
+    }
+    for (i = 0; i < balls.length; i++) {
+      b = balls[i];
+      if (!b.pocketed) this._cushions(b);
+    }
     for (i = 0; i < balls.length; i++) {
       for (j = i + 1; j < balls.length; j++) this._collide(balls[i], balls[j]);
     }
-    // 안전 클램프 (수치 오차로 공이 테이블 밖으로 못 나감)
-    var lx = TABLE.halfX - R, lz = TABLE.halfZ - R;
-    for (i = 0; i < balls.length; i++) {
-      b = balls[i];
-      if (b.x > lx) { b.x = lx; if (b.vx > 0) b.vx = 0; }
-      else if (b.x < -lx) { b.x = -lx; if (b.vx < 0) b.vx = 0; }
-      if (b.z > lz) { b.z = lz; if (b.vz > 0) b.vz = 0; }
-      else if (b.z < -lz) { b.z = -lz; if (b.vz < 0) b.vz = 0; }
+    if (eight) {
+      // 개구부로 통과한 공은 포켓 판정으로 사라진다. 수치 오차 대비 넉넉한 안전 한계만 둔다.
+      var hx = TABLE.halfX + 0.05, hz = TABLE.halfZ + 0.05;
+      for (i = 0; i < balls.length; i++) {
+        b = balls[i];
+        if (b.pocketed) continue;
+        if (b.x > hx) b.x = hx; else if (b.x < -hx) b.x = -hx;
+        if (b.z > hz) b.z = hz; else if (b.z < -hz) b.z = -hz;
+      }
+    } else {
+      // 안전 클램프 (수치 오차로 공이 테이블 밖으로 못 나감)
+      var lx = TABLE.halfX - R, lz = TABLE.halfZ - R;
+      for (i = 0; i < balls.length; i++) {
+        b = balls[i];
+        if (b.x > lx) { b.x = lx; if (b.vx > 0) b.vx = 0; }
+        else if (b.x < -lx) { b.x = -lx; if (b.vx < 0) b.vx = 0; }
+        if (b.z > lz) { b.z = lz; if (b.vz > 0) b.vz = 0; }
+        else if (b.z < -lz) { b.z = -lz; if (b.vz < 0) b.vz = 0; }
+      }
+    }
+  };
+
+  /* ── 8볼 포켓 ── */
+  Sim.prototype._nearestPocket = function (x, z) {
+    var best = 0, bd = Infinity;
+    for (var i = 0; i < POCKETS.length; i++) {
+      var dx = x - POCKETS[i].x, dz = z - POCKETS[i].z, d = dx * dx + dz * dz;
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  };
+
+  Sim.prototype._checkPockets = function (b) {
+    for (var p = 0; p < POCKETS.length; p++) {
+      var pk = POCKETS[p];
+      var dx = b.x - pk.x, dz = b.z - pk.z;
+      if (dx * dx + dz * dz < pk.r * pk.r) { this._pocket(b, p); return true; }
+    }
+    return false;
+  };
+
+  Sim.prototype._pocket = function (b, pocketIdx) {
+    if (b.pocketed) return;
+    var pk = POCKETS[pocketIdx];
+    var cx = b.x, cz = b.z;                 // 마지막으로 공이 있던 자리(낙하 애니메이션 시작점)
+    b.pocketed = true;
+    b.vx = 0; b.vz = 0; b.top = 0; b.side = 0;
+    b.x = pk.x; b.z = pk.z;
+    var isCue = (this.state === 'rolling' && b === this.shotCue);
+    if (this.track && this.state === 'rolling') {
+      if (isCue) this.track.scratch = true;
+      else if (b.kind === 'object') this.track.pocketed.push({ num: b.num, id: b.id, group: b.group, pocket: pocketIdx });
+    }
+    this._emit({ type: 'pocket', ball: b.id, num: b.num, pocket: pocketIdx, cue: !!isCue, x: cx, z: cz, px: pk.x, pz: pk.z });
+  };
+
+  Sim.prototype._cushionsEight = function (b) {
+    var R = TABLE.R, lx = TABLE.halfX - R, lz = TABLE.halfZ - R;
+    // 짧은 쿠션(x 벽): 코너 개구부에서만 반사하지 않는다
+    if (b.x > lx) {
+      if (Math.abs(b.z) > TABLE.halfZ - POOL.cornerQ) {
+        if (b.x > lx + 0.06) this._pocket(b, this._nearestPocket(b.x, b.z));
+      } else { b.x = lx; if (b.vx > 0) this._bounce(b, -1, 0); }
+    } else if (b.x < -lx) {
+      if (Math.abs(b.z) > TABLE.halfZ - POOL.cornerQ) {
+        if (b.x < -lx - 0.06) this._pocket(b, this._nearestPocket(b.x, b.z));
+      } else { b.x = -lx; if (b.vx < 0) this._bounce(b, 1, 0); }
+    }
+    if (b.pocketed) return;
+    // 긴 쿠션(z 벽): 코너 2곳 + 중앙 사이드 1곳 개구부
+    var openZ = (Math.abs(b.x) > TABLE.halfX - POOL.cornerQ) || (Math.abs(b.x) < POOL.sideQ);
+    if (b.z > lz) {
+      if (openZ) {
+        if (b.z > lz + 0.06) this._pocket(b, this._nearestPocket(b.x, b.z));
+      } else { b.z = lz; if (b.vz > 0) this._bounce(b, 0, -1); }
+    } else if (b.z < -lz) {
+      if (openZ) {
+        if (b.z < -lz - 0.06) this._pocket(b, this._nearestPocket(b.x, b.z));
+      } else { b.z = -lz; if (b.vz < 0) this._bounce(b, 0, 1); }
     }
   };
 
   Sim.prototype._cushions = function (b) {
+    if (this._isEight()) { this._cushionsEight(b); return; }
     var R = TABLE.R, lx = TABLE.halfX - R, lz = TABLE.halfZ - R;
     if (b.x > lx) { b.x = lx; if (b.vx > 0) this._bounce(b, -1, 0); }
     else if (b.x < -lx) { b.x = -lx; if (b.vx < 0) this._bounce(b, 1, 0); }
@@ -268,6 +443,7 @@
   };
 
   Sim.prototype._collide = function (a, b) {
+    if (a.pocketed || b.pocketed) return;
     var R = TABLE.R, minD = 2 * R;
     var dx = b.x - a.x, dz = b.z - a.z;
     var d2 = dx * dx + dz * dz;
@@ -356,6 +532,8 @@
       scores: null
     };
 
+    if (type === 'eight') { this._finishEight(res, t); return; }
+
     if (type === 'four') {
       var bothReds = true;
       for (i = 0; i < this.balls.length; i++) {
@@ -408,6 +586,160 @@
     else this._emit({ type: 'miss' });
   };
 
+  /* ── 8볼 규칙 판정 ──
+   * 오픈 테이블 → (브레이크 제외) 첫 합법 포켓이 한 그룹으로만 나오면 그 그룹 배정.
+   * 파울 = ① 수구 포켓(스크래치) ② 아무 공도 안 맞힘 ③ 배정 후 상대 공·8번 선접촉(또는 오픈에서 8번 선접촉).
+   * 파울 시 턴 교대 + 상대 프리볼. 8번 합법 포켓(자기 그룹 7개 모두 포켓 후) → 즉시 승리,
+   * 자기 그룹이 남은 채 8번 포켓 또는 8번+스크래치 → 즉시 패배. */
+  Sim.prototype._finishEight = function (res, t) {
+    var shooter = this.turn;
+    var pocketed = t.pocketed || [];
+    var nums = pocketed.map(function (p) { return p.num; });
+    var solids = 0, stripes = 0, eightPot = false;
+    for (var i = 0; i < nums.length; i++) {
+      if (nums[i] === 8) eightPot = true;
+      else if (ballGroupOf(nums[i]) === 'solid') solids++;
+      else if (ballGroupOf(nums[i]) === 'stripe') stripes++;
+    }
+    var beforeGroup = t.groupsAtStart[shooter];
+    var openBefore = t.isOpenAtStart;
+    var ownRemBefore = beforeGroup ? t.remainingAtStart[beforeGroup] : (t.remainingAtStart.solid + t.remainingAtStart.stripe);
+    var firstBall = t.firstHit ? this.ballById(t.firstHit) : null;
+    var foulReason = null;
+    if (t.scratch) foulReason = 'scratch';
+    else if (!firstBall) foulReason = 'no-hit';
+    else {
+      var fn = firstBall.num, legal;
+      if (beforeGroup) {
+        if (fn === 8) legal = ownRemBefore === 0;          // 8번은 자기 그룹을 다 넣은 뒤에만 먼저 맞힐 수 있다
+        else legal = ballGroupOf(fn) === beforeGroup;
+      } else {
+        legal = fn !== 8;                                 // 오픈 테이블: 8번 선접촉은 파울
+      }
+      if (!legal) foulReason = 'wrong-ball';
+    }
+
+    res.type = 'eight';
+    res.pot = pocketed.slice();
+    res.pocketed = nums.slice();
+    res.scratch = !!t.scratch;
+    res.foul = !!foulReason;
+    res.foulReason = foulReason;
+    res.firstHit = firstBall ? firstBall.num : null;
+    res.eightPotted = eightPot;
+    res.groupsBefore = t.groupsAtStart.slice();
+    res.openBefore = openBefore;
+    res.isBreak = !!t.isBreak;
+    res.solidsPotted = solids; res.stripesPotted = stripes;
+    res.scored = false; res.penalty = 0; res.assigned = null;
+    res.ballInHand = false; res.keepTurn = false; res.pots = nums.length;
+
+    if (this.mode === 'practice') {
+      // 8볼 연습: 턴·승패 부담 없음. 포켓한 공 수만 성공으로 쌓는다. 스크래치는 수구를 헤드 자리로 되살린다.
+      res.foul = false; res.foulReason = null;
+      res.scored = nums.length > 0;
+      this.practiceHits += nums.length;
+      if (t.scratch) this._respotCue(this.ballById('cue'));
+      res.reason = nums.length ? (eightPot ? 'pot-eight' : 'pot') : (t.scratch ? 'scratch' : (firstBall ? 'no-pot' : 'no-hit'));
+      res.nextTurn = this.turn;
+      res.gameOver = false; res.winner = null;
+      res.scores = this.scores.slice();
+      this.lastResult = res;
+      this.state = 'aim';
+      this.ballInHand = false;
+      this._emit({ type: 'result', result: res });
+      if (nums.length) this._emit({ type: 'point', practice: true });
+      else if (t.scratch) this._emit({ type: 'foul' });
+      else this._emit({ type: 'miss' });
+      return;
+    }
+
+    if (eightPot) {
+      var legalWin = !foulReason && !!beforeGroup && ownRemBefore === 0;
+      res.gameOver = true;
+      if (legalWin) {
+        res.winner = shooter; res.reason = 'eight-win'; res.scored = true;
+        res.nextTurn = shooter;
+      } else {
+        res.winner = 1 - shooter;
+        res.reason = t.scratch ? 'eight-scratch' : (foulReason ? 'eight-early-foul' : 'eight-early');
+        res.foul = true;
+        if (!res.foulReason) res.foulReason = 'early-eight';
+        res.nextTurn = 1 - shooter;
+        if (t.scratch) { var cue0 = this.ballById('cue'); if (cue0) this._respotCue(cue0); }
+      }
+      this.winner = res.winner; this.state = 'over'; this.turn = res.nextTurn;
+      this.ballInHand = false;
+      res.groupsAfter = this.groups.slice();
+      res.scores = this.scores.slice();
+      this.lastResult = res;
+      this._emit({ type: 'result', result: res });
+      this._emit({ type: 'point', practice: false });
+      return;
+    }
+
+    // 그룹 배정: 브레이크가 아니고, 파울이 아니고, 오픈 테이블일 때 한 그룹만 포켓했으면 그 그룹으로 확정
+    if (openBefore && !res.foul && !t.isBreak) {
+      if (solids > 0 && stripes === 0) {
+        this.groups[shooter] = 'solid'; this.groups[1 - shooter] = 'stripe'; this.isOpen = false;
+        res.assigned = { player: shooter, group: 'solid' };
+      } else if (stripes > 0 && solids === 0) {
+        this.groups[shooter] = 'stripe'; this.groups[1 - shooter] = 'solid'; this.isOpen = false;
+        res.assigned = { player: shooter, group: 'stripe' };
+      }
+      // 두 그룹을 한 샷에 같이 넣었으면 오픈 유지
+    }
+
+    var keep = false;
+    if (res.foul) {
+      res.nextTurn = 1 - shooter;
+      this.ballInHand = true;
+      res.ballInHand = true;
+      if (t.scratch) { var cue1 = this.ballById('cue'); if (cue1) this._respotCue(cue1); }
+    } else if (this.isOpen) {
+      if (res.assigned) { keep = true; res.nextTurn = shooter; }
+      else res.nextTurn = 1 - shooter;   // 브레이크 포켓·혼합 포켓·노포켓은 오픈 유지하고 턴 교대
+      this.ballInHand = false;
+    } else {
+      var g = this.groups[shooter];
+      var ownPots = g === 'solid' ? solids : stripes;
+      keep = ownPots > 0;
+      res.scored = keep;
+      res.nextTurn = keep ? shooter : 1 - shooter;
+      this.ballInHand = false;
+    }
+    res.keepTurn = keep;
+    res.groupsAfter = this.groups.slice();
+    res.openAfter = this.isOpen;
+    res.reason = res.foul ? ('foul-' + res.foulReason) : (keep ? 'pot' : (nums.length ? 'pot-other' : 'no-pot'));
+    this.turn = res.nextTurn;
+    this.state = 'aim';
+    res.scores = this.scores.slice();
+    this.lastResult = res;
+    this._emit({ type: 'result', result: res });
+    if (res.foul) this._emit({ type: 'foul' });
+    else if (keep) this._emit({ type: 'point', practice: false });
+    else this._emit({ type: 'miss' });
+  };
+
+  /** 8볼: 수구를 헤드 자리(또는 가장 가까운 빈 자리)로 다시 올린다 */
+  Sim.prototype._respotCue = function (cue) {
+    if (!cue) return;
+    cue.pocketed = false; cue.vx = 0; cue.vz = 0; cue.top = 0; cue.side = 0;
+    var R = TABLE.R, lx = TABLE.halfX - R, lz = TABLE.halfZ - R, minD = 2 * R + 0.004;
+    var tries = [[POOL.cueX, 0], [POOL.cueX, 0.24], [POOL.cueX, -0.24], [POOL.cueX, 0.44], [POOL.cueX, -0.44], [-0.9, 0], [-0.9, 0.3], [-0.9, -0.3], [POOL.headX, 0], [0, 0]];
+    for (var t = 0; t < tries.length; t++) {
+      var x = clamp(tries[t][0], -lx, lx), z = clamp(tries[t][1], -lz, lz), ok = true;
+      for (var i = 0; i < this.balls.length; i++) {
+        var b = this.balls[i];
+        if (b === cue || b.pocketed) continue;
+        if (hypot(b.x - x, b.z - z) < minD) { ok = false; break; }
+      }
+      if (ok) { cue.x = x; cue.z = z; return; }
+    }
+    cue.x = POOL.cueX; cue.z = 0;
+  };
+
   /** 공 위치를 id → [x, z] 맵으로 직접 배치 (프리셋·프리볼). 속도·회전 초기화. */
   Sim.prototype.placeBalls = function (map) {
     for (var id in map) {
@@ -417,16 +749,17 @@
       var p = map[id];
       var lx = TABLE.halfX - TABLE.R, lz = TABLE.halfZ - TABLE.R;
       b.x = clamp(p[0], -lx, lx); b.z = clamp(p[1], -lz, lz);
-      b.vx = 0; b.vz = 0; b.top = 0; b.side = 0;
+      b.vx = 0; b.vz = 0; b.top = 0; b.side = 0; b.pocketed = false;
     }
     this.track = null; this.shotCue = null; this.events = [];
   };
 
-  /** 연습 모드 되돌리기용 상태 저장/복원 (공 위치·점수·샷 수) */
+  /** 연습 모드 되돌리기용 상태 저장/복원 (공 위치·점수·샷 수 + 8볼 포켓·그룹) */
   Sim.prototype.saveState = function () {
     return {
-      balls: this.balls.map(function (b) { return { x: b.x, z: b.z, top: b.top, side: b.side }; }),
+      balls: this.balls.map(function (b) { return { x: b.x, z: b.z, top: b.top, side: b.side, pocketed: !!b.pocketed }; }),
       turn: this.turn, scores: this.scores.slice(), winner: this.winner,
+      groups: this.groups.slice(), isOpen: this.isOpen, ballInHand: this.ballInHand,
       lastResult: this.lastResult ? JSON.parse(JSON.stringify(this.lastResult)) : null,
       shotIndex: this.shotIndex, practiceHits: this.practiceHits, practiceShots: this.practiceShots
     };
@@ -437,11 +770,15 @@
     for (var i = 0; i < this.balls.length && i < s.balls.length; i++) {
       var b = this.balls[i], c = s.balls[i];
       b.x = c.x; b.z = c.z; b.vx = 0; b.vz = 0; b.top = c.top || 0; b.side = c.side || 0;
+      b.pocketed = !!c.pocketed;
     }
     this.state = 'aim';
     this.turn = s.turn;
     this.scores = s.scores.slice();
     this.winner = s.winner;
+    if (s.groups) this.groups = s.groups.slice();
+    if (s.isOpen != null) this.isOpen = s.isOpen;
+    this.ballInHand = !!s.ballInHand;
     this.lastResult = s.lastResult;
     this.shotIndex = s.shotIndex;
     this.practiceHits = s.practiceHits;
@@ -458,8 +795,9 @@
   Sim.prototype.predict = function (angle) {
     var R = TABLE.R;
     var cue = this.cueBall();
-    var out = { segments: [], ghost: null, obj: null, cueAfter: null, end: null };
-    if (!cue || this.state !== 'aim') return out;
+    var eight = this._isEight();
+    var out = { segments: [], ghost: null, obj: null, cueAfter: null, end: null, pocket: null };
+    if (!cue || this.state !== 'aim' || cue.pocketed) return out;
     var p = { x: cue.x, z: cue.z };
     var d = { x: Math.cos(angle), z: Math.sin(angle) };
     var lx = TABLE.halfX - R, lz = TABLE.halfZ - R;
@@ -481,7 +819,7 @@
       var bestT = tw, bestBall = null;
       for (var i = 0; i < this.balls.length; i++) {
         var b = this.balls[i];
-        if (b === cue) continue;
+        if (b === cue || b.pocketed) continue;
         var ox = b.x - p.x, oz = b.z - p.z;
         var proj = ox * d.x + oz * d.z;
         if (proj <= 0) continue;
@@ -524,8 +862,20 @@
         break;
       }
 
-      // 벽에 닿음
+      // 공이 없으면 벽에 닿는다. 8볼은 개구부에 닿으면 포켓으로 빨려 들어가 궤적이 끝난다.
       var wx = p.x + d.x * tw, wz = p.z + d.z * tw;
+      if (eight) {
+        var inOpening = false;
+        if (wallAxis === 'x') inOpening = Math.abs(wz) > TABLE.halfZ - POOL.cornerQ;
+        else inOpening = Math.abs(wx) > TABLE.halfX - POOL.cornerQ || Math.abs(wx) < POOL.sideQ;
+        if (inOpening) {
+          var pidx = this._nearestPocket(wx, wz), pk = POCKETS[pidx];
+          out.segments.push({ x1: p.x, z1: p.z, x2: pk.x, z2: pk.z, kind: bounce === 0 ? 'cue' : 'bounce' });
+          out.end = { x: pk.x, z: pk.z };
+          out.pocket = pidx;
+          break;
+        }
+      }
       out.segments.push({ x1: p.x, z1: p.z, x2: wx, z2: wz, kind: bounce === 0 ? 'cue' : 'bounce' });
       totalLen += tw;
       out.end = { x: wx, z: wz };
@@ -538,6 +888,10 @@
 
   return {
     TABLE: TABLE,
+    POOL: POOL,
+    POCKETS: POCKETS,
+    RACK_ROWS: RACK_ROWS,
+    ballGroupOf: ballGroupOf,
     FIXED_DT: FIXED_DT,
     SUBSTEPS: SUBSTEPS,
     MAX_SPEED: MAX_SPEED,

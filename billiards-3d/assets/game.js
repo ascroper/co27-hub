@@ -14,7 +14,8 @@
   var el = {
     app: $('app'), stage: $('stage'), canvas: $('gl'), hud: $('hud'), dock: $('dock'),
     btnMenu: $('btnMenu'), p1card: $('p1card'), p2card: $('p2card'),
-    p1name: $('p1name'), p2name: $('p2name'), p1sub: $('p1sub'), p1score: $('p1score'), p2score: $('p2score'),
+    p1name: $('p1name'), p2name: $('p2name'), p1sub: $('p1sub'), p2sub: $('p2sub'), p1score: $('p1score'), p2score: $('p2score'),
+    p1dot: $('p1dot'), p2dot: $('p2dot'), p1balls: $('p1balls'), p2balls: $('p2balls'),
     modeTag: $('modeTag'), cushionPill: $('cushionPill'),
     toast: $('toast'), webglFail: $('webglFail'),
     stageTop: $('stageTop'), btnStats: $('btnStats'), statsChip: $('statsChip'), btnSet: $('btnSet'), sensChip: $('sensChip'),
@@ -29,13 +30,13 @@
     ovTitle: $('ovTitle'), ovQuick: $('ovQuick'), ovRoom: $('ovRoom'), ovPractice: $('ovPractice'),
     ovMenu: $('ovMenu'), ovResult: $('ovResult'), ovSettings: $('ovSettings'), ovStats: $('ovStats'), ovLayout: $('ovLayout'),
     mQuick: $('mQuick'), mRoom: $('mRoom'), mPractice: $('mPractice'),
-    quickMode: $('quickMode'), quickTarget: $('quickTarget'), quickCustomRow: $('quickCustomRow'),
+    quickMode: $('quickMode'), quickTarget: $('quickTarget'), quickCustomRow: $('quickCustomRow'), quickTargetRow: $('quickTargetRow'),
     quickCustom: $('quickCustom'), quickMinus: $('quickMinus'), quickPlus: $('quickPlus'),
     quickStart: $('quickStart'), quickHint: $('quickHint'),
-    roomMode: $('roomMode'), roomTarget: $('roomTarget'), roomCustomRow: $('roomCustomRow'),
+    roomMode: $('roomMode'), roomTarget: $('roomTarget'), roomCustomRow: $('roomCustomRow'), roomTargetRow: $('roomTargetRow'), roomFoulRow: $('roomFoulRow'),
     roomCustom: $('roomCustom'), roomMinus: $('roomMinus'), roomPlus: $('roomPlus'),
     roomFoul: $('roomFoul'), roomCloth: $('roomCloth'), roomGuide: $('roomGuide'), roomCue: $('roomCue'),
-    roomP1: $('roomP1'), roomP2: $('roomP2'), roomCode: $('roomCode'), btnCopyCode: $('btnCopyCode'),
+    roomP1: $('roomP1'), roomP2: $('roomP2'), roomP1Tag: $('roomP1Tag'), roomP2Tag: $('roomP2Tag'), roomCode: $('roomCode'), btnCopyCode: $('btnCopyCode'),
     roomStart: $('roomStart'), roomHonest: $('roomHonest'),
     pracMode: $('pracMode'), pracCloth: $('pracCloth'), pracGuide: $('pracGuide'), pracStart: $('pracStart'),
     btnResume: $('btnResume'), btnMenuStats: $('btnMenuStats'), btnMenuLayout: $('btnMenuLayout'), btnMenuHome: $('btnMenuHome'),
@@ -43,6 +44,7 @@
     setSens: $('setSens'), setSensVal: $('setSensVal'), setTrail: $('setTrail'), setPip: $('setPip'), setCue: $('setCue'), setClose: $('setClose'),
     statTable: $('statTable'), statLog: $('statLog'), statsClose: $('statsClose'),
     layoutHint: $('layoutHint'), btnLayoutReset: $('btnLayoutReset'), btnLayoutUndo: $('btnLayoutUndo'), layoutClose: $('layoutClose'),
+    layoutKicker: $('layoutKicker'), layoutTitle: $('layoutTitle'), btnLayoutResetLabel: $('btnLayoutResetLabel'), btnLayoutResetSub: $('btnLayoutResetSub'),
     resTitle: $('resTitle'), resScore: $('resScore'), resMeta: $('resMeta'), resStats: $('resStats'), resLog: $('resLog'),
     resAgain: $('resAgain'), resHome: $('resHome')
   };
@@ -113,6 +115,18 @@
           var t0 = ctx.currentTime, v = clamp(impact / 4.2, 0.05, 0.95) * 0.75;
           noise(t0, 0.085, 'lowpass', 360 + impact * 30, 0.8, 0.50 * v);
           tone('sine', 86 + impact * 4, 52, t0, 0.11, 0.34 * v);
+        } catch (e) {}
+      },
+      /* 8볼: 공이 가죽 포켓으로 떨어지는 '툽' + 낮은 울림 + 굴러 들어가는 잔향 */
+      pocket: function (isCue) {
+        if (!ensure()) return;
+        try {
+          var t0 = ctx.currentTime, v = isCue ? 1 : 0.82;
+          noise(t0, 0.14, 'lowpass', 300, 0.9, 0.55 * v);
+          tone('sine', 148 + Math.random() * 22, 54, t0, 0.2, 0.5 * v);
+          tone('triangle', 280, 110, t0 + 0.025, 0.1, 0.13 * v);
+          noise(t0 + 0.05, 0.25, 'lowpass', 170, 0.7, 0.34 * v);
+          tone('sine', 88, 60, t0 + 0.06, 0.24, 0.22 * v);
         } catch (e) {}
       },
       strike: function (power) {
@@ -384,6 +398,61 @@
     return q.t;
   }
 
+  /* ── 8볼 공 텍스처(16개): 흰 수구 + 솔리드 1~7 + 흑8 + 스트라이프 9~15(중앙 컬러 띠) ── */
+  var POOL_COLOR = { 1: '#F2C41E', 2: '#1E4FC2', 3: '#D3261F', 4: '#6A2C91', 5: '#E8771A', 6: '#158A4A', 7: '#7E1F2B', 8: '#17181C', 9: '#F2C41E', 10: '#1E4FC2', 11: '#D3261F', 12: '#6A2C91', 13: '#E8771A', 14: '#158A4A', 15: '#7E1F2B' };
+  var GROUP_NUMS = { solid: [1, 2, 3, 4, 5, 6, 7], stripe: [9, 10, 11, 12, 13, 14, 15] };
+  function groupName(g) { return g === 'solid' ? '솔리드' : g === 'stripe' ? '스트라이프' : '오픈 테이블'; }
+  function foulLabel(r) {
+    return r === 'scratch' ? '수구 포켓' : r === 'no-hit' ? '노컨택' : r === 'wrong-ball' ? '선접촉 반칙' : r === 'early-eight' ? '8번 조기 포켓' : '반칙';
+  }
+
+  function makePoolBallTexture(num) {
+    var q = canvasTex(1024, 512), x = q.x, W = 1024, H = 512;
+    var shade = x.createLinearGradient(0, 0, 0, H);
+    if (num === 0) {
+      // 수구: 아이보리 + 작은 붉은 스폿(굴러가는 회전이 보이도록)
+      x.fillStyle = '#F4F0E5'; x.fillRect(0, 0, W, H);
+      shade.addColorStop(0, 'rgba(0,0,0,0.20)'); shade.addColorStop(0.2, 'rgba(0,0,0,0)');
+      shade.addColorStop(0.8, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,0.20)');
+      x.fillStyle = shade; x.fillRect(0, 0, W, H);
+      x.fillStyle = 'rgba(186,58,44,0.72)';
+      [[0.25, 0.5], [0.75, 0.5], [0.5, 0.28], [0.5, 0.72]].forEach(function (p) {
+        x.beginPath(); x.arc(p[0] * W, p[1] * H, H * 0.03, 0, Math.PI * 2); x.fill();
+      });
+      q.t.needsUpdate = true; return q.t;
+    }
+    var col = POOL_COLOR[num] || '#cccccc';
+    var stripe = num > 8;
+    x.fillStyle = stripe ? '#F4F0E5' : col;
+    x.fillRect(0, 0, W, H);
+    if (stripe) {
+      // 중앙 컬러 띠(적도 부근) — 위·아래는 흰 바탕
+      var bh = H * 0.36;
+      x.fillStyle = col; x.fillRect(0, H / 2 - bh / 2, W, bh);
+      var edge = x.createLinearGradient(0, H / 2 - bh / 2, 0, H / 2 + bh / 2);
+      edge.addColorStop(0, 'rgba(255,255,255,0.20)'); edge.addColorStop(0.5, 'rgba(255,255,255,0)'); edge.addColorStop(1, 'rgba(0,0,0,0.20)');
+      x.fillStyle = edge; x.fillRect(0, H / 2 - bh / 2, W, bh);
+    }
+    // 극지방 음영(구체 느낌)
+    x.fillStyle = shade;
+    shade.addColorStop(0, 'rgba(0,0,0,0.30)'); shade.addColorStop(0.2, 'rgba(0,0,0,0)');
+    shade.addColorStop(0.8, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,0.30)');
+    x.fillStyle = shade; x.fillRect(0, 0, W, H);
+    // 숫자 원 배지 4개(적도에 균등 배치) — 어느 각도에서도 숫자가 보인다
+    var badgeR = H * 0.152;
+    [0.125, 0.375, 0.625, 0.875].forEach(function (u) {
+      var cx = u * W, cy = H * 0.5;
+      x.beginPath(); x.arc(cx, cy, badgeR, 0, Math.PI * 2); x.fillStyle = '#FFFFFF'; x.fill();
+      x.lineWidth = Math.max(2, H * 0.012); x.strokeStyle = 'rgba(0,0,0,0.20)'; x.stroke();
+      x.fillStyle = '#111318';
+      x.font = '900 ' + Math.round(badgeR * 1.18) + 'px Arial, Helvetica, sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(String(num), cx, cy + badgeR * 0.07);
+    });
+    q.t.needsUpdate = true;
+    return q.t;
+  }
+
   function makeBlobTexture() {
     var c = document.createElement('canvas'); c.width = 128; c.height = 128;
     var x = c.getContext('2d');
@@ -425,9 +494,15 @@
     if (typeof renderer !== 'undefined' && renderer) { /* noop */ }
   }
 
-  /* ── 테이블 구성 ── */
+  /* ── 테이블 구성 ──
+   * 캐롬(포켓 없음) 부품은 caromGroup, 8볼(포켓·6구간 레일) 부품은 poolGroup에 넣고
+   * 모드에 따라 둘 중 하나만 보여준다. 천(베드)·스커트·다리·바닥·라운지는 공용. */
   var tableGroup = new THREE.Group();
   scene.add(tableGroup);
+  var caromGroup = new THREE.Group();
+  var poolGroup = new THREE.Group();
+  tableGroup.add(caromGroup); tableGroup.add(poolGroup);
+  poolGroup.visible = false;
   (function buildTable() {
     // 천(플레이 표면)
     var bed = new THREE.Mesh(new THREE.PlaneGeometry(T.halfX * 2, T.halfZ * 2), clothMat);
@@ -441,28 +516,28 @@
     vig.rotation.x = -Math.PI / 2; vig.position.y = 0.0008; vig.renderOrder = 0;
     tableGroup.add(vig);
 
-    // 쿠션 4개
+    // 쿠션 4개 (캐롬 전용 — 8볼은 포켓 개구부가 열린 6구간 쿠션을 따로 그린다)
     var cLong = new THREE.BoxGeometry(T.halfX * 2, T.cushH, T.cushD);
     var cShort = new THREE.BoxGeometry(T.cushD, T.cushH, T.halfZ * 2 + T.cushD * 2);
     var cz = T.halfZ + T.cushD / 2, cx = T.halfX + T.cushD / 2;
     [[0, cz], [0, -cz]].forEach(function (p) {
-      var m = new THREE.Mesh(cLong, cushionMat); m.position.set(p[0], T.cushH / 2, p[1]); m.receiveShadow = true; tableGroup.add(m);
+      var m = new THREE.Mesh(cLong, cushionMat); m.position.set(p[0], T.cushH / 2, p[1]); m.receiveShadow = true; caromGroup.add(m);
     });
     [[cx, 0], [-cx, 0]].forEach(function (p) {
-      var m = new THREE.Mesh(cShort, cushionMat); m.position.set(p[0], T.cushH / 2, p[1]); m.receiveShadow = true; tableGroup.add(m);
+      var m = new THREE.Mesh(cShort, cushionMat); m.position.set(p[0], T.cushH / 2, p[1]); m.receiveShadow = true; caromGroup.add(m);
     });
 
     // 우드 레일
     var railLong = new THREE.BoxGeometry(T.longLen, T.railH, T.railW);
     var railShort = new THREE.BoxGeometry(T.railW, T.railH, T.shortLen);
     [[0, T.railZZ], [0, -T.railZZ]].forEach(function (p) {
-      var m = new THREE.Mesh(railLong, railMat); m.position.set(p[0], T.railH / 2, p[1]); m.castShadow = true; m.receiveShadow = true; tableGroup.add(m);
+      var m = new THREE.Mesh(railLong, railMat); m.position.set(p[0], T.railH / 2, p[1]); m.castShadow = true; m.receiveShadow = true; caromGroup.add(m);
     });
     [[T.railZX, 0], [-T.railZX, 0]].forEach(function (p) {
-      var m = new THREE.Mesh(railShort, railMat); m.position.set(p[0], T.railH / 2, p[1]); m.castShadow = true; m.receiveShadow = true; tableGroup.add(m);
+      var m = new THREE.Mesh(railShort, railMat); m.position.set(p[0], T.railH / 2, p[1]); m.castShadow = true; m.receiveShadow = true; caromGroup.add(m);
     });
 
-    // 다이아몬드 사이트
+    // 다이아몬드 사이트 (캐롬)
     var sightGeo = new THREE.PlaneGeometry(0.017, 0.017);
     for (var i = 1; i <= 7; i++) {
       var px = -T.halfX + i * (T.halfX * 2 / 8);
@@ -470,7 +545,7 @@
         var m = new THREE.Mesh(sightGeo, sightMat);
         m.position.set(px, T.railH + 0.0008, pz);
         m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 4;
-        tableGroup.add(m);
+        caromGroup.add(m);
       });
     }
     for (var j = 1; j <= 3; j++) {
@@ -479,24 +554,24 @@
         var m = new THREE.Mesh(sightGeo, sightMat);
         m.position.set(pxx, T.railH + 0.0008, pz2);
         m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 4;
-        tableGroup.add(m);
+        caromGroup.add(m);
       });
     }
 
-    // 브러시드 황동 코너 장식
+    // 브러시드 황동 코너 장식 (캐롬)
     var cornerGeo = new THREE.BoxGeometry(0.108, T.railH + 0.004, 0.108);
     var capGeo = new THREE.CylinderGeometry(0.031, 0.035, 0.008, 24);
     [[T.railZX, T.railZZ], [T.railZX, -T.railZZ], [-T.railZX, T.railZZ], [-T.railZX, -T.railZZ]].forEach(function (p) {
       var m = new THREE.Mesh(cornerGeo, brassMat);
-      m.position.set(p[0], T.railH / 2 + 0.002, p[1]); m.castShadow = true; tableGroup.add(m);
+      m.position.set(p[0], T.railH / 2 + 0.002, p[1]); m.castShadow = true; caromGroup.add(m);
       var cap = new THREE.Mesh(capGeo, brassMat);
-      cap.position.set(p[0], T.railH + 0.008, p[1]); tableGroup.add(cap);
+      cap.position.set(p[0], T.railH + 0.008, p[1]); caromGroup.add(cap);
     });
-    // 레일 중앙 황동 인레이 (장쿠션 2곳)
+    // 레일 중앙 황동 인레이 (장쿠션 2곳 — 캐롬. 8볼은 이 자리가 사이드 포켓)
     [T.railZZ, -T.railZZ].forEach(function (pz) {
       var strip = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.002, 0.012), brassMat);
       strip.position.set(0, T.railH + 0.001, pz + (pz > 0 ? -0.028 : 0.028));
-      tableGroup.add(strip);
+      caromGroup.add(strip);
     });
 
     // 스커트(아래 우드 프레임)
@@ -534,6 +609,59 @@
     });
   })();
 
+  /* ── 8볼(포켓볼) 테이블 부품: 포켓 개구부가 열린 6구간 레일·쿠션 + 가죽/어두운 드롭 웰 + 브러시드 황동 림 ── */
+  (function buildPoolTable() {
+    var halfX = T.halfX, halfZ = T.halfZ, cushD = T.cushD, railW = T.railW, railH = T.railH, cushH = T.cushH;
+    var mC = 0.075, mS = 0.066;          // 포켓 개구부 반폭(레일 끝): 물리 개구부(cornerQ 0.0714 · sideQ 0.0624)와 맞춤
+    var longSegs = [[-(halfX - mC), -mS], [mS, halfX - mC]];
+    longSegs.forEach(function (sg) {
+      var len = sg[1] - sg[0], mid = (sg[0] + sg[1]) / 2;
+      [T.railZZ, -T.railZZ].forEach(function (pz) {
+        var rail = new THREE.Mesh(new THREE.BoxGeometry(len, railH, railW), railMat);
+        rail.position.set(mid, railH / 2, pz); rail.castShadow = true; rail.receiveShadow = true; poolGroup.add(rail);
+        var cush = new THREE.Mesh(new THREE.BoxGeometry(len, cushH, cushD), cushionMat);
+        cush.position.set(mid, cushH / 2, pz > 0 ? halfZ + cushD / 2 : -(halfZ + cushD / 2)); cush.receiveShadow = true; poolGroup.add(cush);
+      });
+    });
+    var shortLen = 2 * (halfZ - mC);
+    [T.railZX, -T.railZX].forEach(function (px) {
+      var rail = new THREE.Mesh(new THREE.BoxGeometry(railW, railH, shortLen), railMat);
+      rail.position.set(px, railH / 2, 0); rail.castShadow = true; rail.receiveShadow = true; poolGroup.add(rail);
+      var cush = new THREE.Mesh(new THREE.BoxGeometry(cushD, cushH, shortLen), cushionMat);
+      cush.position.set(px > 0 ? halfX + cushD / 2 : -(halfX + cushD / 2), cushH / 2, 0); cush.receiveShadow = true; poolGroup.add(cush);
+    });
+    // 다이아몬드 사이트(8볼 레일 — 중앙 사이드 포켓을 피해 3개씩)
+    var sGeo = new THREE.PlaneGeometry(0.016, 0.016);
+    [-0.355, 0.355, -0.71, 0.71, -1.065, 1.065].forEach(function (dx) {
+      [T.railZZ, -T.railZZ].forEach(function (pz) {
+        var m = new THREE.Mesh(sGeo, sightMat); m.position.set(dx, railH + 0.0008, pz); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 4; poolGroup.add(m);
+      });
+    });
+    [-0.355, 0, 0.355].forEach(function (dz) {
+      [T.railZX, -T.railZX].forEach(function (px) {
+        var m = new THREE.Mesh(sGeo, sightMat); m.position.set(px, railH + 0.0008, dz); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 4; poolGroup.add(m);
+      });
+    });
+    // 포켓: 어두운 드롭 웰 + 가죽 칼라 + 브러시드 황동 림
+    var holeMat = new THREE.MeshBasicMaterial({ color: 0x04060a });
+    var wellMat = new THREE.MeshBasicMaterial({ color: 0x010203, side: THREE.DoubleSide });
+    var leatherMat = new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.68, metalness: 0.06, envMapIntensity: 0.6 });
+    var brassRimMat = new THREE.MeshStandardMaterial({ color: 0xC99A45, roughness: 0.3, metalness: 0.92, envMapIntensity: 1.0 });
+    function makePocket(px, pz, corner) {
+      var rHole = corner ? 0.078 : 0.068;
+      var rBrass = corner ? 0.069 : 0.060;
+      var disc = new THREE.Mesh(new THREE.CircleGeometry(rHole, 40), holeMat);
+      disc.rotation.x = -Math.PI / 2; disc.position.set(px, 0.0014, pz); poolGroup.add(disc);
+      var well = new THREE.Mesh(new THREE.CylinderGeometry(rBrass * 0.95, rBrass * 0.78, 0.12, 30, 1, true), wellMat);
+      well.position.set(px, -0.058, pz); poolGroup.add(well);
+      var leather = new THREE.Mesh(new THREE.TorusGeometry(rHole - 0.0055, 0.0062, 10, 44), leatherMat);
+      leather.rotation.x = Math.PI / 2; leather.position.set(px, 0.0036, pz); poolGroup.add(leather);
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(rBrass, 0.0062, 12, 48), brassRimMat);
+      rim.rotation.x = Math.PI / 2; rim.position.set(px, 0.008, pz); rim.castShadow = true; poolGroup.add(rim);
+    }
+    BP.POCKETS.forEach(function (pk) { makePocket(pk.x, pk.z, pk.kind === 'corner'); });
+  })();
+
   /* ── 펜던트 조명 3개 ── */
   var lampGroup = new THREE.Group();
   (function buildLamps() {
@@ -564,30 +692,64 @@
     yellow: new THREE.MeshStandardMaterial({ map: makeBallTexture('yellow'), roughness: 0.15, metalness: 0.0, envMapIntensity: 1.0 }),
     red: new THREE.MeshStandardMaterial({ map: makeBallTexture('red'), roughness: 0.15, metalness: 0.0, envMapIntensity: 1.0 })
   };
+  var poolMats = [];
+  for (var pm = 0; pm <= 15; pm++) {
+    poolMats.push(new THREE.MeshStandardMaterial({ map: makePoolBallTexture(pm), roughness: 0.16, metalness: 0.0, envMapIntensity: 1.0 }));
+  }
+  function rebuildPoolTextures() {
+    for (var i = 0; i <= 15; i++) { poolMats[i].map = makePoolBallTexture(i); poolMats[i].needsUpdate = true; }
+  }
   var blobMat = new THREE.MeshBasicMaterial({ map: makeBlobTexture(), transparent: true, depthWrite: false, opacity: 0.85 });
   var blobGeo = new THREE.PlaneGeometry(T.R * 3.4, T.R * 3.4);
   var ballMap = new Map();
+  var sinks = [];                 // 8볼 포켓 낙하 애니메이션 [{uid, t, dur, x0, z0, px, pz}]
   var _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
   var _qLift = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
 
+  function isEightCfg(c) { c = c || S.config; return !!(c && (c.mode === 'eight' || (c.mode === 'practice' && c.practiceType === 'eight'))); }
+  function isEightSim() {
+    var sim = S.sim; if (!sim) return false;
+    return sim.mode === 'eight' || (sim.mode === 'practice' && sim.practiceType === 'eight');
+  }
+  function setTableStyle(eight) {
+    caromGroup.visible = !eight;
+    poolGroup.visible = !!eight;
+  }
   function rebuildBalls() {
     while (ballGroup.children.length) ballGroup.remove(ballGroup.children[0]);
     ballMap.clear();
+    sinks = [];
     var balls = S.sim ? S.sim.balls : [];
+    var eight = isEightSim();
+    setTableStyle(eight);
     for (var i = 0; i < balls.length; i++) {
       var b = balls[i];
-      var mesh = new THREE.Mesh(ballGeo, ballMats[b.color] || ballMats.white);
+      var mat = eight ? poolMats[b.num || 0] : (ballMats[b.color] || ballMats.white);
+      var mesh = new THREE.Mesh(ballGeo, mat);
       mesh.castShadow = true;
       mesh.position.set(b.x, T.R, b.z);
-      // 초기 텀블링 각도 (다 똑같이 보이지 않게)
-      mesh.quaternion.setFromEuler(new THREE.Euler(0.31 * (i + 1), 0.9 * i, 0.2 * i));
+      // 초기 텀블링 각도 (다 다르게 — 8볼은 숫자 배지가 보이도록 적도 중심으로 살짝)
+      if (eight) mesh.quaternion.setFromEuler(new THREE.Euler(0.18 * ((i % 5) + 1), 0.7 * i + (b.num || 0) * 0.61, 0.12 * i));
+      else mesh.quaternion.setFromEuler(new THREE.Euler(0.31 * (i + 1), 0.9 * i, 0.2 * i));
       var blob = new THREE.Mesh(blobGeo, blobMat);
       blob.quaternion.copy(_qLift);
       blob.position.set(b.x, 0.0016, b.z);
       blob.renderOrder = 1;
       ballGroup.add(mesh); ballGroup.add(blob);
-      ballMap.set(b.uid, { mesh: mesh, blob: blob });
+      var hid = !!b.pocketed;
+      mesh.visible = !hid; blob.visible = !hid;
+      ballMap.set(b.uid, { mesh: mesh, blob: blob, hidden: hid });
     }
+  }
+
+  /* 8볼: 공이 포켓에 들어갈 때의 낙하 애니메이션 시작(포켓 중심으로 빨려 들어가며 아래로 사라짐) */
+  function startSink(evt) {
+    if (!S.sim) return;
+    var b = S.sim.ballById(evt.ball);
+    if (!b) return;
+    var rec = ballMap.get(b.uid); if (!rec) return;
+    sinks = sinks.filter(function (s) { return s.uid !== b.uid; });
+    sinks.push({ uid: b.uid, t: 0, dur: S.reducedMotion ? 0.01 : 0.34, x0: evt.x, z0: evt.z, px: evt.px, pz: evt.pz });
   }
 
   /* ── 큐대 (스킨 3종: 클래식 메이플 / 다크 에보니 / 골드 토너먼트) ── */
@@ -930,6 +1092,7 @@
       ballMats.yellow.map = makeBallTexture('yellow');
       ballMats.red.map = makeBallTexture('red');
       ballMats.white.needsUpdate = true; ballMats.yellow.needsUpdate = true; ballMats.red.needsUpdate = true;
+      rebuildPoolTextures();
       blobMat.map = makeBlobTexture(); blobMat.needsUpdate = true;
       railMat.map = makeWoodTexture('#3A2211', '#7C4F2C', '#1C0E07', 13); railMat.needsUpdate = true;
       apronMat.map = makeWoodTexture('#2A190E', '#4E3018', '#120A05', 29); apronMat.needsUpdate = true;
@@ -1000,11 +1163,27 @@
   function updateHudStatic() {
     var c = S.config, sim = S.sim;
     if (!c || !sim) return;
+    var eight = isEightCfg(c);
+    document.body.classList.toggle('eight', eight);
+    if (el.p1dot) el.p1dot.className = 'bdot ' + (eight ? 'bdot-cue' : 'bdot-white');
+    if (el.p2dot) el.p2dot.className = 'bdot ' + (eight ? 'bdot-cue' : 'bdot-yellow');
+    if (!eight) {
+      // 8볼 HUD 흔적 정리(카롬으로 돌아왔을 때 p2sub·미니 도트·골드 라벨 초기화)
+      el.p2sub.textContent = '노란공';
+      el.p1sub.classList.remove('gold'); el.p2sub.classList.remove('gold');
+      el.p1balls.hidden = true; el.p2balls.hidden = true;
+      el.p1balls.innerHTML = ''; el.p2balls.innerHTML = '';
+    }
     if (c.mode === 'practice') {
       el.p1name.textContent = '연습';
-      el.p1sub.textContent = '흰공 · 성공';
-      el.modeTag.textContent = (c.practiceType === 'three' ? '3구' : '4구') + ' 연습';
+      el.p1sub.textContent = eight ? '8볼 · 넣은 공' : '흰공 · 성공';
+      el.modeTag.textContent = (c.practiceType === 'three' ? '3구' : c.practiceType === 'four' ? '4구' : '8볼') + ' 연습';
       el.cushionPill.hidden = c.practiceType !== 'three';
+    } else if (c.mode === 'eight') {
+      el.p1name.textContent = c.names[0];
+      el.p2name.textContent = c.names[1];
+      el.modeTag.textContent = '8볼';
+      el.cushionPill.hidden = true;
     } else {
       el.p1name.textContent = c.names[0];
       el.p2name.textContent = c.names[1];
@@ -1015,16 +1194,54 @@
     updateHudScores();
   }
 
-  function updateHudScores() {
+  function ballDotsHtml(sim, group) {
+    var nums = GROUP_NUMS[group]; if (!nums || !sim) return '';
+    var h = '';
+    for (var i = 0; i < nums.length; i++) {
+      var n = nums[i], b = sim.ballById('b' + n);
+      var done = !!(b && b.pocketed);
+      h += '<span class="pdot ' + group + (done ? ' done' : '') + '" style="--pc:' + POOL_COLOR[n] + '">' + n + '</span>';
+    }
+    return h;
+  }
+  function updateEightHud() {
     var sim = S.sim, c = S.config;
     if (!sim || !c) return;
     if (c.mode === 'practice') {
+      el.p1balls.hidden = true; el.p2balls.hidden = true;
+      el.p1sub.classList.remove('gold'); el.p2sub.classList.remove('gold');
+      return;
+    }
+    [0, 1].forEach(function (p) {
+      var subEl = p === 0 ? el.p1sub : el.p2sub, ballsEl = p === 0 ? el.p1balls : el.p2balls;
+      if (sim.isOpen) {
+        subEl.textContent = '오픈 테이블'; subEl.classList.remove('gold');
+        ballsEl.hidden = true; ballsEl.innerHTML = '';
+        return;
+      }
+      var g = sim.groups[p];
+      var rem = g ? sim.remaining(g) : 7;
+      ballsEl.hidden = false;
+      ballsEl.innerHTML = ballDotsHtml(sim, g);
+      if (rem === 0) { subEl.textContent = '8번 공략!'; subEl.classList.add('gold'); }
+      else { subEl.textContent = groupName(g); subEl.classList.remove('gold'); }
+    });
+  }
+
+  function updateHudScores() {
+    var sim = S.sim, c = S.config;
+    if (!sim || !c) return;
+    var eight = isEightCfg(c);
+    if (c.mode === 'practice') {
       el.p1score.textContent = String(sim.practiceHits);
       el.p2score.textContent = '';
+    } else if (c.mode === 'eight') {
+      el.p1score.textContent = ''; el.p2score.textContent = '';
     } else {
       el.p1score.textContent = String(sim.scores[0]);
       el.p2score.textContent = String(sim.scores[1]);
     }
+    if (eight) updateEightHud();
     var active = c.mode === 'practice' ? 0 : sim.turn;
     el.p1card.classList.toggle('active', active === 0);
     el.p2card.classList.toggle('active', active === 1);
@@ -1162,7 +1379,7 @@
 
   /* ═══════════════════════════ 경기 기록 (이닝 · 하이런 · AVG · 파울) ═══════════════════════════ */
   function newStats() {
-    return { innings: [1, 0], run: [0, 0], highRun: [0, 0], fouls: [0, 0], log: [], shots: 0, runP: 0, bestRunP: 0 };
+    return { innings: [1, 0], run: [0, 0], highRun: [0, 0], fouls: [0, 0], shotsBy: [0, 0], log: [], shots: 0, runP: 0, bestRunP: 0 };
   }
   function escHtml(s) {
     return String(s).replace(/[&<>"]/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]; });
@@ -1178,6 +1395,50 @@
     if (!st || !c) return;
     st.shots = res.shot;
     var who = res.turnBefore;
+    if (c.mode !== 'practice' && st.shotsBy) st.shotsBy[who]++;
+    if (res.type === 'eight') {
+      if (c.mode === 'practice') {
+        if (res.pots > 0) { st.runP++; if (st.runP > st.bestRunP) st.bestRunP = st.runP; if (st.runP >= 2) showStreak(st.runP); }
+        else st.runP = 0;
+        var pt = res.pots > 0 ? (res.pots + '구 포켓' + (res.eightPotted ? ' (8번)' : ''))
+          : (res.scratch ? '스크래치 (수구 포켓)' : (!res.firstHit ? '공을 못 맞힘' : '포켓 없음'));
+        st.log.push({ n: res.shot, turn: 0, kind: res.pots > 0 ? 'score' : (res.scratch ? 'foul' : 'miss'), text: pt });
+      } else {
+        var txt, kind8, tag;
+        if (res.gameOver && res.reason === 'eight-win') {
+          st.run[who]++; if (st.run[who] > st.highRun[who]) st.highRun[who] = st.run[who];
+          txt = '8번 공 합법 포켓 — 승리!'; kind8 = 'score';
+        } else if (res.gameOver) {
+          st.run[who] = 0;
+          txt = res.reason === 'eight-scratch' ? '8번 + 스크래치 — 패배' : '8번 조기 포켓 — 패배';
+          kind8 = 'foul';
+        } else if (res.foul) {
+          st.run[who] = 0; st.fouls[who]++;
+          txt = '파울 (' + foulLabel(res.foulReason) + ') · 프리볼 ' + c.names[res.nextTurn];
+          kind8 = 'foul';
+        } else if (res.assigned) {
+          st.run[who]++; if (st.run[who] > st.highRun[who]) st.highRun[who] = st.run[who];
+          txt = groupName(res.assigned.group) + ' 배정! ' + res.pots + '구 포켓';
+          kind8 = 'score';
+        } else if (res.scored) {
+          st.run[who]++; if (st.run[who] > st.highRun[who]) st.highRun[who] = st.run[who];
+          txt = res.pots + '구 포켓 — 한 번 더';
+          kind8 = 'score';
+        } else {
+          st.run[who] = 0;
+          if (res.isBreak) txt = res.pots > 0 ? ('브레이크 ' + res.pots + '구 포켓 — 오픈 유지') : '브레이크 — 오픈 테이블';
+          else if (res.openAfter) txt = '두 그룹 포켓 — 오픈 유지';
+          else txt = res.pots > 0 ? '상대 공 포켓 — 턴 넘김' : '노득점';
+          kind8 = 'miss';
+        }
+        st.log.push({ n: res.shot, turn: who, kind: kind8, text: txt });
+        if (res.nextTurn !== who && !res.gameOver) st.innings[res.nextTurn]++;
+      }
+      if (st.log.length > 40) st.log.splice(0, st.log.length - 40);
+      updateStatsChip();
+      syncFloatUI();
+      return;
+    }
     if (c.mode === 'practice') {
       if (res.scored) { st.runP++; if (st.runP > st.bestRunP) st.bestRunP = st.runP; if (st.runP >= 2) showStreak(st.runP); }
       else st.runP = 0;
@@ -1209,6 +1470,12 @@
     if (!st || !c || !sim) return;
     if (c.mode === 'practice') {
       el.statsChip.textContent = '샷 ' + sim.practiceShots + ' · 성공 ' + sim.practiceHits;
+    } else if (c.mode === 'eight') {
+      if (sim.isOpen) el.statsChip.textContent = '오픈 테이블';
+      else {
+        var g = sim.groups[sim.turn];
+        el.statsChip.textContent = g ? (groupName(g) + ' · 남은 ' + sim.remaining(g)) : '8볼';
+      }
     } else {
       var p = sim.turn;
       var inn = Math.max(1, st.innings[p]);
@@ -1223,6 +1490,19 @@
       return {
         head: ['연습', '성공', '샷', '성공률', '최고 연속'],
         rows: [{ cls: 'p1', dot: 'white', name: '연습', vals: [hits, shots, (shots ? hits / shots : 0).toFixed(2), st.bestRunP] }]
+      };
+    }
+    if (isEightCfg(c)) {
+      return {
+        head: ['선수', '그룹', '포켓', '남은 공', '파울', '샷'],
+        rows: [0, 1].map(function (p) {
+          var g = sim.groups[p];
+          var rem = g ? sim.remaining(g) : null;
+          return {
+            cls: 'p' + (p + 1), dot: 'white', name: c.names[p],
+            vals: [g ? groupName(g) : '미정', g ? (7 - rem) : '—', rem == null ? '—' : rem, st.fouls[p], (st.shotsBy && st.shotsBy[p]) || 0]
+          };
+        })
       };
     }
     return {
@@ -1246,6 +1526,7 @@
       html += statRowHtml(cells, false, r.cls);
     });
     el.statTable.innerHTML = html;
+    el.statTable.classList.toggle('eight', isEightCfg(c));
     if (!st || !st.log.length) { el.statLog.innerHTML = '<li class="empty">아직 친 샷이 없어요.</li>'; return; }
     var items = st.log.slice(-12).reverse();
     el.statLog.innerHTML = items.map(function (g) {
@@ -1261,6 +1542,12 @@
     if (c.mode === 'practice') {
       html += statRowHtml(['연습', '샷', '최고 연속', '성공률'], true);
       html += statRowHtml(['<i class="bdot bdot-white"></i>연습', sim.practiceShots, st.bestRunP, (sim.practiceShots ? sim.practiceHits / sim.practiceShots : 0).toFixed(2)], false, 'p1');
+    } else if (isEightCfg(c)) {
+      html += statRowHtml(['선수', '그룹', '남은 공', '파울'], true);
+      [0, 1].forEach(function (p) {
+        var g = sim.groups[p]; var rem = g ? sim.remaining(g) : '—';
+        html += statRowHtml(['<i class="bdot bdot-cue"></i>' + escHtml(c.names[p]), g ? groupName(g) : '미정', rem, st.fouls[p]], false, 'p' + (p + 1));
+      });
     } else {
       html += statRowHtml(['선수', '이닝', '하이런', 'AVG', '파울'], true);
       [0, 1].forEach(function (p) {
@@ -1269,6 +1556,7 @@
       });
     }
     el.resStats.innerHTML = html;
+    el.resStats.classList.toggle('eight', isEightCfg(c));
     var logs = st.log.slice(-6);
     el.resLog.innerHTML = logs.map(function (g) {
       var who = (c.mode === 'practice') ? '' : (c.names[g.turn] + ' · ');
@@ -1293,10 +1581,10 @@
     if (!S.sim || !S.config || S.config.mode !== 'practice' || S.sim.state !== 'aim') return;
     S.sim.rack();
     S.sim.lastResult = null;
-    S.finalCushion = null; S.undoState = null; S.follow = null; S.freeBall = null;
+    S.finalCushion = null; S.undoState = null; S.undoMeta = null; S.follow = null; S.freeBall = null;
     clearTrail(); rebuildBalls(); autoAim();
-    syncSpinUI(); syncPowerUI(); syncFloatUI(); updateCushionPill(); updateStatsChip();
-    toast('배치를 처음 자리로 되돌렸어요', 'info', 1200);
+    syncSpinUI(); syncPowerUI(); syncFloatUI(); updateCushionPill(); updateStatsChip(); updateHudStatic();
+    toast(isEightCfg() ? '삼각 랙을 다시 세웠어요' : '배치를 처음 자리로 되돌렸어요', 'info', 1200);
   }
   function doUndo() {
     if (!S.sim || !S.config || S.config.mode !== 'practice' || !S.undoState || S.sim.state !== 'aim') return false;
@@ -1309,7 +1597,7 @@
     }
     S.finalCushion = null; S.follow = null; S.freeBall = null;
     clearTrail(); rebuildBalls(); autoAim();
-    syncSpinUI(); syncPowerUI(); syncFloatUI(); updateCushionPill(); updateStatsChip();
+    syncSpinUI(); syncPowerUI(); syncFloatUI(); updateCushionPill(); updateStatsChip(); updateHudScores();
     toast('방금 샷을 되돌렸어요', 'info', 1200);
     return true;
   }
@@ -1343,6 +1631,7 @@
     var inGame = S.screen === 'game';
     document.body.classList.toggle('in-game', inGame);
     document.body.classList.toggle('practice', inGame && !!S.config && S.config.mode === 'practice');
+    document.body.classList.toggle('eight', inGame && isEightCfg());
     el.hud.hidden = !inGame;
     el.dock.hidden = !inGame;
     el.ovTitle.hidden = inGame || !!S.curSheet;
@@ -1356,7 +1645,7 @@
     S.striking = null; S.follow = null; S.pulse = null;
     S.powerDrag = null; S.pullDrag = null; S.pullMode = false; S.aimHold = 0;
     S.finalCushion = null;
-    S.undoState = null; S.stats = null; S.freeBall = null;
+    S.undoState = null; S.undoMeta = null; S.stats = null; S.freeBall = null;
     clearTrail();
     S.sim = new BP.Sim({ mode: 'four' });
     S.sim.onEvent = null;
@@ -1394,7 +1683,10 @@
     syncGuideUI(); syncCamUI(); syncSpinUI(); syncPowerUI(); setPowerEnabled(true);
     syncSensUI(); syncToggleUI();
     updateCushionPill(); updateStatsChip();
-    if (cfg.mode === 'practice') {
+    if (isEightCfg(cfg)) {
+      if (cfg.mode === 'practice') toast('8볼 연습 시작 — 왼쪽 위 배치(삼각 랙 리셋)·되돌리기', 'info', 2400);
+      else toast(cfg.names[0] + ' 차례 · 8볼 브레이크!', 'info', 1700);
+    } else if (cfg.mode === 'practice') {
       toast((cfg.practiceType === 'three' ? '3구' : '4구') + ' 연습 시작 — 왼쪽 위 배치·되돌리기', 'info', 2200);
     } else {
       toast(cfg.names[0] + ' 차례 · ' + (cfg.mode === 'four' ? '4구 ' : '3구 ') + cfg.target + '점', 'info', 1700);
@@ -1406,14 +1698,37 @@
     if (!sim) return;
     var cue = sim.cueBall();
     var target = null, best = 1e9, i;
-    for (i = 0; i < sim.balls.length; i++) {
-      var b = sim.balls[i];
-      if (b === cue || b.kind !== 'red') continue;
-      var d = Math.hypot(b.x - cue.x, b.z - cue.z);
-      if (d < best) { best = d; target = b; }
-    }
-    if (!target) {
-      for (i = 0; i < sim.balls.length; i++) { if (sim.balls[i] !== cue) { target = sim.balls[i]; break; } }
+    var eight = isEightSim();
+    if (eight) {
+      var wantGroup = sim.isOpen ? null : sim.groups[sim.turn];
+      var onEight = !sim.isOpen && !!wantGroup && sim.remaining(wantGroup) === 0;
+      for (i = 0; i < sim.balls.length; i++) {
+        var eb = sim.balls[i];
+        if (eb === cue || eb.kind !== 'object' || eb.pocketed) continue;
+        if (onEight) { if (eb.num !== 8) continue; }
+        else if (wantGroup) { if (eb.group !== wantGroup) continue; }
+        else if (eb.num === 8) continue;
+        var ed = Math.hypot(eb.x - cue.x, eb.z - cue.z);
+        if (ed < best) { best = ed; target = eb; }
+      }
+      if (!target) {
+        for (i = 0; i < sim.balls.length; i++) {
+          var fb = sim.balls[i];
+          if (fb === cue || fb.kind !== 'object' || fb.pocketed) continue;
+          var fd = Math.hypot(fb.x - cue.x, fb.z - cue.z);
+          if (fd < best) { best = fd; target = fb; }
+        }
+      }
+    } else {
+      for (i = 0; i < sim.balls.length; i++) {
+        var b = sim.balls[i];
+        if (b === cue || b.kind !== 'red') continue;
+        var d = Math.hypot(b.x - cue.x, b.z - cue.z);
+        if (d < best) { best = d; target = b; }
+      }
+      if (!target) {
+        for (i = 0; i < sim.balls.length; i++) { if (sim.balls[i] !== cue) { target = sim.balls[i]; break; } }
+      }
     }
     S.aim.angle = target ? Math.atan2(target.z - cue.z, target.x - cue.x) : 0;
     S.aim.view = S.aim.angle;
@@ -1468,6 +1783,10 @@
       SFX.ball(evt.impact, evt.cue);
     } else if (evt.type === 'cushion') {
       SFX.cushion(evt.impact);
+    } else if (evt.type === 'pocket') {
+      SFX.pocket(evt.cue);
+      startSink(evt);
+      if (isEightCfg()) { updateHudScores(); updateStatsChip(); }
     } else if (evt.type === 'result') {
       onResult(evt.result);
     } else if (evt.type === 'point') {
@@ -1483,9 +1802,12 @@
     updateHudScores();
     recordStats(res);
     var practice = c.mode === 'practice';
+    var eight = res.type === 'eight';
 
-    if (res.scored && !practice) popScore(res.scorer, '+1', 'gold');
-    if (res.foul && res.penalty < 0) popScore(res.turnBefore, '−1', 'red');
+    if (!eight) {
+      if (res.scored && !practice) popScore(res.scorer, '+1', 'gold');
+      if (res.foul && res.penalty < 0) popScore(res.turnBefore, '−1', 'red');
+    }
 
     if (res.type === 'three') {
       S.finalCushion = { count: res.cushionsAtSecond == null ? res.cushions : res.cushionsAtSecond, met: res.scored };
@@ -1495,6 +1817,10 @@
     updateCushionPill();
 
     var msg = '', kind = 'info';
+    if (eight) {
+      onEightResult(res, practice, c);
+      return;
+    }
     if (practice) {
       if (res.scored) { msg = res.type === 'four' ? '득점! 양 빨간공 성공' : '득점! 3쿠션 성공'; kind = 'good'; }
       else if (res.type === 'four') msg = res.reason === 'opp-cue' ? '상대 수구 접촉 — 파울' : '빗나감 — 다시 시도';
@@ -1537,7 +1863,57 @@
       S.aim.top = 0; S.aim.side = 0; // 득점 후 턴 유지: 각도는 그대로, 당점만 초기화
       syncSpinUI();
     }
-    syncPowerUI(); syncFloatUI();
+    syncPowerUI(); syncFloatUI(); updateStatsChip();
+    setPowerEnabled(canShoot());
+  }
+
+  /* 8볼 샷 결과 연출·다음 샷 준비 */
+  function onEightResult(res, practice, c) {
+    var sim = S.sim;
+    var msg = '', kind = 'info';
+    if (!practice) {
+      if (res.gameOver) popScore(res.winner, '승리', 'gold');
+      else if (res.pots > 0) popScore(res.turnBefore, res.pots + '구', 'gold');
+      else if (res.foul) popScore(res.turnBefore, '파울', 'red');
+    }
+    if (practice) {
+      if (res.pots > 0) { msg = res.eightPotted ? ('8번 포켓! ' + res.pots + '구') : (res.pots + '구 포켓!'); kind = 'good'; }
+      else if (res.scratch) { msg = '스크래치 — 수구를 헤드 자리로 되살렸어요'; kind = 'bad'; }
+      else if (!res.firstHit) { msg = '공을 못 맞힘 — 다시 시도'; kind = 'info'; }
+      else { msg = '포켓 없음 — 다시 시도'; kind = 'info'; }
+    } else if (res.gameOver) {
+      if (res.reason === 'eight-win') { msg = '8번 공 합법 포켓! ' + c.names[res.winner] + ' 승리!'; kind = 'good'; }
+      else if (res.reason === 'eight-scratch') { msg = '8번 + 스크래치 — ' + c.names[res.winner] + ' 승리!'; kind = 'bad'; }
+      else { msg = '8번 조기 포켓 — ' + c.names[res.winner] + ' 승리!'; kind = 'bad'; }
+    } else if (res.foul) {
+      msg = '파울 (' + foulLabel(res.foulReason) + ') — ' + c.names[res.nextTurn] + ' 프리볼';
+      kind = 'bad';
+    } else if (res.assigned) {
+      msg = groupName(res.assigned.group) + ' 배정! ' + c.names[res.assigned.player] + ' · 한 번 더';
+      kind = 'good';
+    } else if (res.keepTurn) {
+      msg = res.pots + '구 포켓! ' + c.names[res.nextTurn] + ' 계속';
+      kind = 'good';
+    } else if (res.openAfter) {
+      msg = (res.isBreak && res.pots > 0 ? '브레이크 ' + res.pots + '구 포켓 — 오픈 유지' : (res.pots > 0 ? '두 그룹 포켓 — 오픈 유지' : (res.isBreak ? '브레이크 완료 — 오픈 테이블' : '노득점'))) + ' · ' + c.names[res.nextTurn] + ' 차례';
+    } else {
+      msg = (res.pots > 0 ? '상대 그룹 포켓 — 턴 넘김' : '노득점') + ' · ' + c.names[res.nextTurn] + ' 차례';
+    }
+    toast(msg, kind, res.gameOver ? 2600 : 2100);
+    if (res.gameOver) {
+      setPowerEnabled(false);
+      S.resultTimer = setTimeout(function () { showResult(res.winner); }, 850);
+      return;
+    }
+    S.aim.power = 0;
+    if (practice) {
+      syncPowerUI(); syncFloatUI(); updateStatsChip(); updateHudScores();
+      setPowerEnabled(true);
+      return;
+    }
+    S.freeBall = res.foul ? { moving: false } : null;
+    autoAim();   // 8볼: 포켓/그룹 변경 후 다음 합법 목표로 자동 조준(당점 초기화)
+    syncPowerUI(); syncFloatUI(); updateStatsChip(); updateHudScores();
     setPowerEnabled(canShoot());
   }
 
@@ -1546,6 +1922,18 @@
     if (!c || !sim) return;
     el.resTitle.textContent = c.names[winner] + ' 승리';
     el.resTitle.dataset.winner = String(winner);
+    if (isEightCfg(c)) {
+      var r = sim.lastResult || {};
+      var line = '승리';
+      if (r.reason === 'eight-win') line = '8번 공 포켓!';
+      else if (r.reason === 'eight-scratch') line = '8번 + 스크래치';
+      else if (r.reason === 'eight-early' || r.reason === 'eight-early-foul') line = '8번 조기 포켓';
+      el.resScore.textContent = line;
+      el.resMeta.textContent = '8볼 · ' + sim.shotIndex + '샷';
+      renderResultStats();
+      openSheet('ovResult');
+      return;
+    }
     el.resScore.textContent = sim.scores[0] + ' : ' + sim.scores[1];
     el.resMeta.textContent = (c.mode === 'four' ? '4구' : '3구') + ' · 목표 ' + c.target + '점 · ' + sim.shotIndex + '샷';
     renderResultStats();
@@ -1602,24 +1990,47 @@
   }
 
   /* ── 시트 열기 ── */
+  function syncQuickModeUI() {
+    var eight = quick.mode === 'eight';
+    el.quickTargetRow.hidden = eight;
+    el.quickCustomRow.hidden = eight || quick.target !== 'free';
+    el.quickHint.textContent = eight
+      ? '가이드선 ON · 시모니스 블루 · 오픈 테이블(첫 합법 포켓으로 솔리드/스트라이프 결정) · P1부터'
+      : '가이드선 ON · 시모니스 블루 · P1(흰공)부터 시작';
+  }
   function openQuick() {
-    fillTargets('quickTarget', quick.mode, quick.target);
-    quick.target = getOpt('quickTarget');
     setOpt('quickMode', quick.mode);
-    el.quickCustomRow.hidden = quick.target !== 'free';
+    if (quick.mode === 'eight') {
+      quick.target = null;
+    } else {
+      quick.target = fillTargets('quickTarget', quick.mode, quick.target || (quick.mode === 'four' ? '10' : '5'));
+    }
+    syncQuickModeUI();
     openSheet('ovQuick');
+  }
+  function syncRoomModeUI() {
+    var eight = room.mode === 'eight';
+    el.roomTargetRow.hidden = eight;
+    el.roomCustomRow.hidden = eight || room.target !== 'free';
+    el.roomFoulRow.hidden = eight;
+    if (el.roomP1Tag) el.roomP1Tag.innerHTML = eight ? '<i class="bdot bdot-cue"></i>P1 · 공용 수구' : '<i class="bdot bdot-white"></i>P1 · 흰공';
+    if (el.roomP2Tag) el.roomP2Tag.innerHTML = eight ? '<i class="bdot bdot-cue"></i>P2 · 공용 수구' : '<i class="bdot bdot-yellow"></i>P2 · 노란공';
+    syncRoomFoulState();
   }
   function openRoom() {
     room.code = genCode();
     el.roomCode.textContent = room.code;
     setOpt('roomMode', room.mode);
-    room.target = fillTargets('roomTarget', room.mode, room.target);
-    el.roomCustomRow.hidden = room.target !== 'free';
+    if (room.mode === 'eight') {
+      room.target = null;
+    } else {
+      room.target = fillTargets('roomTarget', room.mode, room.target || (room.mode === 'four' ? '10' : '5'));
+    }
     setOpt('roomFoul', room.foul);
     setOpt('roomCloth', room.cloth);
     setOpt('roomGuide', room.guide);
     setOpt('roomCue', S.cueSkin);
-    syncRoomFoulState();
+    syncRoomModeUI();
     openSheet('ovRoom');
   }
   function openSettings() {
@@ -1632,16 +2043,29 @@
   }
   function openLayout() {
     var isThree = !!(S.config && S.config.mode === 'practice' && S.config.practiceType === 'three');
+    var isEightPrac = !!(S.config && S.config.mode === 'practice' && S.config.practiceType === 'eight');
     var prs = el.ovLayout.querySelectorAll('[data-preset]');
     for (var i = 0; i < prs.length; i++) prs[i].disabled = !isThree;
-    el.layoutHint.textContent = isThree
-      ? '프리셋을 고르면 공이 그 자리로 옮겨져요. 공이 멈춘 뒤에 누르세요.'
-      : '프리셋은 3구 연습 전용이에요. 지금은 배치 리셋·되돌리기만 쓸 수 있어요.';
+    if (isEightPrac) {
+      el.layoutKicker.textContent = '8-BALL RACK';
+      el.layoutTitle.textContent = '8볼 랙';
+      el.layoutHint.textContent = '8볼 연습은 턴·승패 없이 삼각 랙을 다시 세워(삼각 랙 리셋) 공을 넣어 볼 수 있어요. 공이 멈춘 뒤에 누르세요.';
+      el.btnLayoutResetLabel.textContent = '↺ 삼각 랙 리셋';
+      el.btnLayoutResetSub.textContent = '15공 삼각 랙을 처음 자리로';
+    } else {
+      el.layoutKicker.textContent = '3-CUSHION LAYOUT';
+      el.layoutTitle.textContent = '3쿠션 배치';
+      el.layoutHint.textContent = isThree
+        ? '프리셋을 고르면 공이 그 자리로 옮겨져요. 공이 멈춘 뒤에 누르세요.'
+        : '프리셋은 3구 연습 전용이에요. 지금은 배치 리셋·되돌리기만 쓸 수 있어요.';
+      el.btnLayoutResetLabel.textContent = '↺ 배치 리셋';
+      el.btnLayoutResetSub.textContent = '처음(초구) 자리로';
+    }
     el.btnLayoutUndo.disabled = !(S.undoState && S.sim && S.sim.state === 'aim');
     openSheet('ovLayout');
   }
   function syncRoomFoulState() {
-    var dis = room.mode === 'three';
+    var dis = room.mode === 'three' || room.mode === 'eight';
     el.roomFoul.setAttribute('aria-disabled', dis ? 'true' : 'false');
     var bs = el.roomFoul.querySelectorAll('.opt');
     for (var i = 0; i < bs.length; i++) bs[i].disabled = dis;
@@ -1656,8 +2080,9 @@
   /* ── 시트 옵션 바인딩 ── */
   bindOpts('quickMode', function (v) {
     quick.mode = v;
-    quick.target = fillTargets('quickTarget', v, v === 'four' ? '10' : '5');
-    el.quickCustomRow.hidden = quick.target !== 'free';
+    if (v === 'eight') { quick.target = null; }
+    else { quick.target = fillTargets('quickTarget', v, v === 'four' ? '10' : '5'); }
+    syncQuickModeUI();
   });
   bindOpts('quickTarget', function (v) {
     quick.target = v;
@@ -1665,9 +2090,9 @@
   });
   bindOpts('roomMode', function (v) {
     room.mode = v;
-    room.target = fillTargets('roomTarget', v, v === 'four' ? '10' : '5');
-    el.roomCustomRow.hidden = room.target !== 'free';
-    syncRoomFoulState();
+    if (v === 'eight') { room.target = null; }
+    else { room.target = fillTargets('roomTarget', v, v === 'four' ? '10' : '5'); }
+    syncRoomModeUI();
   });
   bindOpts('roomTarget', function (v) {
     room.target = v;
@@ -1719,16 +2144,18 @@
 
   el.quickStart.addEventListener('click', function () {
     var t = getOpt('quickTarget');
-    var target = t === 'free' ? readCustom('quickCustom') : parseInt(t, 10);
+    var is8 = quick.mode === 'eight';
+    var target = is8 ? 0 : (t === 'free' ? readCustom('quickCustom') : parseInt(t, 10));
     startMatch({
-      mode: quick.mode, target: target, foulRule: 'minus1', cloth: 'blue', guide: true,
+      mode: quick.mode, target: target, foulRule: quick.mode === 'four' ? 'minus1' : 'none', cloth: 'blue', guide: true,
       names: ['플레이어 1', '플레이어 2'], roomCode: null
     });
   });
 
   el.roomStart.addEventListener('click', function () {
     var t = getOpt('roomTarget');
-    var target = t === 'free' ? readCustom('roomCustom') : parseInt(t, 10);
+    var is8 = room.mode === 'eight';
+    var target = is8 ? 0 : (t === 'free' ? readCustom('roomCustom') : parseInt(t, 10));
     var n1 = (el.roomP1.value || '').trim().slice(0, 10) || '플레이어 1';
     var n2 = (el.roomP2.value || '').trim().slice(0, 10) || '플레이어 2';
     startMatch({
@@ -1802,10 +2229,11 @@
     if (!S.freeBall) return;
     if (!S.freeBall.moving) {
       S.freeBall.moving = true;
-      toast('테이블을 눌러 수구를 옮기세요 (다른 공과 겹치면 자동으로 붙어서 밀려나요)', 'info', 2400);
+      toast('테이블을 눌러 수구를 옮기세요 (다른 공·포켓과 겹치면 안 돼요)', 'info', 2400);
     } else {
       S.freeBall = null;
       S.sim.lastResult = null;
+      if (isEightSim()) autoAim();
       toast('프리볼 배치 완료', 'good', 1200);
     }
     syncFloatUI();
@@ -2055,7 +2483,7 @@
       var pushed = false;
       for (i = 0; i < S.sim.balls.length; i++) {
         var b = S.sim.balls[i];
-        if (b === cue) continue;
+        if (b === cue || b.pocketed) continue;
         var dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz);
         if (d < minD) {
           if (d < 1e-5) { dx = 1; dz = 0; d = 1; }
@@ -2067,10 +2495,16 @@
     }
     var ok = true;
     for (i = 0; i < S.sim.balls.length; i++) {
-      var bb = S.sim.balls[i]; if (bb === cue) continue;
+      var bb = S.sim.balls[i]; if (bb === cue || bb.pocketed) continue;
       if (Math.hypot(x - bb.x, z - bb.z) < 2 * R - 1e-6) { ok = false; break; }
     }
-    if (!ok) { toast('다른 공과 겹치지 않는 자리로 옮겨 주세요', 'info', 1300); return; }
+    if (ok && isEightSim()) {
+      for (i = 0; i < BP.POCKETS.length; i++) {
+        var pk = BP.POCKETS[i];
+        if (Math.hypot(x - pk.x, z - pk.z) < pk.r + R * 0.55) { ok = false; break; }
+      }
+    }
+    if (!ok) { toast('다른 공·포켓과 겹치지 않는 자리로 옮겨 주세요', 'info', 1300); return; }
     cue.x = x; cue.z = z; cue.vx = 0; cue.vz = 0;
     cue.top = 0; cue.side = 0;
     S.sim.lastResult = null;
@@ -2097,6 +2531,14 @@
     var s = (W - 2 * m) / (T.halfX * 2);
     function px(x) { return W / 2 + x * s; }
     function py(z) { return H / 2 + z * s; }
+    var eightPip = isEightSim();
+    if (eightPip) {
+      ctx.fillStyle = '#05070a';
+      for (var pp = 0; pp < BP.POCKETS.length; pp++) {
+        var pk = BP.POCKETS[pp];
+        ctx.beginPath(); ctx.arc(px(pk.x), py(pk.z), pk.kind === 'corner' ? 5 : 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
     if (S.trailOn && S.trail.length > 1) {
       ctx.strokeStyle = 'rgba(251,191,36,.6)'; ctx.lineWidth = 1.5; ctx.beginPath();
       for (var ti = 0; ti < S.trail.length; ti++) {
@@ -2121,14 +2563,33 @@
         ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.arc(px(pr.ghost.x), py(pr.ghost.z), Math.max(4, T.R * s), 0, Math.PI * 2); ctx.stroke();
       }
+      if (pr.pocket != null && pr.end) {
+        ctx.strokeStyle = '#FBBF24'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(px(pr.end.x), py(pr.end.z), 4.5, 0, Math.PI * 2); ctx.stroke();
+      }
     }
     for (var i = 0; i < sim.balls.length; i++) {
       var b = sim.balls[i];
-      var col = b.color === 'white' ? '#F4F0E5' : b.color === 'yellow' ? '#F2B81E' : '#DC2626';
+      if (b.pocketed) continue;
+      var col = b.color === 'white' ? '#F4F0E5' : b.color === 'yellow' ? '#F2B81E' : b.color === 'red' ? '#DC2626' : (b.num === 0 ? '#F4F0E5' : POOL_COLOR[b.num]);
       var rr = Math.max(5, T.R * s * 1.15);
       ctx.beginPath(); ctx.arc(px(b.x), py(b.z), rr, 0, Math.PI * 2);
-      ctx.fillStyle = col; ctx.fill();
-      ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.stroke();
+      if (eightPip && b.kind === 'object') {
+        if (b.num === 8) {
+          ctx.fillStyle = '#17181c'; ctx.fill();
+          ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.stroke();
+        } else if (b.group === 'stripe') {
+          ctx.fillStyle = '#F4F0E5'; ctx.fill();
+          ctx.lineWidth = 2.2; ctx.strokeStyle = col; ctx.stroke();
+          ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.stroke();
+        } else {
+          ctx.fillStyle = col; ctx.fill();
+          ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = col; ctx.fill();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.stroke();
+      }
     }
   }
 
@@ -2150,6 +2611,37 @@
       var b = sim.balls[i];
       var rec = ballMap.get(b.uid);
       if (!rec) continue;
+      if (b.pocketed) {
+        // 포켓으로 낙하 중
+        var sk = null;
+        for (var s = 0; s < sinks.length; s++) if (sinks[s].uid === b.uid) { sk = sinks[s]; break; }
+        if (sk) {
+          sk.t += dt;
+          var p = Math.min(sk.t / sk.dur, 1);
+          var e = p * p * (3 - 2 * p);
+          var sx = sk.x0 + (sk.px - sk.x0) * e, sz = sk.z0 + (sk.pz - sk.z0) * e;
+          rec.mesh.visible = true;
+          rec.mesh.position.set(sx, T.R - e * (T.R + 0.085), sz);
+          rec.mesh.scale.setScalar(1 - 0.26 * e);
+          rec.mesh.rotateX(dt * 7 * (p < 0.8 ? 1 : 0));
+          rec.blob.visible = p < 0.2;
+          if (rec.blob.visible) rec.blob.position.set(sx, 0.0016, sz);
+          if (p >= 1) {
+            rec.mesh.visible = false; rec.blob.visible = false; rec.hidden = true; rec.mesh.scale.setScalar(1);
+            sinks = sinks.filter(function (s2) { return s2.uid !== b.uid; });
+          }
+        } else if (!rec.hidden) {
+          rec.mesh.visible = false; rec.blob.visible = false; rec.hidden = true;
+        }
+        continue;
+      }
+      // 테이블 위의 공(낙하 중이었다가 되살아난 수구 포함)
+      if (rec.hidden || !rec.mesh.visible) {
+        var had = false;
+        for (var s3 = 0; s3 < sinks.length; s3++) if (sinks[s3].uid === b.uid) had = true;
+        if (had) sinks = sinks.filter(function (s4) { return s4.uid !== b.uid; });
+        rec.mesh.visible = true; rec.blob.visible = true; rec.mesh.scale.setScalar(1); rec.hidden = false;
+      }
       rec.mesh.position.set(b.x, T.R, b.z);
       rec.blob.position.set(b.x, 0.0016, b.z);
       var sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
@@ -2284,15 +2776,17 @@
       ctxLost: ctxLost, ctxRestores: ctxRestores, ctxTrace: ctxTrace.slice(-8),
       camera: { mode: S.camMode, pos: [camera.position.x, camera.position.y, camera.position.z], fov: camera.fov, aspect: camera.aspect },
       config: S.config ? JSON.parse(JSON.stringify(S.config)) : null,
-      stats: S.stats ? JSON.parse(JSON.stringify({ innings: S.stats.innings, run: S.stats.run, highRun: S.stats.highRun, fouls: S.stats.fouls, shots: S.stats.shots, bestRunP: S.stats.bestRunP, log: S.stats.log.slice(-8) })) : null
+      eight: isEightCfg(),
+      stats: S.stats ? JSON.parse(JSON.stringify({ innings: S.stats.innings, run: S.stats.run, highRun: S.stats.highRun, fouls: S.stats.fouls, shotsBy: S.stats.shotsBy, shots: S.stats.shots, bestRunP: S.stats.bestRunP, log: S.stats.log.slice(-8) })) : null
     };
     if (sim) {
       out.sim = {
         mode: sim.mode, practiceType: sim.practiceType, state: sim.state, turn: sim.turn,
         scores: sim.scores.slice(), practiceHits: sim.practiceHits, practiceShots: sim.practiceShots, shotIndex: sim.shotIndex,
         winner: sim.winner, target: sim.target, foulRule: sim.foulRule,
+        groups: sim.groups ? sim.groups.slice() : null, isOpen: sim.isOpen, ballInHand: sim.ballInHand,
         tableType: sim.mode === 'practice' ? sim.practiceType : sim.mode,
-        balls: sim.balls.map(function (b) { return { id: b.id, kind: b.kind, x: b.x, z: b.z, vx: b.vx, vz: b.vz, top: b.top, side: b.side }; }),
+        balls: sim.balls.map(function (b) { return { id: b.id, kind: b.kind, num: b.num, group: b.group, x: b.x, z: b.z, vx: b.vx, vz: b.vz, top: b.top, side: b.side, pocketed: !!b.pocketed }; }),
         track: sim.track ? { cushions: sim.track.cushions, hitOrder: sim.track.hitOrder.slice(), cushionsAtHit: sim.track.cushionsAtHit.slice(), oppCueHit: sim.track.oppCueHit } : null,
         cushionUI: { count: sim.track ? sim.cushionDisplay().count : 0, met: sim.track ? sim.cushionDisplay().met : false },
         lastResult: sim.lastResult ? JSON.parse(JSON.stringify(sim.lastResult)) : null

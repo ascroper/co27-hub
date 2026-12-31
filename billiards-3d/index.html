@@ -12,12 +12,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon.png">
-<meta name="description" content="당구 한판 3D — 한 폰으로 즐기는 정통 캐롬 4구·3구 3D 웹 당구. 진짜 물리, 당점, 쓰리쿠션 카운트.">
-<meta property="og:title" content="당구 한판 3D — 4구·3구 캐롬">
-<meta property="og:description" content="한 폰으로 즐기는 정통 캐롬 4구·3구. Three.js 3D, 밀어치기·끌어치기·좌우 회전, 실시간 쿠션 카운트.">
+<meta name="description" content="당구 한판 3D — 한 폰으로 즐기는 정통 캐롬 4구·3구 + 8볼 포켓볼 3D 웹 당구. 진짜 물리, 당점, 쓰리쿠션, 8볼 규칙.">
+<meta property="og:title" content="당구 한판 3D — 4구·3구 캐롬 · 8볼 포켓볼">
+<meta property="og:description" content="한 폰으로 즐기는 정통 캐롬 4구·3구와 8볼 포켓볼. Three.js 3D, 밀어치기·끌어치기·좌우 회전, 실시간 쿠션 카운트, 8볼 그룹·프리볼·승패.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="assets/icon-512.png">
-<title>당구 한판 3D — 4구·3구 캐롬</title>
+<title>당구 한판 3D — 4구·3구 캐롬 · 8볼 포켓볼</title>
 <style>
 :root{
   --bg:#0D1117; --bg0:#090D13; --bg2:#111827;
@@ -92,6 +92,33 @@ body.practice .pcard.active .psub::after{content:none;}
 .cushionPill.mid{background:rgba(251,191,36,.20);}
 body.practice .pcard.p2{display:none;}
 body.practice .hudCenter{max-width:150px;}
+
+/* ───────────── 8볼 전용 HUD (그룹 라벨 · 남은 공 미니 도트 · 8번 공략!) ───────────── */
+.bdot-cue{background:radial-gradient(circle at 35% 30%, #ffffff, #ebe6d8 62%, #b9b3a4);}
+.pballs{display:flex; gap:1px; margin-top:2px; align-items:center; justify-content:flex-start; min-height:13px;}
+.pcard.p2 .pballs{justify-content:flex-end;}
+.pdot{
+  display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
+  width:13px; height:13px; border-radius:50%; overflow:hidden;
+  font-size:7px; font-weight:900; line-height:1; letter-spacing:-.05em; font-variant-numeric:tabular-nums;
+  box-shadow:0 0 0 1px rgba(255,255,255,.18); text-shadow:0 1px 1px rgba(0,0,0,.35);
+}
+.pdot.solid{background:var(--pc,#888); color:#fff;}
+.pdot.stripe{background:linear-gradient(180deg, var(--pc,#1E4FC2) 0 27%, #f4f0e5 27% 73%, var(--pc,#1E4FC2) 73% 100%); color:#101010; text-shadow:none;}
+.pdot.done{opacity:.2; filter:grayscale(.85); text-decoration:line-through;}
+body.eight .pscore{display:none;}
+body.eight .pname{font-size:12.5px;}
+body.eight .psub{font-size:10.5px;}
+.psub.gold{color:var(--gold); font-weight:900;}
+body.eight .pcard .pinfo{gap:0;}
+body.practice.eight .pcard.p1 .pscore{display:block; font-size:24px;}
+body.practice.eight .pcard.p1 .pinfo{flex-direction:row; align-items:baseline; gap:6px;}
+body.practice.eight .pballs{display:none;}
+body.eight .winScore{font-size:clamp(30px, 8.6vw, 46px); letter-spacing:-.03em;}
+#resStats.eight .stRow{grid-template-columns:minmax(76px,1.5fr) minmax(0,1.2fr) minmax(0,.85fr) minmax(0,.7fr);}
+#resStats.eight .stV{font-size:14px; white-space:nowrap;}
+#statTable.eight .stRow{grid-template-columns:minmax(66px,1.2fr) minmax(0,1.15fr) repeat(4,minmax(0,.78fr));}
+#statTable.eight .stV{font-size:13px; white-space:nowrap;}
 
 /* ───────────── STAGE (3D 캔버스) ───────────── */
 #stage{position:relative; min-height:0; overflow:hidden; background:#0D1117;}
@@ -337,7 +364,8 @@ body.practice #toast{top:110px;}
 .howTo ul{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px;}
 .howTo li{font-size:13px; line-height:1.5; color:var(--soft);}
 .howTo li b{display:inline-block; min-width:38px; color:var(--ivory);}
-.resultSheet{display:flex; align-items:center; justify-content:center;}
+.resultSheet{display:flex; flex-direction:column; align-items:center; justify-content:flex-start;}
+.resultSheet .sheetInner{margin-top:auto; margin-bottom:auto;}
 .resultInner{text-align:center; align-items:center; gap:8px;}
 .winTitle{margin:6px 0 0; font-size:34px; font-weight:900; letter-spacing:-.03em; line-height:1.1;}
 .winTitle em{font-style:normal; color:var(--gold);}
@@ -475,6 +503,14 @@ body.practice #toast{top:110px;}
   .winScore{font-size:46px;}
   .winTitle{font-size:26px;}
   .customWrap input{height:44px;}
+  .pballs{margin-top:1px; min-height:12px; gap:1px;}
+  .pdot{width:12px; height:12px; font-size:6px;}
+  body.eight .pname{font-size:11.5px;}
+  body.eight .psub{font-size:10px;}
+}
+@media (max-width:389px){
+  body.eight .pdot{width:12px; height:12px; font-size:6px;}
+  body.eight .pcard{gap:4px; padding-left:2px; padding-right:2px;}
 }
 @media (max-width:389px){
   .dBtn{width:46px;}
@@ -503,8 +539,8 @@ body.practice #toast{top:110px;}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
     </button>
     <div class="pcard p1 active" id="p1card">
-      <span class="bdot bdot-white" aria-hidden="true"></span>
-      <div class="pinfo"><span class="pname" id="p1name">플레이어 1</span><span class="psub" id="p1sub">흰공</span></div>
+      <span class="bdot bdot-white" id="p1dot" aria-hidden="true"></span>
+      <div class="pinfo"><span class="pname" id="p1name">플레이어 1</span><span class="psub" id="p1sub">흰공</span><span class="pballs" id="p1balls" hidden></span></div>
       <span class="pscore" id="p1score">0</span>
     </div>
     <div class="hudCenter">
@@ -513,8 +549,8 @@ body.practice #toast{top:110px;}
     </div>
     <div class="pcard p2" id="p2card">
       <span class="pscore" id="p2score">0</span>
-      <div class="pinfo"><span class="pname" id="p2name">플레이어 2</span><span class="psub">노란공</span></div>
-      <span class="bdot bdot-yellow" aria-hidden="true"></span>
+      <div class="pinfo"><span class="pname" id="p2name">플레이어 2</span><span class="psub" id="p2sub">노란공</span><span class="pballs" id="p2balls" hidden></span></div>
+      <span class="bdot bdot-yellow" id="p2dot" aria-hidden="true"></span>
     </div>
   </header>
 
@@ -597,9 +633,9 @@ body.practice #toast{top:110px;}
       <span>CAROM LOUNGE · 3D</span>
     </div>
     <div class="titleBlock">
-      <p class="titleKicker">한 폰으로 즐기는 정통 캐롬</p>
+      <p class="titleKicker">한 폰으로 즐기는 정통 캐롬 &amp; 8볼</p>
       <h1 class="title">당구 한판<span class="t3d">3D</span></h1>
-      <p class="titleSub">4구 · 3구 — 쿠션·당점까지 진짜 물리</p>
+      <p class="titleSub">4구 · 3구 · 8볼 포켓볼 — 쿠션·당점까지 진짜 물리</p>
     </div>
     <nav class="menuList" aria-label="게임 모드">
       <button class="menuRow primary" id="mQuick">
@@ -609,12 +645,12 @@ body.practice #toast{top:110px;}
       </button>
       <button class="menuRow" id="mRoom">
         <span class="mi">02</span>
-        <span class="mt"><b>방 만들기</b><i>4자리 코드 · 규칙·천 색·이름 설정</i></span>
+        <span class="mt"><b>방 만들기</b><i>4자리 코드 · 4구/3구/8볼 · 규칙·천 색·이름</i></span>
         <span class="arr" aria-hidden="true">→</span>
       </button>
       <button class="menuRow" id="mPractice">
         <span class="mi">03</span>
-        <span class="mt"><b>혼자 연습</b><i>3쿠션 · 당점 · 자유 연습</i></span>
+        <span class="mt"><b>혼자 연습</b><i>3쿠션 · 4구 · 8볼 포켓볼</i></span>
         <span class="arr" aria-hidden="true">→</span>
       </button>
     </nav>
@@ -629,15 +665,16 @@ body.practice #toast{top:110px;}
       <div><p class="sKicker">PASS &amp; PLAY</p><h2>한 폰 2인용</h2></div>
       <button class="xBtn" data-close="ovQuick" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
-    <p class="sheetLead">한 핸드폰을 번갈아 들고 P1(흰공) · P2(노란공)가 치는 패스 앤 플레이.</p>
+    <p class="sheetLead">한 핸드폰을 번갈아 들고 치는 패스 앤 플레이. 4구·3구는 P1(흰공) · P2(노란공), 8볼은 한 개의 흰 수구를 번갈아 칩니다.</p>
     <div class="setList">
       <div class="setRow"><span class="sLabel">경기 방식</span>
         <div class="opts" id="quickMode" role="group" aria-label="경기 방식">
           <button class="opt on" data-val="four">4구</button>
           <button class="opt" data-val="three">3구</button>
+          <button class="opt" data-val="eight">8볼</button>
         </div>
       </div>
-      <div class="setRow"><span class="sLabel">목표 점수</span><div class="opts" id="quickTarget" role="group" aria-label="목표 점수"></div></div>
+      <div class="setRow" id="quickTargetRow"><span class="sLabel">목표 점수</span><div class="opts" id="quickTarget" role="group" aria-label="목표 점수"></div></div>
       <div class="setRow" id="quickCustomRow" hidden><span class="sLabel">직접 입력</span>
         <div class="customWrap">
           <button class="stepBtn" id="quickMinus" aria-label="목표 점수 1점 줄이기">−</button>
@@ -667,9 +704,10 @@ body.practice #toast{top:110px;}
         <div class="opts" id="roomMode" role="group" aria-label="경기 방식">
           <button class="opt on" data-val="four">4구</button>
           <button class="opt" data-val="three">3구</button>
+          <button class="opt" data-val="eight">8볼</button>
         </div>
       </div>
-      <div class="setRow"><span class="sLabel">목표 점수</span><div class="opts" id="roomTarget" role="group" aria-label="목표 점수"></div></div>
+      <div class="setRow" id="roomTargetRow"><span class="sLabel">목표 점수</span><div class="opts" id="roomTarget" role="group" aria-label="목표 점수"></div></div>
       <div class="setRow" id="roomCustomRow" hidden><span class="sLabel">직접 입력</span>
         <div class="customWrap">
           <button class="stepBtn" id="roomMinus" aria-label="목표 점수 1점 줄이기">−</button>
@@ -677,7 +715,7 @@ body.practice #toast{top:110px;}
           <button class="stepBtn" id="roomPlus" aria-label="목표 점수 1점 늘리기">+</button>
         </div>
       </div>
-      <div class="setRow"><span class="sLabel">파울 규칙</span>
+      <div class="setRow" id="roomFoulRow"><span class="sLabel">파울 규칙</span>
         <div class="opts" id="roomFoul" role="group" aria-label="파울 규칙">
           <button class="opt on" data-val="minus1">−1점</button>
           <button class="opt" data-val="none">점수 유지</button>
@@ -705,8 +743,8 @@ body.practice #toast{top:110px;}
       </div>
       <div class="setRow col"><span class="sLabel">플레이어</span>
         <div class="nameWrap">
-          <label class="nameField"><span class="nfTag"><i class="bdot bdot-white"></i>P1 · 흰공</span><input id="roomP1" type="text" maxlength="10" placeholder="플레이어 1" autocomplete="off" enterkeyhint="done"></label>
-          <label class="nameField"><span class="nfTag"><i class="bdot bdot-yellow"></i>P2 · 노란공</span><input id="roomP2" type="text" maxlength="10" placeholder="플레이어 2" autocomplete="off" enterkeyhint="done"></label>
+          <label class="nameField"><span class="nfTag" id="roomP1Tag"><i class="bdot bdot-white"></i>P1 · 흰공</span><input id="roomP1" type="text" maxlength="10" placeholder="플레이어 1" autocomplete="off" enterkeyhint="done"></label>
+          <label class="nameField"><span class="nfTag" id="roomP2Tag"><i class="bdot bdot-yellow"></i>P2 · 노란공</span><input id="roomP2" type="text" maxlength="10" placeholder="플레이어 2" autocomplete="off" enterkeyhint="done"></label>
         </div>
       </div>
     </div>
@@ -722,12 +760,13 @@ body.practice #toast{top:110px;}
       <div><p class="sKicker">SOLO PRACTICE</p><h2>혼자 연습</h2></div>
       <button class="xBtn" data-close="ovPractice" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
-    <p class="sheetLead">턴 제한 없이 당점·회전·쓰리쿠션을 연습해. 공이 멈추면 왼쪽 위 <b>배치</b>에서 프리셋(초구·옆돌리기·앞돌리기)이나 리셋을 고르고, <b>↩ 되돌리기</b>로 방금 샷을 되돌릴 수 있어.</p>
+    <p class="sheetLead">턴 제한 없이 캐롬(3쿠션·4구)이나 8볼(포켓볼)을 연습해. 공이 멈추면 왼쪽 위 <b>배치</b>에서 3쿠션 프리셋(초구·옆돌리기·앞돌리기)이나 <b>삼각 랙 리셋</b>을 고르고, <b>↩ 되돌리기</b>로 방금 샷을 되돌릴 수 있어.</p>
     <div class="setList">
       <div class="setRow"><span class="sLabel">연습 종류</span>
         <div class="opts" id="pracMode" role="group" aria-label="연습 종류">
           <button class="opt on" data-val="three">3구 · 쓰리쿠션</button>
           <button class="opt" data-val="four">4구 · 양 빨공</button>
+          <button class="opt" data-val="eight">8볼 · 포켓볼</button>
         </div>
       </div>
       <div class="setRow col"><span class="sLabel">테이블 천</span>
@@ -874,7 +913,7 @@ body.practice #toast{top:110px;}
 <section id="ovLayout" class="overlay sheet" hidden aria-label="3쿠션 배치">
   <div class="sheetInner">
     <header class="sheetHead">
-      <div><p class="sKicker">3-CUSHION LAYOUT</p><h2>3쿠션 배치</h2></div>
+      <div><p class="sKicker" id="layoutKicker">3-CUSHION LAYOUT</p><h2 id="layoutTitle">3쿠션 배치</h2></div>
       <button class="xBtn" data-close="ovLayout" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
     <p class="hintLine" id="layoutHint">프리셋을 고르면 공이 그 자리로 옮겨져요. 프리셋은 3구 연습 전용이에요.</p>
@@ -883,7 +922,7 @@ body.practice #toast{top:110px;}
       <button class="menuBtn" data-preset="side"><b>옆돌리기</b><span>장쿠션을 옆으로 돌려 치기</span></button>
       <button class="menuBtn" data-preset="front"><b>앞돌리기</b><span>앞쿠션을 먼저 맞히고 돌기</span></button>
       <button class="menuBtn" id="btnLayoutUndo"><b>↩ 방금 샷 되돌리기</b><span>Undo</span></button>
-      <button class="menuBtn" id="btnLayoutReset"><b>↺ 배치 리셋</b><span>처음(초구) 자리로</span></button>
+      <button class="menuBtn" id="btnLayoutReset"><b id="btnLayoutResetLabel">↺ 배치 리셋</b><span id="btnLayoutResetSub">처음(초구) 자리로</span></button>
     </div>
     <button class="ghostBtn" id="layoutClose">닫기</button>
   </div>
