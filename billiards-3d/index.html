@@ -6,28 +6,29 @@
 <meta name="theme-color" content="#0D1117">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="당구 한판 3D">
+<meta name="apple-mobile-web-app-title" content="당구">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="application-name" content="당구 한판 3D">
+<meta name="application-name" content="당구">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon.png">
-<meta name="description" content="당구 한판 3D — 한 폰으로 즐기는 정통 캐롬 4구·3구 + 8볼 포켓볼 3D 웹 당구. 진짜 물리, 당점, 쓰리쿠션, 8볼 규칙.">
-<meta property="og:title" content="당구 한판 3D — 4구·3구 캐롬 · 8볼 포켓볼">
-<meta property="og:description" content="한 폰으로 즐기는 정통 캐롬 4구·3구와 8볼 포켓볼. Three.js 3D, 밀어치기·끌어치기·좌우 회전, 실시간 쿠션 카운트, 8볼 그룹·프리볼·승패.">
+<meta name="description" content="당구 — 한 폰으로 즐기는 4구·3구 캐롬과 8볼 포켓볼. 진짜 물리, 당점, 쓰리쿠션, 8볼 규칙.">
+<meta property="og:title" content="당구">
+<meta property="og:description" content="한 폰으로 즐기는 4구·3구 캐롬과 8볼 포켓볼. 진짜 물리, 당점, 쓰리쿠션, 8볼 그룹·프리볼·승패.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="assets/icon-512.png">
-<title>당구 한판 3D — 4구·3구 캐롬 · 8볼 포켓볼</title>
+<title>당구</title>
 <style>
 :root{
   --bg:#0D1117; --bg0:#090D13; --bg2:#111827;
-  --ivory:#F8FAFC; --soft:#CBD5E1; --muted:#94A3B8; --dim:#64748B;
+  --ivory:#F8FAFC; --soft:#CBD5E1; --muted:#94A3B8; --dim:#94A3B8;
   --red:#DC2626; --red2:#991B1B; --gold:#FBBF24; --gold2:#D99A0B;
   --line:rgba(248,250,252,.10); --line2:rgba(248,250,252,.20);
   --panel:rgba(13,17,23,.82);
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
   --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  --spin-mini:52px;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 [hidden]{display:none !important;}
@@ -57,11 +58,14 @@ input{font-family:inherit;}
 .hudMenu svg{width:20px; height:20px;}
 .pcard{
   position:relative; flex:1 1 0; min-width:0; display:flex; align-items:center; gap:5px;
-  padding:2px 4px; min-height:46px; opacity:.5; transition:opacity .25s ease; overflow:hidden;
+  padding:2px 4px; min-height:46px; overflow:hidden;
   border-left:2px solid transparent; border-radius:2px;
 }
 .pcard.p2{flex-direction:row-reverse; border-left:0; border-right:2px solid transparent; text-align:right;}
-.pcard.active{opacity:1;}
+.pcard:not(.active) .pname{opacity:.5;}
+.pcard:not(.active) .psub{opacity:.62; color:#E2E8F0;}
+.pcard:not(.active) .pscore{opacity:.5;}
+.pname,.psub,.pscore{transition:opacity .25s ease;}
 .pcard.p1.active{border-left-color:var(--gold); background:linear-gradient(90deg, rgba(251,191,36,.09), rgba(251,191,36,0) 70%);}
 .pcard.p2.active{border-right-color:var(--gold); background:linear-gradient(270deg, rgba(251,191,36,.09), rgba(251,191,36,0) 70%);}
 .bdot{flex:0 0 auto; width:13px; height:13px; border-radius:50%; display:inline-block; box-shadow:inset -2px -2px 3px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.18);}
@@ -95,24 +99,37 @@ body.practice .hudCenter{max-width:150px;}
 
 /* ───────────── 8볼 전용 HUD (그룹 라벨 · 남은 공 미니 도트 · 8번 공략!) ───────────── */
 .bdot-cue{background:radial-gradient(circle at 35% 30%, #ffffff, #ebe6d8 62%, #b9b3a4);}
-.pballs{display:flex; gap:1px; margin-top:2px; align-items:center; justify-content:flex-start; min-height:13px;}
+.pballs{display:flex; gap:1px; margin-top:2px; align-items:center; justify-content:flex-start; min-height:15px;}
 .pcard.p2 .pballs{justify-content:flex-end;}
 .pdot{
   display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;
-  width:13px; height:13px; border-radius:50%; overflow:hidden;
-  font-size:7px; font-weight:900; line-height:1; letter-spacing:-.05em; font-variant-numeric:tabular-nums;
+  width:15px; height:15px; border-radius:50%; overflow:hidden;
+  font-size:8.5px; font-weight:900; line-height:1; letter-spacing:-.05em; font-variant-numeric:tabular-nums;
   box-shadow:0 0 0 1px rgba(255,255,255,.18); text-shadow:0 1px 1px rgba(0,0,0,.35);
 }
 .pdot.solid{background:var(--pc,#888); color:#fff;}
 .pdot.stripe{background:linear-gradient(180deg, var(--pc,#1E4FC2) 0 27%, #f4f0e5 27% 73%, var(--pc,#1E4FC2) 73% 100%); color:#101010; text-shadow:none;}
-.pdot.done{opacity:.2; filter:grayscale(.85); text-decoration:line-through;}
+body.eight .pcard:not(.active) .pdot{opacity:.82;}
+.pdot.done{opacity:.42 !important; filter:grayscale(.85); text-decoration:line-through; text-decoration-thickness:2px;}
+/* 8볼 카드: [아바타][이름] / [그룹 라벨] / [도트 7개 — 카드 전체 폭] 3줄 */
+body.eight .pcard{display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto; column-gap:5px; row-gap:0; align-items:center; padding:2px 4px;}
+body.eight .pcard.p2{grid-template-columns:minmax(0,1fr) auto;}
+body.eight .pcard > .bdot{grid-column:1; grid-row:2; width:14px; height:14px;}
+body.eight .pcard.p2 > .bdot{grid-column:2; grid-row:2;}
+body.eight .pcard .pinfo{display:contents;}
+body.eight .pcard .pname{grid-column:2; grid-row:1; min-width:0;}
+body.eight .pcard.p2 .pname{grid-column:1; grid-row:1;}
+body.eight .pcard .psub{grid-column:2; grid-row:2; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+body.eight .pcard.p2 .psub{grid-column:1; grid-row:2;}
+body.eight .pcard .pballs{grid-column:1 / -1; grid-row:3; justify-content:flex-start; margin-top:2px;}
+body.eight .pcard.p2 .pballs{justify-content:flex-end;}
 body.eight .pscore{display:none;}
 body.eight .pname{font-size:12.5px;}
 body.eight .psub{font-size:10.5px;}
 .psub.gold{color:var(--gold); font-weight:900;}
-body.eight .pcard .pinfo{gap:0;}
+body.practice.eight .pcard.p1{display:flex;}
+body.practice.eight .pcard.p1 .pinfo{display:flex; flex-direction:row; align-items:baseline; gap:6px;}
 body.practice.eight .pcard.p1 .pscore{display:block; font-size:24px;}
-body.practice.eight .pcard.p1 .pinfo{flex-direction:row; align-items:baseline; gap:6px;}
 body.practice.eight .pballs{display:none;}
 body.eight .winScore{font-size:clamp(30px, 8.6vw, 46px); letter-spacing:-.03em;}
 #resStats.eight .stRow{grid-template-columns:minmax(76px,1.5fr) minmax(0,1.2fr) minmax(0,.85fr) minmax(0,.7fr);}
@@ -167,10 +184,11 @@ body.eight .winScore{font-size:clamp(30px, 8.6vw, 46px); letter-spacing:-.03em;}
 }
 #btnFree.on{color:#1A1204; background:linear-gradient(135deg,#FBBF24,#F59E0B); border-color:#FBBF24;}
 #pullPct{
-  position:absolute; z-index:13; pointer-events:none; transform:translate(-50%,-100%);
+  position:absolute; z-index:13; pointer-events:none; transform:translate(0,-50%);
   padding:4px 10px; border-radius:999px; font-size:15px; font-weight:900; font-variant-numeric:tabular-nums;
   color:#1A1204; background:var(--gold); box-shadow:0 4px 14px rgba(0,0,0,.5); white-space:nowrap;
 }
+#pullPct.left{transform:translate(-100%,-50%);}
 #pullPct.low{background:rgba(248,250,252,.9); color:#0D1117;}
 #streakBadge{
   position:absolute; left:50%; top:40%; z-index:14; pointer-events:none; transform:translate(-50%,-50%);
@@ -179,12 +197,83 @@ body.eight .winScore{font-size:clamp(30px, 8.6vw, 46px); letter-spacing:-.03em;}
 }
 #streakBadge.pop{animation:streakPop 1.15s cubic-bezier(.2,.9,.2,1) forwards;}
 @keyframes streakPop{0%{opacity:0; transform:translate(-50%,-50%) scale(.6);} 18%{opacity:1; transform:translate(-50%,-50%) scale(1.14);} 30%{transform:translate(-50%,-50%) scale(1);} 78%{opacity:1;} 100%{opacity:0; transform:translate(-50%,-64%) scale(1);}}
+#hud.turnFlash{animation:turnGlow 1.15s ease-out;}
+@keyframes turnGlow{0%{box-shadow:inset 0 0 0 2px rgba(251,191,36,.95), inset 0 -26px 30px -18px rgba(251,191,36,.55);} 100%{box-shadow:inset 0 0 0 2px rgba(251,191,36,0), inset 0 -26px 30px -18px rgba(251,191,36,0);}}
+.modeTag.turnNow{color:#1A1204; background:var(--gold); padding:1px 7px; border-radius:4px; font-size:11.5px;}
+
+/* 상단 AI 생각 중 표시 */
+#aiThink{
+  position:absolute; top:124px; left:50%; transform:translateX(-50%); z-index:14; pointer-events:none;
+  padding:5px 13px; border-radius:999px; font-size:12.5px; font-weight:800; color:#1A1204;
+  background:rgba(251,191,36,.94); box-shadow:0 4px 14px rgba(0,0,0,.4); white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+body.practice #aiThink{top:154px;}
+
+/* ───────────── 가로 전용 우측 세로 파워 레일 (max-height 480 가로) ───────────── */
+#powerRail{
+  position:absolute; right:calc(var(--sar) + 6px); top:50%; transform:translateY(-50%);
+  width:44px; height:80%; min-height:220px; z-index:15; display:none; overflow:hidden;
+  border:1px solid var(--line2); border-radius:6px; background:rgba(9,13,19,.70);
+  touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab;
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+}
+#powerRail:active{cursor:grabbing;}
+#powerRail.disabled{opacity:.45; pointer-events:none;}
+#powerRail .prFill{position:absolute; left:0; right:0; bottom:0; height:0%; background:linear-gradient(0deg, #DC2626 0%, #F59E0B 55%, #FBBF24 100%); opacity:.86; pointer-events:none;}
+#powerRail .prLabel{position:absolute; left:0; right:0; top:8px; text-align:center; font-size:10px; font-weight:800; color:var(--soft); pointer-events:none;}
+#powerRail .prText{position:absolute; left:0; right:0; bottom:8px; text-align:center; font-size:12px; font-weight:900; color:var(--ivory); pointer-events:none; text-shadow:0 1px 4px rgba(0,0,0,.85); font-variant-numeric:tabular-nums;}
+
+/* ───────────── 종이쪽지 톤: 코치마크 · 당점 확대 패드 ───────────── */
+#coach{position:fixed; inset:0; z-index:36;}
+#coachSpot{position:absolute; border:2px dashed rgba(251,191,36,.95); border-radius:14px; box-shadow:0 0 0 9999px rgba(2,4,8,.55); pointer-events:none; transition:all .22s ease;}
+#coachNote{
+  position:fixed; width:min(320px, calc(100vw - 28px)); padding:14px 16px 12px;
+  background:linear-gradient(178deg, #F4EAD2 0%, #EADDBF 100%); color:#1F2430;
+  border-radius:3px; transform:rotate(-.5deg);
+  box-shadow:0 2px 0 rgba(0,0,0,.18), 0 14px 34px rgba(0,0,0,.5);
+  background-image:linear-gradient(178deg, #F4EAD2 0%, #EADDBF 100%), repeating-linear-gradient(0deg, transparent 0 27px, rgba(120,90,40,.05) 27px 28px);
+}
+#coachNote::before{content:""; position:absolute; top:-7px; left:50%; width:74px; height:16px; margin-left:-37px; background:rgba(251,191,36,.55); transform:rotate(1.6deg); border-radius:1px; box-shadow:0 1px 2px rgba(0,0,0,.18);}
+.cnTop{display:flex; align-items:center; justify-content:space-between; margin-bottom:2px;}
+#coachStep{font-size:11.5px; font-weight:900; letter-spacing:.08em; color:#7A4C06;}
+#coachClose{width:44px; height:44px; margin:-10px -10px -8px 0; background:transparent; border:0; font-size:18px; font-weight:900; color:#5B4A2A;}
+#coachNote h3{margin:0 0 4px; font-size:21px; font-weight:900; letter-spacing:-.02em; color:#1B1F2A;}
+#coachNote p{margin:0 0 10px; font-size:13.5px; line-height:1.55; font-weight:600; color:#333A48; word-break:keep-all;}
+.cnBtns{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+#coachNever{min-height:44px; padding:0 4px; background:transparent; border:0; font-size:12.5px; font-weight:800; color:#6B5A3A; text-decoration:underline; text-underline-offset:3px;}
+#coachNext{min-height:44px; padding:0 18px; background:#1F2430; color:#F8E9C4; border:0; border-radius:3px; font-size:14px; font-weight:900;}
+#spinZoom{
+  position:absolute; left:50%; bottom:72px; z-index:22; transform:translateX(-50%) rotate(-.6deg);
+  width:236px; padding:10px 12px 8px; text-align:center;
+  background:linear-gradient(178deg, #F4EAD2 0%, #EADDBF 100%); color:#1F2430;
+  border-radius:3px; box-shadow:0 2px 0 rgba(0,0,0,.18), 0 14px 34px rgba(0,0,0,.5);
+}
+#spinZoom::before{content:""; position:absolute; top:-6px; left:50%; width:60px; height:13px; margin-left:-30px; background:rgba(251,191,36,.55); transform:rotate(1.4deg); border-radius:1px;}
+.szHead{display:flex; align-items:center; justify-content:space-between;}
+.szTitle{font-size:12px; font-weight:900; letter-spacing:.1em; color:#7A4C06;}
+.szX{width:44px; height:44px; margin:-10px -8px -8px 0; background:transparent; border:0; font-size:17px; font-weight:900; color:#5B4A2A;}
+.szPad{display:flex; align-items:center; justify-content:center; padding:2px 0 4px;}
+.szBall{
+  position:relative; width:calc(var(--spin-mini) * 1.6); height:calc(var(--spin-mini) * 1.6); border-radius:50%; touch-action:none; cursor:pointer;
+  background:radial-gradient(circle at 34% 28%, #ffffff 0%, #f0ecdf 55%, #b7b1a1 100%);
+  box-shadow:inset -7px -9px 16px rgba(0,0,0,.28), inset 4px 5px 8px rgba(255,255,255,.7), 0 0 0 1px rgba(60,45,20,.35), 0 5px 12px rgba(0,0,0,.4);
+}
+.szBall .spinDot{width:18px; height:18px; margin:-9px 0 0 -9px;}
+.szBall::after{content:""; position:absolute; left:50%; top:50%; width:5px; height:5px; margin:-2.5px 0 0 -2.5px; border-radius:50%; background:rgba(0,0,0,.18);}
+.szRow{display:flex; align-items:center; justify-content:center; gap:6px;}
+.szBtn{min-height:44px; padding:0 10px; background:transparent; border:0; border-bottom:2px solid rgba(90,70,30,.35); font-size:12.5px; font-weight:900; color:#3A2E18; white-space:nowrap;}
+.szBtn[aria-pressed="true"]{color:#7A4C06; border-bottom-color:#B57F14;}
+.sr-only{position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;}
+.resSeries{margin:-6px 0 10px; font-size:12.5px; font-weight:800; color:var(--soft);}
+.resSeries b{color:var(--gold);}
+.resSeries .rsReset{min-height:44px; margin-left:8px; padding:0 8px; background:transparent; border:0; font-size:12px; font-weight:800; color:var(--muted); text-decoration:underline; text-underline-offset:3px;}
 #toast{
   position:absolute; top:80px; left:50%; transform:translate(-50%,-8px); z-index:12;
   max-width:calc(100% - 24px); padding:9px 16px 9px 13px; pointer-events:none;
   background:rgba(9,13,19,.90); border:1px solid var(--line2); border-left:3px solid var(--gold); border-radius:4px;
   font-size:13.5px; font-weight:800; letter-spacing:-.01em; color:var(--ivory); text-align:center;
-  opacity:0; transition:opacity .22s ease, transform .22s ease; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  line-height:1.35; word-break:keep-all;
+  opacity:0; transition:opacity .22s ease, transform .22s ease; white-space:normal; overflow:visible; text-overflow:clip;
   box-shadow:0 10px 30px rgba(0,0,0,.45);
 }
 #toast.show{opacity:1; transform:translate(-50%,0);}
@@ -209,7 +298,7 @@ body.practice #toast{top:110px;}
   touch-action:none; user-select:none; -webkit-user-select:none; cursor:pointer;
 }
 .spinBall{
-  position:relative; width:52px; height:52px; border-radius:50%;
+  position:relative; width:var(--spin-mini); height:var(--spin-mini); border-radius:50%;
   background:radial-gradient(circle at 34% 28%, #ffffff 0%, #f0ecdf 55%, #b7b1a1 100%);
   box-shadow:inset -5px -7px 12px rgba(0,0,0,.28), inset 3px 4px 6px rgba(255,255,255,.7), 0 0 0 1px rgba(255,255,255,.22), 0 4px 10px rgba(0,0,0,.5);
 }
@@ -468,12 +557,34 @@ body.practice #toast{top:110px;}
   .cushionPill{font-size:11px; padding:1px 7px;}
   #dock{padding-top:4px; padding-bottom:calc(var(--sab) + 4px); gap:6px;}
   #spinPad{width:52px; flex-direction:row; gap:4px;}
-  .spinBall{width:44px; height:44px;}
+  :root{--spin-mini:44px;}
   .dockLabel{display:none;}
   #powerBar{min-height:46px;}
   .pbText{padding:0 9px 6px; font-size:11.5px;}
-  .dBtn{width:46px; min-height:46px; font-size:0; gap:0;}
-  .dBtn svg{width:20px; height:20px;}
+  .dBtn{width:46px; min-height:46px; font-size:10px; gap:2px; padding:0 1px; letter-spacing:-.02em;}
+  .dBtn svg{width:18px; height:18px;}
+  #powerRail{display:block;}
+  #powerBar{pointer-events:none;}
+  #pipWrap{right:calc(var(--sar) + 56px);}
+  #btnPull{bottom:8px; right:calc(var(--sar) + 56px); padding:0 11px; font-size:12px;}
+  #btnFree{bottom:8px; right:calc(var(--sar) + 56px); padding:0 11px; font-size:12px;}
+  #aiThink{top:106px; padding:3px 11px; font-size:11.5px;}
+  #spinZoom{bottom:52px; width:220px; padding:6px 10px 4px;}
+  .szHead .szX{height:40px;}
+  .szBtn{min-height:40px;}
+  #coachNote{width:236px; padding:10px 12px 8px;}
+  #coachNote h3{font-size:17px;}
+  #coachNote p{font-size:12px; margin-bottom:4px;}
+  #coachNever{min-height:40px; font-size:11.5px;}
+  #coachNext{min-height:40px; font-size:13px;}
+  .overlay{padding-top:calc(var(--sat) + 10px); padding-bottom:calc(var(--sab) + 12px);}
+  .sheetHead h2{font-size:21px;}
+  .sheetInner{gap:10px; max-width:620px;}
+  /* 가로 390px: 스크롤 없이 닫기(X)·주요 CTA를 누릴 수 있게 sticky */
+  .overlay.sheet .sheetHead{position:sticky; top:calc(-1 * (var(--sat) + 10px)); z-index:4; background:#0E151F; padding-top:8px; margin-top:-8px; padding-bottom:8px;}
+  .overlay.sheet .cta{position:sticky; bottom:calc(var(--sab) + 6px); z-index:4; box-shadow:0 8px 16px rgba(7,10,15,.85);}
+  .overlay.sheet .sheetInner > .ghostBtn{position:sticky; bottom:calc(var(--sab) + 6px); z-index:4; background:#0E151F; box-shadow:0 8px 16px rgba(7,10,15,.85);}
+  .overlay.sheet .resBtns .cta{position:static; box-shadow:none;}
   #toast{top:74px; padding:6px 12px; font-size:12.5px;}
   body.practice #toast{top:102px;}
   #stageTop{top:6px;}
@@ -482,14 +593,9 @@ body.practice #toast{top:110px;}
   #pipWrap{top:6px;}
   #pip{width:92px; height:46px;}
   #fineAim{bottom:8px;}
-  #btnPull{bottom:8px; padding:0 11px; font-size:12px;}
-  #btnFree{bottom:8px; padding:0 11px; font-size:12px;}
   #streakBadge{font-size:34px; top:46%;}
   .stRow{padding:6px 0;}
   .shotLog li{padding:5px 0;}
-  .overlay{padding-top:calc(var(--sat) + 10px); padding-bottom:calc(var(--sab) + 12px);}
-  .sheetHead h2{font-size:21px;}
-  .sheetInner{gap:10px; max-width:620px;}
   .setRow{min-height:48px; padding:6px 0;}
   .cta{min-height:46px; font-size:15.5px;}
   .titleBlock{padding-top:8px;}
@@ -503,26 +609,27 @@ body.practice #toast{top:110px;}
   .winScore{font-size:46px;}
   .winTitle{font-size:26px;}
   .customWrap input{height:44px;}
-  .pballs{margin-top:1px; min-height:12px; gap:1px;}
-  .pdot{width:12px; height:12px; font-size:6px;}
+  .pballs{margin-top:1px; min-height:14px; gap:1px;}
+  .pdot{width:14px; height:14px; font-size:8px;}
   body.eight .pname{font-size:11.5px;}
   body.eight .psub{font-size:10px;}
 }
 @media (max-width:389px){
-  body.eight .pdot{width:12px; height:12px; font-size:6px;}
   body.eight .pcard{gap:4px; padding-left:2px; padding-right:2px;}
+  body.eight .pcard .pname{font-size:12px;}
+  body.eight .pcard .psub{font-size:10px;}
 }
 @media (max-width:389px){
+  :root{--spin-mini:46px;}
   .dBtn{width:46px;}
   #spinPad{width:56px;}
-  .spinBall{width:46px; height:46px;}
   .pbText{font-size:11.5px; padding-left:8px; padding-right:8px;}
   .pscore{font-size:28px;}
 }
 @media (max-width:329px){
+  :root{--spin-mini:44px;}
   .dBtn{width:44px;}
   #spinPad{width:52px;}
-  .spinBall{width:44px; height:44px;}
   .pscore{font-size:26px;}
 }
 @media (prefers-reduced-motion:reduce){
@@ -587,6 +694,29 @@ body.practice #toast{top:110px;}
         <span id="freeLabel">프리볼 옮기기</span>
       </button>
       <div id="streakBadge" aria-hidden="true"></div>
+      <div id="aiThink" hidden aria-live="polite">AI 생각 중…</div>
+    </div>
+    <div id="powerRail" hidden role="slider" aria-label="파워 레일 — 아래로 당겼다 놓으면 칩니다" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+      <div class="prFill" id="prFill"></div>
+      <div class="prLabel" aria-hidden="true">파워</div>
+      <div class="prText" id="prPct">0%</div>
+    </div>
+    <div id="spinZoom" hidden role="dialog" aria-label="당점 확대 패드">
+      <div class="szHead"><span class="szTitle">당점 · 확대 패드</span><button id="spinZoomClose" class="szX" aria-label="당점 확대 패드 닫기">✕</button></div>
+      <div class="szPad"><div class="szBall" id="zoomBall" aria-hidden="true"><span class="spinDot" id="zoomDot"></span></div></div>
+      <div class="szRow">
+        <button id="spinReset" class="szBtn">◎ 중앙 리셋</button>
+        <button id="spinKeep" class="szBtn" aria-pressed="false">당점 유지 OFF</button>
+      </div>
+    </div>
+    <div id="coach" hidden>
+      <div id="coachSpot"></div>
+      <div id="coachNote" role="dialog" aria-label="조작 안내">
+        <div class="cnTop"><span id="coachStep">1 / 3</span><button id="coachClose" aria-label="조작 안내 닫기">✕</button></div>
+        <h3 id="coachTitle">조준</h3>
+        <p id="coachText"></p>
+        <div class="cnBtns"><button id="coachNever">다시 보지 않기</button><button id="coachNext">다음</button></div>
+      </div>
     </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="webglFail" hidden>
@@ -598,9 +728,11 @@ body.practice #toast{top:110px;}
 
   <!-- 하단 컨트롤 독 -->
   <footer id="dock" hidden>
-    <div id="spinPad" role="slider" aria-label="당점 선택 — 위아래는 밀어치기·끌어치기, 좌우는 사이드 회전" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+    <div id="spinPad" role="group" aria-label="당점 선택 — 위아래는 밀어치기·끌어치기, 좌우는 사이드 회전. 볼을 탭하면 확대 패드가 열립니다" tabindex="0">
       <div class="spinBall" id="spinBall"><span class="spinDot" id="spinDot"></span></div>
       <span class="dockLabel" id="spinLabel">당점</span>
+      <input id="spinTopAria" class="sr-only" type="range" min="-100" max="100" step="1" value="0" aria-label="당점 위아래 (밀어치기·끌어치기)">
+      <input id="spinSideAria" class="sr-only" type="range" min="-100" max="100" step="1" value="0" aria-label="당점 좌우 (사이드 회전)">
     </div>
     <div id="powerBar" role="slider" aria-label="파워 — 아래로 당겼다 놓으면 칩니다" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
       <div class="pbFill" id="pbFill"></div>
@@ -630,12 +762,12 @@ body.practice #toast{top:110px;}
   <div class="titInner">
     <div class="brandRow">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7 10-7 10-7-10z"/></svg>
-      <span>CAROM LOUNGE · 3D</span>
+      <span>4구 · 3구 · 8볼</span>
     </div>
     <div class="titleBlock">
-      <p class="titleKicker">한 폰으로 즐기는 정통 캐롬 &amp; 8볼</p>
-      <h1 class="title">당구 한판<span class="t3d">3D</span></h1>
-      <p class="titleSub">4구 · 3구 · 8볼 포켓볼 — 쿠션·당점까지 진짜 물리</p>
+      <p class="titleKicker">한 폰으로 즐기는 캐롬 &amp; 8볼</p>
+      <h1 class="title">당구</h1>
+      <p class="titleSub">쿠션·당점까지 진짜 물리</p>
     </div>
     <nav class="menuList" aria-label="게임 모드">
       <button class="menuRow primary" id="mQuick">
@@ -643,18 +775,23 @@ body.practice #toast{top:110px;}
         <span class="mt"><b>한 폰 2인용</b><i>패스 앤 플레이 — 번갈아 치기</i></span>
         <span class="arr" aria-hidden="true">→</span>
       </button>
-      <button class="menuRow" id="mRoom">
+      <button class="menuRow" id="mAI">
         <span class="mi">02</span>
-        <span class="mt"><b>방 만들기</b><i>4자리 코드 · 4구/3구/8볼 · 규칙·천 색·이름</i></span>
+        <span class="mt"><b>AI 대전</b><i>초급·중급·고급 · 4구/3구/8볼</i></span>
+        <span class="arr" aria-hidden="true">→</span>
+      </button>
+      <button class="menuRow" id="mRoom">
+        <span class="mi">03</span>
+        <span class="mt"><b>방 만들기</b><i>4구/3구/8볼 · 규칙·천 색·이름</i></span>
         <span class="arr" aria-hidden="true">→</span>
       </button>
       <button class="menuRow" id="mPractice">
-        <span class="mi">03</span>
+        <span class="mi">04</span>
         <span class="mt"><b>혼자 연습</b><i>3쿠션 · 4구 · 8볼 포켓볼</i></span>
         <span class="arr" aria-hidden="true">→</span>
       </button>
     </nav>
-    <p class="titleFoot">오프라인 실행 · 설치 없음 · Three.js WebGL 3D</p>
+    <p class="titleFoot">오프라인 실행 · 설치 없음</p>
   </div>
 </section>
 
@@ -665,7 +802,7 @@ body.practice #toast{top:110px;}
       <div><p class="sKicker">PASS &amp; PLAY</p><h2>한 폰 2인용</h2></div>
       <button class="xBtn" data-close="ovQuick" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
-    <p class="sheetLead">한 핸드폰을 번갈아 들고 치는 패스 앤 플레이. 4구·3구는 P1(흰공) · P2(노란공), 8볼은 한 개의 흰 수구를 번갈아 칩니다.</p>
+    <p class="sheetLead">한 폰을 번갈아 들고 치는 패스 앤 플레이예요. 4구·3구는 P1(흰공) · P2(노란공), 8볼은 흰 수구 하나를 번갈아 쳐요.</p>
     <div class="setList">
       <div class="setRow"><span class="sLabel">경기 방식</span>
         <div class="opts" id="quickMode" role="group" aria-label="경기 방식">
@@ -683,8 +820,45 @@ body.practice #toast{top:110px;}
         </div>
       </div>
     </div>
-    <p class="hintLine" id="quickHint">가이드선 ON · 시모니스 블루 · P1(흰공)부터 시작</p>
+    <p class="hintLine" id="quickHint">가이드선 ON · 시모니스 블루 · P1(흰공)부터 시작해요</p>
     <button class="cta" id="quickStart">바로 시작</button>
+  </div>
+</section>
+
+<!-- ═══════════ AI 대전 ═══════════ -->
+<section id="ovAI" class="overlay sheet" hidden aria-label="AI 대전 설정">
+  <div class="sheetInner">
+    <header class="sheetHead">
+      <div><p class="sKicker">VS AI</p><h2>AI 대전</h2></div>
+      <button class="xBtn" data-close="ovAI" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <p class="sheetLead">컴퓨터와 번갈아 쳐요. AI는 진짜 물리로 후보 샷을 굴려 보고 고르고, 난이도에 따라 실수 폭이 달라요.</p>
+    <div class="setList">
+      <div class="setRow"><span class="sLabel">경기 방식</span>
+        <div class="opts" id="aiMode" role="group" aria-label="경기 방식">
+          <button class="opt on" data-val="four">4구</button>
+          <button class="opt" data-val="three">3구</button>
+          <button class="opt" data-val="eight">8볼</button>
+        </div>
+      </div>
+      <div class="setRow"><span class="sLabel">AI 난이도</span>
+        <div class="opts" id="aiDiff" role="group" aria-label="AI 난이도">
+          <button class="opt" data-val="easy">초급</button>
+          <button class="opt on" data-val="medium">중급</button>
+          <button class="opt" data-val="hard">고급</button>
+        </div>
+      </div>
+      <div class="setRow" id="aiTargetRow"><span class="sLabel">목표 점수</span><div class="opts" id="aiTarget" role="group" aria-label="목표 점수"></div></div>
+      <div class="setRow" id="aiCustomRow" hidden><span class="sLabel">직접 입력</span>
+        <div class="customWrap">
+          <button class="stepBtn" id="aiMinus" aria-label="목표 점수 1점 줄이기">−</button>
+          <input id="aiCustom" type="number" inputmode="numeric" min="1" max="99" value="7" aria-label="목표 점수 직접 입력">
+          <button class="stepBtn" id="aiPlus" aria-label="목표 점수 1점 늘리기">+</button>
+        </div>
+      </div>
+    </div>
+    <p class="hintLine" id="aiHint">4구 · 목표 10점 · 시모니스 블루 · 내가 먼저 쳐요</p>
+    <button class="cta" id="aiStart">AI와 시작</button>
   </div>
 </section>
 
@@ -748,7 +922,7 @@ body.practice #toast{top:110px;}
         </div>
       </div>
     </div>
-    <p class="honestNote" id="roomHonest">현재 버전은 같은 핸드폰 2인 전용 방(온라인 대전은 추후 지원)</p>
+    <p class="honestNote" id="roomHonest">같은 폰 2인 전용 방이에요 (온라인 대전은 다음에)</p>
     <button class="cta" id="roomStart">이 방으로 시작</button>
   </div>
 </section>
@@ -760,7 +934,7 @@ body.practice #toast{top:110px;}
       <div><p class="sKicker">SOLO PRACTICE</p><h2>혼자 연습</h2></div>
       <button class="xBtn" data-close="ovPractice" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </header>
-    <p class="sheetLead">턴 제한 없이 캐롬(3쿠션·4구)이나 8볼(포켓볼)을 연습해. 공이 멈추면 왼쪽 위 <b>배치</b>에서 3쿠션 프리셋(초구·옆돌리기·앞돌리기)이나 <b>삼각 랙 리셋</b>을 고르고, <b>↩ 되돌리기</b>로 방금 샷을 되돌릴 수 있어.</p>
+    <p class="sheetLead">턴 제한 없이 캐롬(3쿠션·4구)과 8볼(포켓볼)을 연습해요. 공이 멈추면 왼쪽 위 <b>배치</b>에서 3쿠션 프리셋(초구·옆돌리기·앞돌리기)이나 <b>삼각 랙 리셋</b>을 고르고, <b>↩ 되돌리기</b>로 방금 샷을 되돌릴 수 있어요.</p>
     <div class="setList">
       <div class="setRow"><span class="sLabel">연습 종류</span>
         <div class="opts" id="pracMode" role="group" aria-label="연습 종류">
@@ -798,6 +972,7 @@ body.practice #toast{top:110px;}
       <button class="menuBtn" id="btnResume"><b>계속하기</b><span>→</span></button>
       <button class="menuBtn" id="btnMenuStats"><b>경기 기록 보기</b><span>이닝 · 하이런 · AVG</span></button>
       <button class="menuBtn" id="btnMenuLayout"><b>3쿠션 배치 프리셋</b><span>연습 모드</span></button>
+      <button class="menuBtn" id="btnMenuHelp"><b>조작 안내 다시 보기</b><span>도움말</span></button>
       <button class="menuBtn danger" id="btnMenuHome"><b>타이틀로 나가기</b><span>이 판은 끝나요</span></button>
     </div>
     <div class="menuSect">
@@ -805,8 +980,26 @@ body.practice #toast{top:110px;}
       <div class="setList">
         <div class="setRow col">
           <div class="slHead"><span class="sLabel">조준 감도</span><span class="slVal" id="menuSensVal">0.5× · 0.075°/px</span></div>
+          <div class="opts slPresets" id="menuSensPreset" role="group" aria-label="감도 프리셋">
+            <button class="opt" data-val="0.3">느림 0.3×</button>
+            <button class="opt on" data-val="0.5">보통 0.5×</button>
+            <button class="opt" data-val="1">빠름 1.0×</button>
+          </div>
           <input id="menuSens" class="slider" type="range" min="0.1" max="1.5" step="0.1" value="0.5" aria-label="조준 감도 슬라이더">
           <div class="slTicks"><span>0.1× 느리게</span><span>0.5× 기본</span><span>1.5× 빠르게</span></div>
+        </div>
+        <div class="setRow"><span class="sLabel">가이드선</span>
+          <div class="opts" id="menuGuideLevel" role="group" aria-label="가이드선 단계">
+            <button class="opt" data-val="simple">간단</button>
+            <button class="opt on" data-val="standard">표준</button>
+            <button class="opt" data-val="full">전체</button>
+          </div>
+        </div>
+        <div class="setRow"><span class="sLabel">당점 유지</span>
+          <div class="opts" id="menuKeepSpin" role="group" aria-label="당점 유지">
+            <button class="opt on" data-val="off">OFF</button>
+            <button class="opt" data-val="on">ON</button>
+          </div>
         </div>
         <div class="setRow"><span class="sLabel">직전 샷 궤적</span>
           <div class="opts" id="menuTrail" role="group" aria-label="직전 샷 궤적 잔상">
@@ -832,9 +1025,9 @@ body.practice #toast{top:110px;}
     <div class="howTo">
       <p class="htTitle">조작법</p>
       <ul>
-        <li><b>조준</b>테이블을 좌우로 드래그 (감도 설정 가능) · ◀ ▶ 미세 조준</li>
-        <li><b>치기</b><b style="min-width:0">·</b> 파워 바를 ↓ 당겼다 놓기, 또는 [당겨서 치기] 켜고 화면을 아래로 당겼다 놓기</li>
-        <li><b>당점</b>왼쪽 미니 볼의 빨간 점을 끌어 상·하·좌·우 회전</li>
+        <li><b>조준</b>테이블 좌우 드래그 · 테이블 탭하면 그쪽으로 바로 조준 · ◀ ▶ 미세 조준</li>
+        <li><b>치기</b><b style="min-width:0">·</b> 파워 바를 ↓ 당겼다 놓기, 또는 [당겨서 치기]를 켜고 아래쪽 40%를 아래로 당겼다 놓기</li>
+        <li><b>당점</b>왼쪽 미니 볼의 빨간 점을 끌어 상·하·좌·우 회전 — 볼을 탭하면 확대 패드</li>
       </ul>
     </div>
   </div>
@@ -847,6 +1040,7 @@ body.practice #toast{top:110px;}
     <h2 class="winTitle" id="resTitle">플레이어 1 승리</h2>
     <p class="winScore tnum" id="resScore">10 : 4</p>
     <p class="winMeta" id="resMeta">4구 · 목표 10점 · 37샷</p>
+    <p class="resSeries" id="resSeries" hidden></p>
     <div class="resStats" id="resStats"></div>
     <ul class="resLog" id="resLog"></ul>
     <div class="resBtns">
@@ -866,8 +1060,26 @@ body.practice #toast{top:110px;}
     <div class="setList">
       <div class="setRow col">
         <div class="slHead"><span class="sLabel">조준 감도</span><span class="slVal" id="setSensVal">0.5× · 0.075°/px</span></div>
+        <div class="opts slPresets" id="setSensPreset" role="group" aria-label="감도 프리셋">
+          <button class="opt" data-val="0.3">느림 0.3×</button>
+          <button class="opt on" data-val="0.5">보통 0.5×</button>
+          <button class="opt" data-val="1">빠름 1.0×</button>
+        </div>
         <input id="setSens" class="slider" type="range" min="0.1" max="1.5" step="0.1" value="0.5" aria-label="조준 감도 슬라이더">
         <div class="slTicks"><span>0.1× 느리게</span><span>0.5× 기본</span><span>1.5× 빠르게</span></div>
+      </div>
+      <div class="setRow"><span class="sLabel">가이드선</span>
+        <div class="opts" id="setGuideLevel" role="group" aria-label="가이드선 단계">
+          <button class="opt" data-val="simple">간단</button>
+          <button class="opt on" data-val="standard">표준</button>
+          <button class="opt" data-val="full">전체</button>
+        </div>
+      </div>
+      <div class="setRow"><span class="sLabel">당점 유지</span>
+        <div class="opts" id="setKeepSpin" role="group" aria-label="당점 유지">
+          <button class="opt on" data-val="off">OFF</button>
+          <button class="opt" data-val="on">ON</button>
+        </div>
       </div>
       <div class="setRow"><span class="sLabel">직전 샷 궤적</span>
         <div class="opts" id="setTrail" role="group" aria-label="직전 샷 궤적 잔상">
@@ -930,6 +1142,7 @@ body.practice #toast{top:110px;}
 
 <script src="assets/three.min.js"></script>
 <script src="assets/physics.js"></script>
+<script src="assets/ai.js"></script>
 <script src="assets/game.js"></script>
 <script>
 (function () {

@@ -1,5 +1,5 @@
 /*
- * game.js — 《당구 한판 3D》 렌더링·입력·UI (Three.js r128 + assets/physics.js)
+ * game.js — 《당구》 렌더링·입력·UI (Three.js r128 + assets/physics.js + assets/ai.js)
  * 외부 API·백엔드 없음. 모든 텍스처·사운드는 런타임에 로컬 생성.
  */
 (function () {
@@ -28,7 +28,7 @@
     btnCam: $('btnCam'), camLabel: $('camLabel'), btnGuide: $('btnGuide'), guideLabel: $('guideLabel'),
     btnMute: $('btnMute'), muteLabel: $('muteLabel'), icoSoundOn: $('icoSoundOn'), icoSoundOff: $('icoSoundOff'),
     ovTitle: $('ovTitle'), ovQuick: $('ovQuick'), ovRoom: $('ovRoom'), ovPractice: $('ovPractice'),
-    ovMenu: $('ovMenu'), ovResult: $('ovResult'), ovSettings: $('ovSettings'), ovStats: $('ovStats'), ovLayout: $('ovLayout'),
+    ovMenu: $('ovMenu'), ovResult: $('ovResult'), ovSettings: $('ovSettings'), ovStats: $('ovStats'), ovLayout: $('ovLayout'), ovAI: $('ovAI'),
     mQuick: $('mQuick'), mRoom: $('mRoom'), mPractice: $('mPractice'),
     quickMode: $('quickMode'), quickTarget: $('quickTarget'), quickCustomRow: $('quickCustomRow'), quickTargetRow: $('quickTargetRow'),
     quickCustom: $('quickCustom'), quickMinus: $('quickMinus'), quickPlus: $('quickPlus'),
@@ -46,8 +46,21 @@
     layoutHint: $('layoutHint'), btnLayoutReset: $('btnLayoutReset'), btnLayoutUndo: $('btnLayoutUndo'), layoutClose: $('layoutClose'),
     layoutKicker: $('layoutKicker'), layoutTitle: $('layoutTitle'), btnLayoutResetLabel: $('btnLayoutResetLabel'), btnLayoutResetSub: $('btnLayoutResetSub'),
     resTitle: $('resTitle'), resScore: $('resScore'), resMeta: $('resMeta'), resStats: $('resStats'), resLog: $('resLog'),
-    resAgain: $('resAgain'), resHome: $('resHome')
+    resAgain: $('resAgain'), resHome: $('resHome'), resSeries: $('resSeries'),
+    powerRail: $('powerRail'), prFill: $('prFill'), prPct: $('prPct'),
+    aiThink: $('aiThink'), spinZoom: $('spinZoom'), zoomBall: $('zoomBall'), zoomDot: $('zoomDot'),
+    spinZoomClose: $('spinZoomClose'), spinReset: $('spinReset'), spinKeep: $('spinKeep'),
+    coach: $('coach'), coachSpot: $('coachSpot'), coachNote: $('coachNote'), coachStep: $('coachStep'),
+    coachTitle: $('coachTitle'), coachText: $('coachText'), coachClose: $('coachClose'), coachNever: $('coachNever'), coachNext: $('coachNext'),
+    spinTopAria: $('spinTopAria'), spinSideAria: $('spinSideAria'),
+    mAI: $('mAI'), aiMode: $('aiMode'), aiDiff: $('aiDiff'), aiTarget: $('aiTarget'), aiTargetRow: $('aiTargetRow'),
+    aiCustomRow: $('aiCustomRow'), aiCustom: $('aiCustom'), aiMinus: $('aiMinus'), aiPlus: $('aiPlus'), aiStart: $('aiStart'), aiHint: $('aiHint'),
+    menuSensPreset: $('menuSensPreset'), setSensPreset: $('setSensPreset'),
+    menuGuideLevel: $('menuGuideLevel'), setGuideLevel: $('setGuideLevel'), menuKeepSpin: $('menuKeepSpin'), setKeepSpin: $('setKeepSpin'),
+    btnMenuHelp: $('btnMenuHelp')
   };
+
+  var AI = window.BilliardsAI || null;
 
   if (!BP || !THREE) {
     el.webglFail.hidden = false;
@@ -166,6 +179,15 @@
   var FINE_HOLD_DEG = 16;           // ◀ ▶ 꾹 누르는 동안 초당 회전각(°)
   var PULL_MAX = 0.34;              // 3D 큐대 최대 당김(m)
   var TRAIL_MAX = 360;
+  var POWER_MIN = 0.09;             // v1.3 최소 발사 임계 — 표시 %(ceil)와 정확히 일치(9% 이상만 발사)
+  var POWER_MIN_PCT = 9;
+  var ARM_PX = 12;                  // 아래로 12px 이상 당겨야 발사 무장
+  var GUIDE_LEVELS = ['simple', 'standard', 'full'];
+  var AI_LABEL = { easy: '초급', medium: '중급', hard: '고급' };
+
+  /* v1.3 발사 판정: 화면에 보이는 정수 %(올림)와 임계가 정확히 같은 규칙 */
+  function powerPct(p) { return p <= 0 ? 0 : Math.min(100, Math.ceil(p * 100 - 1e-6)); }
+  function currentPowerPct() { return powerPct(S.aim.power || 0); }
 
   var S = {
     screen: 'title',          // 'title' | 'game'
@@ -196,7 +218,15 @@
     stats: null,
     undoState: null,
     undoLogLen: 0,
-    freeBall: null            // 파울 뒤 프리볼 {moving:false}
+    freeBall: null,           // 파울 뒤 프리볼 {moving:false}
+    guideLevel: 'standard',   // 'simple' | 'standard' | 'full'
+    keepSpin: false,          // 당점 유지 (샷 뒤에도 top/side 유지)
+    coachSeen: false,         // 온보딩 코치마크를 다시 보지 않기로 저장했는지
+    coachStep: -1,            // 코치마크 현재 단계 (-1 = 꺼짐)
+    spinZoom: false,          // 당점 확대 패드 열림
+    series: null,             // 연전 전적 {key, w:[0,0]}
+    ai: null,                 // AI 턴 상태 {phase, t, dur, shot}
+    turnBannerTimer: 0
   };
   try { S.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
@@ -225,6 +255,10 @@
     if (localStorage.getItem('billiards3d.pip') === '0') S.pip = false;
     var sk = localStorage.getItem('billiards3d.cueSkin');
     if (sk && CUE_SKINS[sk]) S.cueSkin = sk;
+    var gl = localStorage.getItem('billiards3d.guideLevel');
+    if (gl && GUIDE_LEVELS.indexOf(gl) !== -1) S.guideLevel = gl;
+    if (localStorage.getItem('billiards3d.keepSpin') === '1') S.keepSpin = true;
+    if (localStorage.getItem('billiards3d.coach') === '1') S.coachSeen = true;
   } catch (e) {}
 
   /* ═══════════════════════════ Three.js 초기화 ═══════════════════════════ */
@@ -887,9 +921,12 @@
     guideGroup.visible = show;
     if (!show) return;
     var pr = sim.predict(S.aim.view);
+    var lvl = S.guideLevel || 'standard';
+    if (S.camMode === 'top' && lvl === 'full') lvl = 'standard'; // 탑 뷰 복잡함 감소: 최대 표준
+    var maxSeg = lvl === 'simple' ? 1 : (lvl === 'standard' ? 2 : 3);
     var strips = [segStrip0, segStrip1, segStrip2];
     for (var i = 0; i < strips.length; i++) {
-      var s = pr.segments[i];
+      var s = i < maxSeg ? pr.segments[i] : null;
       if (s) setStrip(strips[i], s.x1, s.z1, s.x2, s.z2, stripLine); else strips[i].visible = false;
     }
     if (pr.ghost) {
@@ -897,8 +934,8 @@
       ghostRing.position.set(pr.ghost.x, 0.0045, pr.ghost.z);
       ghostDot.position.set(pr.ghost.x, 0.005, pr.ghost.z);
     } else { ghostRing.visible = false; ghostDot.visible = false; }
-    // 1차 쿠션 반사 마커
-    if (!pr.ghost && pr.segments.length) {
+    // 1차 쿠션 반사 마커 (간단 단계에서는 숨김)
+    if (!pr.ghost && pr.segments.length && lvl !== 'simple') {
       var s0 = pr.segments[0];
       bounceMark.visible = true;
       bounceMark.position.set(s0.x2, 0.0048, s0.z2);
@@ -912,7 +949,7 @@
       var oe = clampToTable(pr.obj.x1, pr.obj.z1, pr.obj.x2, pr.obj.z2);
       setStrip(objStrip, pr.obj.x1, pr.obj.z1, oe[0], oe[1], 0.011);
     } else objStrip.visible = false;
-    if (pr.cueAfter) {
+    if (pr.cueAfter && lvl !== 'simple') {
       var ce = clampToTable(pr.cueAfter.x1, pr.cueAfter.z1, pr.cueAfter.x2, pr.cueAfter.z2);
       setStrip(cueStrip, pr.cueAfter.x1, pr.cueAfter.z1, ce[0], ce[1], 0.008);
     } else cueStrip.visible = false;
@@ -979,6 +1016,14 @@
   );
   pulseMesh.rotation.x = -Math.PI / 2; pulseMesh.renderOrder = 6; pulseMesh.visible = false;
   scene.add(pulseMesh);
+
+  /* v1.3: 3D 수구 위 미세 당점 점(뒤에서 보이는 후면에 붉은 점) */
+  var spinMark = new THREE.Mesh(
+    new THREE.CircleGeometry(0.0085, 20),
+    new THREE.MeshBasicMaterial({ color: 0xEF4444, transparent: true, opacity: 0.95, depthWrite: false })
+  );
+  spinMark.renderOrder = 7; spinMark.visible = false;
+  scene.add(spinMark);
   function triggerPulse(x, z) {
     S.pulse = { t: 0, dur: 0.30 };
     pulseMesh.position.set(x, 0.0055, z);
@@ -1127,6 +1172,7 @@
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (S.screen === 'game') syncFloatUI();
   }
   function queueResize() {
     if (_resizeRaf) return;
@@ -1165,8 +1211,8 @@
     if (!c || !sim) return;
     var eight = isEightCfg(c);
     document.body.classList.toggle('eight', eight);
-    if (el.p1dot) el.p1dot.className = 'bdot ' + (eight ? 'bdot-cue' : 'bdot-white');
-    if (el.p2dot) el.p2dot.className = 'bdot ' + (eight ? 'bdot-cue' : 'bdot-yellow');
+    if (el.p1dot) { el.p1dot.className = 'bdot bdot-white'; el.p1dot.style.background = ''; }
+    if (el.p2dot) { el.p2dot.className = 'bdot bdot-yellow'; el.p2dot.style.background = ''; }
     if (!eight) {
       // 8볼 HUD 흔적 정리(카롬으로 돌아왔을 때 p2sub·미니 도트·골드 라벨 초기화)
       el.p2sub.textContent = '노란공';
@@ -1204,9 +1250,23 @@
     }
     return h;
   }
+  /* 8볼 HUD 선수 아이콘(#p1dot/#p2dot): 오픈이면 흰/노란 구분, 그룹 배정 후엔 각자 그룹 스와치 */
+  function applyEightPlayerDots(sim) {
+    var gs = sim.groups || [null, null];
+    var dots = [[el.p1dot, 0], [el.p2dot, 1]];
+    for (var k = 0; k < dots.length; k++) {
+      var d = dots[k][0], p = dots[k][1];
+      if (!d) continue;
+      var g = gs[p];
+      if (g === 'solid') { d.className = 'bdot'; d.style.background = 'radial-gradient(circle at 35% 30%, #FFE9A0 0%, #F2C41E 48%, #B9870D 100%)'; }
+      else if (g === 'stripe') { d.className = 'bdot'; d.style.background = 'linear-gradient(180deg, #1E4FC2 0 30%, #F4F0E5 30% 70%, #1E4FC2 70% 100%)'; }
+      else { d.className = 'bdot ' + (p === 0 ? 'bdot-white' : 'bdot-yellow'); d.style.background = ''; }
+    }
+  }
   function updateEightHud() {
     var sim = S.sim, c = S.config;
     if (!sim || !c) return;
+    applyEightPlayerDots(sim);
     if (c.mode === 'practice') {
       el.p1balls.hidden = true; el.p2balls.hidden = true;
       el.p1sub.classList.remove('gold'); el.p2sub.classList.remove('gold');
@@ -1267,12 +1327,15 @@
 
   /* ═══════════════════════════ 파워·당점 UI ═══════════════════════════ */
   function syncPowerUI() {
-    var pct = Math.round((S.aim.power || 0) * 100);
+    var pct = currentPowerPct();
     el.pbFill.style.height = pct + '%';
     el.pbPct.textContent = pct + '%';
     el.powerBar.setAttribute('aria-valuenow', String(pct));
+    if (el.prFill) el.prFill.style.height = pct + '%';
+    if (el.prPct) el.prPct.textContent = pct + '%';
+    if (el.powerRail) el.powerRail.setAttribute('aria-valuenow', String(pct));
     if (S.striking) el.pbLabel.textContent = '치는 중…';
-    else if (S.powerDrag || S.pullDrag) el.pbLabel.textContent = pct > 0 ? '놓으면 칠게' : '↓ 당겨서 치기';
+    else if (S.powerDrag || S.pullDrag) el.pbLabel.textContent = pct > 0 ? '놓으면 타격!' : '↓ 당겨서 치기';
     else el.pbLabel.textContent = '↓ 당겨서 치기';
     if (S.pullDrag) {
       el.pullPct.hidden = false;
@@ -1285,7 +1348,8 @@
 
   function setPowerEnabled(on) {
     el.powerBar.classList.toggle('disabled', !on);
-    if (!on) { el.pbLabel.textContent = '이동 중…'; }
+    if (el.powerRail) el.powerRail.classList.toggle('disabled', !on);
+    if (!on) { el.pbLabel.textContent = S.coachStep >= 0 ? '조작 안내 중…' : '공이 멈추면…'; }
     else syncPowerUI();
   }
 
@@ -1293,12 +1357,19 @@
     var top = S.aim.top || 0, side = S.aim.side || 0;
     el.spinDot.style.left = (50 + side * 38) + '%';
     el.spinDot.style.top = (50 - top * 38) + '%';
+    if (el.zoomDot) { el.zoomDot.style.left = (50 + side * 38) + '%'; el.zoomDot.style.top = (50 - top * 38) + '%'; }
     var parts = [];
     if (top > 0.12) parts.push('상단'); else if (top < -0.12) parts.push('하단');
     if (side > 0.12) parts.push('우'); else if (side < -0.12) parts.push('좌');
     el.spinLabel.textContent = parts.length ? parts.join('·') : '당점';
-    el.spinPad.setAttribute('aria-valuenow', String(Math.round(side * 100)));
+    el.spinPad.setAttribute('data-valuetop', String(Math.round(top * 100)));
     el.spinPad.setAttribute('aria-valuetext', parts.length ? parts.join(' ') + ' 당점' : '무회전 (중앙)');
+    if (el.spinTopAria) { el.spinTopAria.value = String(Math.round(top * 100)); el.spinTopAria.setAttribute('aria-valuenow', String(Math.round(top * 100))); }
+    if (el.spinSideAria) { el.spinSideAria.value = String(Math.round(side * 100)); el.spinSideAria.setAttribute('aria-valuenow', String(Math.round(side * 100))); }
+    if (el.spinKeep) {
+      el.spinKeep.setAttribute('aria-pressed', S.keepSpin ? 'true' : 'false');
+      el.spinKeep.textContent = S.keepSpin ? '당점 유지 ON' : '당점 유지 OFF';
+    }
   }
 
   function syncCamUI() {
@@ -1307,27 +1378,44 @@
     syncFloatUI();
   }
 
+  var _mqlLand = null;
+  try { _mqlLand = window.matchMedia('(max-height:480px) and (orientation:landscape)'); } catch (e) {}
+  function isLandscapeRail() {
+    if (_mqlLand) return _mqlLand.matches;
+    return window.innerHeight <= 480 && window.innerWidth > window.innerHeight;
+  }
+
   /* ── 무대 위 떠 있는 버튼·칩 표시 상태 ── */
   function syncFloatUI() {
     var inGame = S.screen === 'game' && !!S.sim;
     var playing = inGame && !S.curSheet;
     var isPractice = inGame && !!S.config && S.config.mode === 'practice';
+    var aiTurn = !!(S.config && S.config.ai && S.sim && S.config.mode !== 'practice' && S.sim.turn === 1 && !S.sim.winner);
     el.stageTop.hidden = !playing;
     el.pracTools.hidden = !(playing && isPractice);
-    el.fineAim.hidden = !playing;
-    var fb = !!S.freeBall && playing;
+    el.fineAim.hidden = !playing || aiTurn;
+    var fb = !!S.freeBall && playing && !aiTurn;
     el.btnFree.hidden = !fb;
     if (fb) {
       el.btnFree.classList.toggle('on', !!S.freeBall.moving);
       el.freeLabel.textContent = S.freeBall.moving ? '배치 완료' : '프리볼 옮기기';
     }
-    el.btnPull.hidden = !(playing && !fb);
+    el.btnPull.hidden = !(playing && !fb && !aiTurn);
     el.btnPull.classList.toggle('on', S.pullMode);
     el.btnPull.setAttribute('aria-pressed', S.pullMode ? 'true' : 'false');
+    el.btnPull.setAttribute('aria-label', S.pullMode
+      ? '당겨서 치기 모드 끄기 — 지금 켜짐. 위쪽 60% 좌우 드래그는 조준, 아래쪽 40% 아래로 당기면 타격'
+      : '당겨서 치기 모드 켜기 — 화면 아래쪽을 아래로 당겼다 놓으면 쳐요');
     el.pullLabel.textContent = S.pullMode ? '당겨서 놓기' : '당겨서 치기';
     el.pipWrap.hidden = !(playing && S.pip && S.camMode !== 'top');
     el.btnUndo.disabled = !(isPractice && !!S.undoState && S.sim.state === 'aim' && !S.striking && !S.follow);
     if (!S.pullDrag) el.pullPct.hidden = true;
+    if (el.powerRail) {
+      el.powerRail.hidden = !(playing && isLandscapeRail());
+      el.powerRail.classList.toggle('disabled', !canShoot());
+    }
+    if (el.spinZoom) el.spinZoom.hidden = !(S.spinZoom && playing);
+    if (el.coach) el.coach.hidden = S.coachStep < 0;
   }
   function syncGuideUI() {
     el.btnGuide.classList.toggle('on', S.guide);
@@ -1346,6 +1434,15 @@
 
   /* ═══════════════════════════ 조준 감도 · 설정 ═══════════════════════════ */
   function radPerPx() { return AIM_BASE_DEG_PER_PX * S.sens * Math.PI / 180; }
+  function syncPresetChips(id, v) {
+    var cont = $(id); if (!cont) return;
+    var bs = cont.querySelectorAll('.opt'), any = false;
+    for (var i = 0; i < bs.length; i++) {
+      var on = Math.abs(parseFloat(bs[i].dataset.val) - v) < 0.01;
+      bs[i].classList.toggle('on', on); if (on) any = true;
+    }
+    if (!any) for (var j = 0; j < bs.length; j++) bs[j].classList.remove('on');
+  }
   function syncSensUI() {
     var v = S.sens;
     el.sensChip.textContent = '감도 ' + v.toFixed(1) + '×';
@@ -1354,6 +1451,8 @@
     var txt = v.toFixed(1) + '× · ' + (AIM_BASE_DEG_PER_PX * v).toFixed(3) + '°/px';
     if (el.menuSensVal) el.menuSensVal.textContent = txt;
     if (el.setSensVal) el.setSensVal.textContent = txt;
+    syncPresetChips('menuSensPreset', v);
+    syncPresetChips('setSensPreset', v);
   }
   function setSens(v) {
     v = clamp(Math.round(v * 10) / 10, SENS_MIN, SENS_MAX);
@@ -1361,10 +1460,29 @@
     try { localStorage.setItem('billiards3d.sens', String(v)); } catch (e) {}
     syncSensUI();
   }
+  function syncGuideLevelUI() {
+    setOpt('menuGuideLevel', S.guideLevel); setOpt('setGuideLevel', S.guideLevel);
+  }
+  function setGuideLevel(v) {
+    if (GUIDE_LEVELS.indexOf(v) === -1) return;
+    S.guideLevel = v;
+    try { localStorage.setItem('billiards3d.guideLevel', v); } catch (e) {}
+    syncGuideLevelUI(); updateGuide();
+  }
+  function syncKeepSpinUI() {
+    setOpt('menuKeepSpin', S.keepSpin ? 'on' : 'off'); setOpt('setKeepSpin', S.keepSpin ? 'on' : 'off');
+    if (el.spinKeep) { el.spinKeep.setAttribute('aria-pressed', S.keepSpin ? 'true' : 'false'); el.spinKeep.textContent = S.keepSpin ? '당점 유지 ON' : '당점 유지 OFF'; }
+  }
+  function setKeepSpin(on) {
+    S.keepSpin = !!on;
+    try { localStorage.setItem('billiards3d.keepSpin', on ? '1' : '0'); } catch (e) {}
+    syncKeepSpinUI();
+  }
   function syncToggleUI() {
     setOpt('menuTrail', S.trailOn ? 'on' : 'off'); setOpt('setTrail', S.trailOn ? 'on' : 'off');
     setOpt('menuPip', S.pip ? 'on' : 'off'); setOpt('setPip', S.pip ? 'on' : 'off');
     ['menuCue', 'setCue', 'roomCue'].forEach(function (id) { setOpt(id, S.cueSkin); });
+    syncGuideLevelUI(); syncKeepSpinUI();
   }
   function setTrailOn(on) {
     S.trailOn = !!on;
@@ -1482,6 +1600,11 @@
       el.statsChip.textContent = '이닝 ' + st.innings[p] + ' · AVG ' + (sim.scores[p] / inn).toFixed(2);
     }
   }
+  function eightSwatchHtml(group, p) {
+    if (group === 'solid') return '<i class="bdot" style="background:radial-gradient(circle at 35% 30%, #FFE9A0 0%, #F2C41E 48%, #B9870D 100%)"></i>';
+    if (group === 'stripe') return '<i class="bdot" style="background:linear-gradient(180deg, #1E4FC2 0 30%, #F4F0E5 30% 70%, #1E4FC2 70% 100%)"></i>';
+    return '<i class="bdot ' + (p === 0 ? 'bdot-white' : 'bdot-yellow') + '"></i>';
+  }
   function statsModel() {
     var c = S.config, sim = S.sim, st = S.stats;
     if (!c || !sim || !st) return { head: [], rows: [] };
@@ -1499,7 +1622,7 @@
           var g = sim.groups[p];
           var rem = g ? sim.remaining(g) : null;
           return {
-            cls: 'p' + (p + 1), dot: 'white', name: c.names[p],
+            cls: 'p' + (p + 1), dotHtml: eightSwatchHtml(g, p), name: c.names[p],
             vals: [g ? groupName(g) : '미정', g ? (7 - rem) : '—', rem == null ? '—' : rem, st.fouls[p], (st.shotsBy && st.shotsBy[p]) || 0]
           };
         })
@@ -1522,7 +1645,7 @@
     var m = statsModel(), st = S.stats, c = S.config;
     var html = statRowHtml(m.head.map(escHtml), true);
     m.rows.forEach(function (r) {
-      var cells = ['<i class="bdot bdot-' + r.dot + '"></i>' + escHtml(r.name)].concat(r.vals.map(escHtml));
+      var cells = [(r.dotHtml || ('<i class="bdot bdot-' + r.dot + '"></i>')) + escHtml(r.name)].concat(r.vals.map(escHtml));
       html += statRowHtml(cells, false, r.cls);
     });
     el.statTable.innerHTML = html;
@@ -1546,7 +1669,7 @@
       html += statRowHtml(['선수', '그룹', '남은 공', '파울'], true);
       [0, 1].forEach(function (p) {
         var g = sim.groups[p]; var rem = g ? sim.remaining(g) : '—';
-        html += statRowHtml(['<i class="bdot bdot-cue"></i>' + escHtml(c.names[p]), g ? groupName(g) : '미정', rem, st.fouls[p]], false, 'p' + (p + 1));
+        html += statRowHtml([eightSwatchHtml(g, p) + escHtml(c.names[p]), g ? groupName(g) : '미정', rem, st.fouls[p]], false, 'p' + (p + 1));
       });
     } else {
       html += statRowHtml(['선수', '이닝', '하이런', 'AVG', '파울'], true);
@@ -1603,7 +1726,7 @@
   }
 
   /* ═══════════════════════════ 오버레이/화면 전환 ═══════════════════════════ */
-  var SHEETS = ['ovQuick', 'ovRoom', 'ovPractice', 'ovMenu', 'ovResult', 'ovSettings', 'ovStats', 'ovLayout'];
+  var SHEETS = ['ovQuick', 'ovAI', 'ovRoom', 'ovPractice', 'ovMenu', 'ovResult', 'ovSettings', 'ovStats', 'ovLayout'];
   function hideSheets() {
     SHEETS.forEach(function (id) { el[id].hidden = true; });
     S.curSheet = null;
@@ -1616,6 +1739,8 @@
     if (S.pullDrag) { S.pullDrag = null; S.aim.power = 0; }
     if (S.striking) { S.striking = null; }
     S.pullMode = false;
+    S.spinZoom = false;
+    if (S.coachStep >= 0) hideCoach();
     syncPowerUI();
     el.ovTitle.hidden = true;
     syncFloatUI();
@@ -1625,6 +1750,7 @@
     if (S.screen === 'title') el.ovTitle.hidden = false;
     syncCamUI();
     if (S.screen === 'game') setPowerEnabled(canShoot());
+    if (S.screen === 'game' && isAiControlledTurn() && !S.ai && S.sim && S.sim.state === 'aim') scheduleAiTurn();
   }
 
   function applyScreen() {
@@ -1646,6 +1772,11 @@
     S.powerDrag = null; S.pullDrag = null; S.pullMode = false; S.aimHold = 0;
     S.finalCushion = null;
     S.undoState = null; S.undoMeta = null; S.stats = null; S.freeBall = null;
+    S.spinZoom = false; S.series = null; S.seriesCounted = false;
+    clearTimeout(S.turnBannerTimer); el.modeTag.classList.remove('turnNow');
+    clearTimeout(S.resultTimer);
+    clearAi();
+    if (S.coachStep >= 0) hideCoach();
     clearTrail();
     S.sim = new BP.Sim({ mode: 'four' });
     S.sim.onEvent = null;
@@ -1657,6 +1788,9 @@
 
   function startMatch(cfg) {
     S.config = cfg;
+    clearAi();
+    S.seriesCounted = false;
+    if (S.series && S.series.key !== seriesKey(cfg)) S.series = null;
     S.sim = new BP.Sim({
       mode: cfg.mode, practiceType: cfg.practiceType || 'three',
       target: cfg.target || 0, foulRule: cfg.foulRule || 'minus1'
@@ -1673,6 +1807,8 @@
     S.aim = { angle: 0, view: 0, top: 0, side: 0, power: 0 };
     S.stats = newStats();
     S.undoState = null; S.undoMeta = null; S.freeBall = null;
+    S.spinZoom = false;
+    clearTimeout(S.turnBannerTimer); el.modeTag.classList.remove('turnNow');
     clearTrail();
     clearTimeout(S.resultTimer);
     lastPillText = '';
@@ -1691,6 +1827,8 @@
     } else {
       toast(cfg.names[0] + ' 차례 · ' + (cfg.mode === 'four' ? '4구 ' : '3구 ') + cfg.target + '점', 'info', 1700);
     }
+    if (cfg.ai) toast('AI 대전 (' + (AI_LABEL[cfg.ai] || '중급') + ') — ' + cfg.names[0] + ' 차례', 'info', 1900);
+    maybeShowCoach();
   }
 
   function autoAim() {
@@ -1732,27 +1870,34 @@
     }
     S.aim.angle = target ? Math.atan2(target.z - cue.z, target.x - cue.x) : 0;
     S.aim.view = S.aim.angle;
-    S.aim.top = 0; S.aim.side = 0; S.aim.power = 0;
+    if (!S.keepSpin) { S.aim.top = 0; S.aim.side = 0; }
+    S.aim.power = 0;
     syncSpinUI(); syncPowerUI();
   }
 
+  function isAiControlledTurn() {
+    return !!(S.config && S.config.ai && S.config.mode !== 'practice' && S.sim && S.sim.mode !== 'practice' && S.sim.turn === 1);
+  }
   function canShoot() {
-    return !!(S.screen === 'game' && S.sim && S.sim.state === 'aim' && !S.striking && !S.curSheet);
+    return !!(S.screen === 'game' && S.sim && S.sim.state === 'aim' && !S.striking && !S.curSheet && S.coachStep < 0 && !isAiControlledTurn());
   }
 
   /* ═══════════════════════════ 샷 흐름 ═══════════════════════════ */
-  function startStrike(power) {
-    if (!canShoot() || power < 0.04) return;
-    var pw = clamp(power, 0.04, 1);
+  function startStrike(power, byAi) {
+    if (!byAi && !canShoot()) return;
+    if (power < POWER_MIN - 1e-9) return;
+    var pw = clamp(power, POWER_MIN, 1);
     if (S.config && S.config.mode === 'practice') {
       S.undoState = S.sim.saveState();
       S.undoMeta = S.stats ? { logLen: S.stats.log.length, runP: S.stats.runP, bestRunP: S.stats.bestRunP } : null;
     }
     S.striking = { t: 0, dur: 0.05 + 0.045 * pw, power: pw };
     S.aim.power = pw;
-    S.powerDrag = null; S.pullDrag = null; S.pullMode = false;
-    S.freeBall = null;
+    S.powerDrag = null; S.pullDrag = null;
+    // v1.3: 당겨서 치기 모드는 샷 뒤에도 유지(상시 토글) — 시트를 열 때만 꺼진다
+    S.freeBall = null; S.spinZoom = false;
     el.pullPct.hidden = true;
+    if (!byAi) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
     setPowerEnabled(false);
     syncPowerUI(); syncFloatUI();
     updateGuide();
@@ -1858,11 +2003,14 @@
     S.aim.power = 0;
     S.freeBall = res.foul ? { moving: false } : null;
     if (res.nextTurn !== res.turnBefore) {
-      autoAim(); // 턴 교대: 새 수구 기준으로 자동 조준 + 당점 초기화
+      autoAim(); // 턴 교대: 새 수구 기준으로 자동 조준 (+ 당점 유지 OFF면 당점 초기화)
+      notifyTurn(res.nextTurn);
+      scheduleAiTurn();
     } else {
-      S.aim.top = 0; S.aim.side = 0; // 득점 후 턴 유지: 각도는 그대로, 당점만 초기화
+      if (!S.keepSpin) { S.aim.top = 0; S.aim.side = 0; } // 득점 후 턴 유지: 당점 유지 OFF면 초기화
       syncSpinUI();
     }
+    scheduleAiTurn();
     syncPowerUI(); syncFloatUI(); updateStatsChip();
     setPowerEnabled(canShoot());
   }
@@ -1913,8 +2061,117 @@
     }
     S.freeBall = res.foul ? { moving: false } : null;
     autoAim();   // 8볼: 포켓/그룹 변경 후 다음 합법 목표로 자동 조준(당점 초기화)
+    if (res.nextTurn !== res.turnBefore) notifyTurn(res.nextTurn);
+    scheduleAiTurn();
     syncPowerUI(); syncFloatUI(); updateStatsChip(); updateHudScores();
     setPowerEnabled(canShoot());
+  }
+
+  /* ═══════════════════════════ 턴 알림 · 연전 전적 ═══════════════════════════ */
+  function notifyTurn(nextTurn) {
+    var c = S.config; if (!c || c.mode === 'practice') return;
+    el.hud.classList.remove('turnFlash'); void el.hud.offsetWidth; el.hud.classList.add('turnFlash');
+    clearTimeout(S.turnBannerTimer);
+    el.modeTag.textContent = (c.names[nextTurn] || ('P' + (nextTurn + 1))) + ' 차례';
+    el.modeTag.classList.add('turnNow');
+    S.turnBannerTimer = setTimeout(function () {
+      el.modeTag.classList.remove('turnNow');
+      if (S.config && S.sim && S.screen === 'game') updateHudStatic();
+    }, 3600);
+    try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+  }
+
+  function seriesKey(c) {
+    if (!c) return '';
+    return [c.mode, c.practiceType || '', c.target || 0, c.ai || '', c.names ? c.names.join('|') : ''].join('#');
+  }
+  function renderSeries() {
+    if (!el.resSeries) return;
+    var c = S.config;
+    if (!c || c.mode === 'practice' || !S.series || (S.series.w[0] + S.series.w[1]) === 0) {
+      el.resSeries.hidden = true; el.resSeries.innerHTML = ''; return;
+    }
+    var w = S.series.w;
+    el.resSeries.hidden = false;
+    el.resSeries.innerHTML = '연전 전적 · <b>' + escHtml(c.names[0]) + ' ' + w[0] + '승 : ' + w[1] + '승 ' + escHtml(c.names[1]) + '</b>' +
+      '<button type="button" class="rsReset" id="resSeriesReset">전적 초기화</button>';
+    var rb = document.getElementById('resSeriesReset');
+    if (rb) rb.addEventListener('click', function () {
+      if (S.series) S.series.w = [0, 0];
+      renderSeries();
+      toast('연전 전적을 초기화했어요', 'info', 1300);
+    });
+  }
+
+  /* ═══════════════════════════ AI 대전 ═══════════════════════════ */
+  function syncAiThink() {
+    if (!el.aiThink) return;
+    if (!S.ai) { el.aiThink.hidden = true; return; }
+    el.aiThink.hidden = false;
+    el.aiThink.textContent = S.ai.phase === 'think' ? 'AI 생각 중…' : (S.ai.phase === 'pull' ? 'AI가 칩니다…' : 'AI 조준 중…');
+    // (AI 표시 문구) — '칩니다'는 진행 상태 라벨로만
+  }
+  function scheduleAiTurn() {
+    var c = S.config, sim = S.sim;
+    if (!c || !c.ai || c.mode === 'practice' || !sim) return;
+    if (sim.state !== 'aim' || sim.turn !== 1 || sim.winner != null) return;
+    if (S.ai || !AI) return;
+    S.ai = { phase: 'think', t: 0, dur: 0.5, shot: null };
+    if (S.freeBall) S.freeBall = null;
+    S.spinZoom = false;
+    syncAiThink(); syncFloatUI(); setPowerEnabled(false);
+  }
+  function clearAi() { S.ai = null; syncAiThink(); }
+  function angleDelta(a, b) {
+    var d = a - b;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+  function updateAi(dt) {
+    if (!S.ai) return;
+    var ai = S.ai, sim = S.sim, c = S.config;
+    if (!sim || !c || S.curSheet || S.coachStep >= 0) return; // 시트·코치마크 열림 동안 잠시 멈춤
+    if (sim.state !== 'aim' || sim.turn !== 1 || sim.winner != null) { clearAi(); syncFloatUI(); return; }
+    ai.t += dt;
+    if (ai.phase === 'think') {
+      if (ai.t >= ai.dur) {
+        var shot = null;
+        try { shot = AI.choose(sim, { difficulty: c.ai }); } catch (e) { shot = null; }
+        if (!shot) {
+          var cue = sim.cueBall(), tx = 0, tz = 0;
+          for (var i = 0; i < sim.balls.length; i++) { if (sim.balls[i] !== cue && !sim.balls[i].pocketed) { tx = sim.balls[i].x - cue.x; tz = sim.balls[i].z - cue.z; break; } }
+          shot = { angle: Math.atan2(tz, tx), power: 0.5, top: 0, side: 0 };
+        }
+        ai.shot = shot;
+        ai.phase = 'aim'; ai.t = 0;
+        ai.from = S.aim.view; ai.delta = angleDelta(shot.angle, S.aim.view);
+        ai.dur = clamp(Math.abs(ai.delta) / 1.5, 0.42, 1.2);
+        S.aim.top = shot.top || 0; S.aim.side = shot.side || 0;
+        S.aim.power = 0;
+        syncSpinUI(); syncPowerUI(); syncAiThink();
+      }
+    } else if (ai.phase === 'aim') {
+      var pp = Math.min(ai.t / ai.dur, 1);
+      var ee = pp * pp * (3 - 2 * pp);
+      S.aim.view = ai.from + ai.delta * ee;
+      if (pp >= 1) {
+        S.aim.angle = ai.shot.angle; S.aim.view = ai.shot.angle;
+        ai.phase = 'pull'; ai.t = 0;
+        ai.dur = 0.42 + 0.32 * ai.shot.power;
+        syncAiThink();
+      }
+    } else if (ai.phase === 'pull') {
+      var p = Math.min(ai.t / ai.dur, 1);
+      var e = p * p * (3 - 2 * p);
+      S.aim.power = (ai.shot.power || 0.5) * e;
+      syncPowerUI();
+      if (p >= 1) {
+        var pw = ai.shot.power || 0.5;
+        S.ai = null; syncAiThink();
+        startStrike(pw, true);
+      }
+    }
   }
 
   function showResult(winner) {
@@ -1922,6 +2179,11 @@
     if (!c || !sim) return;
     el.resTitle.textContent = c.names[winner] + ' 승리';
     el.resTitle.dataset.winner = String(winner);
+    if (c.mode !== 'practice') {
+      var skey = seriesKey(c);
+      if (!S.series || S.series.key !== skey) S.series = { key: skey, w: [0, 0] };
+      if (!S.seriesCounted) { S.series.w[winner]++; S.seriesCounted = true; }
+    }
     if (isEightCfg(c)) {
       var r = sim.lastResult || {};
       var line = '승리';
@@ -1930,13 +2192,13 @@
       else if (r.reason === 'eight-early' || r.reason === 'eight-early-foul') line = '8번 조기 포켓';
       el.resScore.textContent = line;
       el.resMeta.textContent = '8볼 · ' + sim.shotIndex + '샷';
-      renderResultStats();
+      renderResultStats(); renderSeries();
       openSheet('ovResult');
       return;
     }
     el.resScore.textContent = sim.scores[0] + ' : ' + sim.scores[1];
     el.resMeta.textContent = (c.mode === 'four' ? '4구' : '3구') + ' · 목표 ' + c.target + '점 · ' + sim.shotIndex + '샷';
-    renderResultStats();
+    renderResultStats(); renderSeries();
     openSheet('ovResult');
   }
 
@@ -1945,6 +2207,7 @@
   var room = { mode: 'four', target: '10', foul: 'minus1', cloth: 'blue', guide: 'on', code: 'K7Q2' };
   var quick = { mode: 'four', target: '10' };
   var prac = { mode: 'three', cloth: 'blue', guide: 'on' };
+  var aiCfg = { mode: 'four', diff: 'medium', target: '10' };
 
   function fillTargets(containerId, mode, selected) {
     var cont = $(containerId);
@@ -1996,7 +2259,21 @@
     el.quickCustomRow.hidden = eight || quick.target !== 'free';
     el.quickHint.textContent = eight
       ? '가이드선 ON · 시모니스 블루 · 오픈 테이블(첫 합법 포켓으로 솔리드/스트라이프 결정) · P1부터'
-      : '가이드선 ON · 시모니스 블루 · P1(흰공)부터 시작';
+      : '가이드선 ON · 시모니스 블루 · P1(흰공)부터 시작해요';
+  }
+  function syncAiModeUI() {
+    var eight = aiCfg.mode === 'eight';
+    el.aiTargetRow.hidden = eight;
+    el.aiCustomRow.hidden = eight || aiCfg.target !== 'free';
+    var modeTxt = eight ? '8볼' : (aiCfg.mode === 'four' ? '4구 · 목표 ' + (aiCfg.target === 'free' ? readCustom('aiCustom') : aiCfg.target) + '점' : '3구 · 목표 ' + (aiCfg.target === 'free' ? readCustom('aiCustom') : aiCfg.target) + '점');
+    el.aiHint.textContent = modeTxt + ' · ' + (AI_LABEL[aiCfg.diff] || '중급') + ' AI · 시모니스 블루 · 내가 먼저 쳐요';
+  }
+  function openAI() {
+    setOpt('aiMode', aiCfg.mode); setOpt('aiDiff', aiCfg.diff);
+    if (aiCfg.mode === 'eight') { aiCfg.target = null; }
+    else { aiCfg.target = fillTargets('aiTarget', aiCfg.mode, aiCfg.target || (aiCfg.mode === 'four' ? '10' : '5')); }
+    syncAiModeUI();
+    openSheet('ovAI');
   }
   function openQuick() {
     setOpt('quickMode', quick.mode);
@@ -2049,14 +2326,14 @@
     if (isEightPrac) {
       el.layoutKicker.textContent = '8-BALL RACK';
       el.layoutTitle.textContent = '8볼 랙';
-      el.layoutHint.textContent = '8볼 연습은 턴·승패 없이 삼각 랙을 다시 세워(삼각 랙 리셋) 공을 넣어 볼 수 있어요. 공이 멈춘 뒤에 누르세요.';
+      el.layoutHint.textContent = '8볼 연습은 턴·승패 없이 삼각 랙을 다시 세워(삼각 랙 리셋) 공을 넣어 볼 수 있어요. 공이 멈춘 뒤에 눌러요.';
       el.btnLayoutResetLabel.textContent = '↺ 삼각 랙 리셋';
       el.btnLayoutResetSub.textContent = '15공 삼각 랙을 처음 자리로';
     } else {
       el.layoutKicker.textContent = '3-CUSHION LAYOUT';
       el.layoutTitle.textContent = '3쿠션 배치';
       el.layoutHint.textContent = isThree
-        ? '프리셋을 고르면 공이 그 자리로 옮겨져요. 공이 멈춘 뒤에 누르세요.'
+        ? '프리셋을 고르면 공이 그 자리로 옮겨져요. 공이 멈춘 뒤에 눌러요.'
         : '프리셋은 3구 연습 전용이에요. 지금은 배치 리셋·되돌리기만 쓸 수 있어요.';
       el.btnLayoutResetLabel.textContent = '↺ 배치 리셋';
       el.btnLayoutResetSub.textContent = '처음(초구) 자리로';
@@ -2105,6 +2382,20 @@
   bindOpts('pracMode', function (v) { prac.mode = v; });
   bindOpts('pracCloth', function (v) { prac.cloth = v; });
   bindOpts('pracGuide', function (v) { prac.guide = v; });
+  bindOpts('aiMode', function (v) {
+    aiCfg.mode = v;
+    if (v === 'eight') aiCfg.target = null;
+    else aiCfg.target = fillTargets('aiTarget', v, v === 'four' ? '10' : '5');
+    syncAiModeUI();
+  });
+  bindOpts('aiDiff', function (v) { aiCfg.diff = v; syncAiModeUI(); });
+  bindOpts('aiTarget', function (v) { aiCfg.target = v; syncAiModeUI(); });
+  bindOpts('setSensPreset', function (v) { setSens(parseFloat(v)); });
+  bindOpts('menuSensPreset', function (v) { setSens(parseFloat(v)); });
+  bindOpts('setGuideLevel', function (v) { setGuideLevel(v); });
+  bindOpts('menuGuideLevel', function (v) { setGuideLevel(v); });
+  bindOpts('setKeepSpin', function (v) { setKeepSpin(v === 'on'); });
+  bindOpts('menuKeepSpin', function (v) { setKeepSpin(v === 'on'); });
   bindOpts('menuTrail', function (v) { setTrailOn(v === 'on'); });
   bindOpts('menuPip', function (v) { setPipOn(v === 'on'); });
   bindOpts('menuCue', function (v) { applyCueSkin(v); });
@@ -2132,9 +2423,13 @@
   }
   bindStepper('quickMinus', 'quickPlus', 'quickCustom');
   bindStepper('roomMinus', 'roomPlus', 'roomCustom');
+  bindStepper('aiMinus', 'aiPlus', 'aiCustom');
+  el.aiCustom.addEventListener('input', syncAiModeUI);
+  el.aiCustom.addEventListener('change', syncAiModeUI);
 
   /* ── 시작 버튼 ── */
   el.mQuick.addEventListener('click', openQuick);
+  el.mAI.addEventListener('click', openAI);
   el.mRoom.addEventListener('click', openRoom);
   el.mPractice.addEventListener('click', openPractice);
 
@@ -2165,6 +2460,16 @@
     });
   });
 
+  el.aiStart.addEventListener('click', function () {
+    var t = getOpt('aiTarget');
+    var is8 = aiCfg.mode === 'eight';
+    var target = is8 ? 0 : (t === 'free' ? readCustom('aiCustom') : parseInt(t, 10));
+    startMatch({
+      mode: aiCfg.mode, target: target, foulRule: aiCfg.mode === 'four' ? 'minus1' : 'none', cloth: 'blue', guide: true,
+      names: ['나', 'AI ' + (AI_LABEL[aiCfg.diff] || '중급')], ai: aiCfg.diff, roomCode: null
+    });
+  });
+
   el.pracStart.addEventListener('click', function () {
     startMatch({
       mode: 'practice', practiceType: prac.mode, target: 0, foulRule: 'none',
@@ -2183,7 +2488,7 @@
   });
 
   el.resAgain.addEventListener('click', function () {
-    if (S.config) startMatch(S.config);
+    if (S.config) startMatch(JSON.parse(JSON.stringify(S.config)));
   });
   el.resHome.addEventListener('click', goTitle);
 
@@ -2196,6 +2501,7 @@
   el.btnResume.addEventListener('click', closeSheet);
   el.btnMenuStats.addEventListener('click', openStats);
   el.btnMenuLayout.addEventListener('click', openLayout);
+  if (el.btnMenuHelp) el.btnMenuHelp.addEventListener('click', function () { hideSheets(); S.curSheet = null; startCoach(); });
   el.btnMenuHome.addEventListener('click', function () { goTitle(); });
 
   /* ── 무대 위 칩·버튼 ── */
@@ -2221,7 +2527,8 @@
     S.pullMode = !S.pullMode;
     if (S.pullMode) {
       if (S.camMode === 'top') { S.camMode = 'aim'; syncCamUI(); }
-      toast('화면을 아래로 당겼다 놓으면 칩니다 — 좌우로는 조준되지 않아요', 'info', 2200);
+      S.spinZoom = false;
+      toast('위쪽 60% 좌우 드래그 = 조준 · 아래쪽 40% 아래로 당기면 타격', 'info', 2400);
     }
     syncFloatUI();
   });
@@ -2229,7 +2536,7 @@
     if (!S.freeBall) return;
     if (!S.freeBall.moving) {
       S.freeBall.moving = true;
-      toast('테이블을 눌러 수구를 옮기세요 (다른 공·포켓과 겹치면 안 돼요)', 'info', 2400);
+      toast('테이블을 눌러 수구를 옮겨요 (다른 공·포켓과 겹치면 안 돼요)', 'info', 2400);
     } else {
       S.freeBall = null;
       S.sim.lastResult = null;
@@ -2263,58 +2570,117 @@
 
   /* ═══════════════════════════ 입력: 조준 드래그 · 당겨서 치기 ═══════════════════════════ */
   var aimDrag = null, orbitDrag = null;
+  var activePtrs = new Map(), pinch = null;
 
+  /* v1.3: 안전영역(홈 인디케이터)을 뺀 "실제로 당길 수 있는 아래 끝"까지의 거리로 기준 range를 계산한다.
+   * 시작 위치와 무관하게 화면 아래 끝까지 당기면 항상 100%에 닿는다. */
+  var _sabProbe = null;
+  function safeBottomPx() {
+    if (!_sabProbe) {
+      _sabProbe = document.createElement('div');
+      _sabProbe.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none;';
+      document.body.appendChild(_sabProbe);
+    }
+    var h = _sabProbe.offsetHeight || 0;
+    if (!h) { try { h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0; } catch (e) { h = 0; } }
+    return h || 0;
+  }
+  function travelRange(startY, base) {
+    var avail = (window.innerHeight - safeBottomPx() - 1) - startY;
+    return clamp(Math.min(base, avail), 36, base);
+  }
+  function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  /* % 말풍선: 손가락 위(목표 공·고스트볼을 가리는 자리) 대신 손가락 옆에 띄운다 */
   function placePullPct(clientX, clientY) {
     var rect = el.stage.getBoundingClientRect();
-    var x = clamp(clientX - rect.left, 44, rect.width - 44);
-    var y = clamp(clientY - rect.top - 12, 56, rect.height - 8);
-    el.pullPct.style.left = x + 'px';
+    var w = el.pullPct.offsetWidth || 54;
+    var y = clamp(clientY - rect.top, 26, rect.height - 26);
+    var left = clientX - rect.left + 18;
+    if (left + w > rect.width - 6) {
+      el.pullPct.classList.add('left');
+      left = clientX - rect.left - 18;
+      if (left - w < 6) left = w + 6;
+    } else el.pullPct.classList.remove('left');
+    el.pullPct.style.left = left + 'px';
     el.pullPct.style.top = y + 'px';
   }
   function pullRangePx() { return clamp(stageH * 0.24, 120, 220); }
+
+  /* 당겨서 치기: 동적 range + 12px 무장 + 9%(표시 ceil과 일치) 임계 */
+  function beginPull(e) {
+    S.pullDrag = { id: e.pointerId, startY: e.clientY, x: e.clientX, y: e.clientY, range: travelRange(e.clientY, pullRangePx()), maxDy: 0 };
+    S.aim.power = 0;
+    placePullPct(e.clientX, e.clientY);
+    syncPowerUI();
+  }
   function updatePull(e) {
     if (!S.pullDrag) return;
     var dy = e.clientY - S.pullDrag.startY;
-    S.aim.power = clamp(dy / pullRangePx(), 0, 1);
+    if (dy < 0) { endPull(true); return; }   // 위로 밀면 취소(원위치 복귀)
+    if (dy > S.pullDrag.maxDy) S.pullDrag.maxDy = dy;
+    S.aim.power = clamp(dy / S.pullDrag.range, 0, 1);
     S.pullDrag.x = e.clientX; S.pullDrag.y = e.clientY;
     placePullPct(e.clientX, e.clientY);
     syncPowerUI();
   }
   function endPull(cancel) {
     if (!S.pullDrag) return;
+    var d = S.pullDrag;
     var p = S.aim.power;
     S.pullDrag = null;
     el.pullPct.hidden = true;
-    if (!cancel && p >= 0.04 && canShoot()) {
+    if (!cancel && d.maxDy >= ARM_PX && powerPct(p) >= POWER_MIN_PCT && canShoot()) {
       startStrike(p);
     } else {
+      if (!cancel && p > 0 && d.maxDy >= 4) toast('조금 더 당겨야 칠 수 있어요 (9% 이상 · 12px 이상)', 'info', 1200);
       S.aim.power = 0;
-      syncPowerUI();
-      syncFloatUI();
+      syncPowerUI(); syncFloatUI();
     }
+  }
+
+  function canvasStageFracY(e) {
+    var r = el.stage.getBoundingClientRect();
+    return (e.clientY - r.top) / Math.max(r.height, 1);
   }
 
   el.canvas.addEventListener('pointerdown', function (e) {
     SFX.unlock();
     if (S.screen !== 'game' || S.curSheet) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { el.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (S.spinZoom) closeSpinZoom();
     if (S.freeBall && S.freeBall.moving) { tryPlaceFreeBall(e); e.preventDefault(); return; }
+    // 자유 회전: 두 손가락 = 핀치 줌
+    if (S.camMode === 'free' && activePtrs.size >= 2) {
+      var pts = []; activePtrs.forEach(function (v) { pts.push(v); });
+      var d0 = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      pinch = { d0: d0, dist0: S.orbit.dist };
+      orbitDrag = null; aimDrag = null;
+      if (S.pullDrag) endPull(true);
+      e.preventDefault(); return;
+    }
     if (S.pullMode) {
       if (!canShoot()) return;
-      S.pullDrag = { id: e.pointerId, startY: e.clientY, x: e.clientX, y: e.clientY };
-      S.aim.power = 0;
-      placePullPct(e.clientX, e.clientY);
-      syncPowerUI();
+      if (canvasStageFracY(e) < 0.6) aimDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false };
+      else beginPull(e);   // 아래쪽 40%: 아래로 당기기
     } else if (S.camMode === 'free') {
       orbitDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, az: S.orbit.az, pol: S.orbit.pol };
     } else if (canShoot()) {
-      aimDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      aimDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false };
     }
     e.preventDefault();
   });
 
   el.canvas.addEventListener('pointermove', function (e) {
+    if (activePtrs.has(e.pointerId)) { var ap = activePtrs.get(e.pointerId); ap.x = e.clientX; ap.y = e.clientY; }
+    if (pinch && S.camMode === 'free' && activePtrs.size >= 2) {
+      var pts = []; activePtrs.forEach(function (v) { pts.push(v); });
+      var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      S.orbit.dist = clamp(pinch.dist0 * pinch.d0 / d, 2.4, 5.6);
+      e.preventDefault(); return;
+    }
     if (orbitDrag && e.pointerId === orbitDrag.id) {
       var dx = e.clientX - orbitDrag.x, dy = e.clientY - orbitDrag.y;
       S.orbit.az = orbitDrag.az - dx * 0.0075;
@@ -2329,9 +2695,10 @@
     }
     if (aimDrag && e.pointerId === aimDrag.id) {
       if (!canShoot()) { aimDrag = null; return; }
+      if (Math.abs(e.clientX - aimDrag.sx) > 6 || Math.abs(e.clientY - aimDrag.sy) > 6) aimDrag.moved = true;
       var ddx = e.clientX - aimDrag.x;
       aimDrag.x = e.clientX; aimDrag.y = e.clientY;
-      // 감도: 1.0× = 0.15°/px, 기본 0.5× = 0.075°/px (v1.0의 1/5)
+      // 감도: 1.0× = 0.15°/px, 기본 0.5× = 0.075°/px
       S.aim.angle += ddx * radPerPx();
       if (S.aim.angle > Math.PI * 3) S.aim.angle -= Math.PI * 2;
       if (S.aim.angle < -Math.PI * 3) S.aim.angle += Math.PI * 2;
@@ -2340,12 +2707,33 @@
   });
 
   function endCanvasDrag(e) {
+    activePtrs.delete(e.pointerId);
+    if (activePtrs.size < 2) pinch = null;
     if (S.pullDrag && e.pointerId === S.pullDrag.id) { endPull(e.type === 'pointercancel'); return; }
     if (orbitDrag && e.pointerId === orbitDrag.id) orbitDrag = null;
-    if (aimDrag && e.pointerId === aimDrag.id) aimDrag = null;
+    if (aimDrag && e.pointerId === aimDrag.id) {
+      var wasTap = e.type === 'pointerup' && !aimDrag.moved && (performance.now() - aimDrag.t) < 420;
+      aimDrag = null;
+      if (wasTap && canShoot() && S.camMode !== 'free') tapToAim(e);
+    }
   }
   el.canvas.addEventListener('pointerup', endCanvasDrag);
   el.canvas.addEventListener('pointercancel', endCanvasDrag);
+
+  /* 테이블을 짧게 탭하면 그 지점을 향해 바로 조준 (Tap to Aim) */
+  function tapToAim(e) {
+    if (!S.sim || S.sim.state !== 'aim') return;
+    var rect = el.canvas.getBoundingClientRect();
+    _ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    _ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    _ray.setFromCamera(_ndc, camera);
+    if (!_ray.ray.intersectPlane(_plane, _hitP)) return;
+    if (Math.abs(_hitP.x) > T.halfX + 0.08 || Math.abs(_hitP.z) > T.halfZ + 0.08) return;
+    var cue = S.sim.cueBall();
+    var dx = _hitP.x - cue.x, dz = _hitP.z - cue.z;
+    if (Math.hypot(dx, dz) < 0.14) return;
+    S.aim.angle = Math.atan2(dz, dx);
+  }
 
   el.canvas.addEventListener('wheel', function (e) {
     if (S.camMode !== 'free' || S.screen !== 'game') return;
@@ -2371,51 +2759,78 @@
   bindHold(el.aimLeft, -1);
   bindHold(el.aimRight, 1);
 
-  /* ═══════════════════════════ 입력: 파워 바 ═══════════════════════════ */
-  el.powerBar.addEventListener('pointerdown', function (e) {
-    SFX.unlock();
-    if (!canShoot()) return;
-    S.powerDrag = { id: e.pointerId, startY: e.clientY };
+  /* ═══════════════════════════ 입력: 파워 바(세로) · 가로 파워 레일 ═══════════════════════════ */
+  function powerPointerDown(target, e, type) {
+    if (!canShoot()) return false;
+    var startY = e.clientY, range;
+    if (type === 'rail') {
+      var rr = el.powerRail.getBoundingClientRect();
+      range = clamp(rr.bottom - startY, 36, rr.height);
+    } else {
+      range = travelRange(startY, clamp(window.innerHeight * 0.19, 96, 190));
+    }
+    S.powerDrag = { id: e.pointerId, startY: startY, range: range, type: type, maxDy: 0 };
     S.aim.power = 0;
-    try { el.powerBar.setPointerCapture(e.pointerId); } catch (err) {}
+    try { target.setPointerCapture(e.pointerId); } catch (err) {}
     syncPowerUI();
-    e.preventDefault();
-  });
-  el.powerBar.addEventListener('pointermove', function (e) {
-    if (!S.powerDrag || e.pointerId !== S.powerDrag.id) return;
-    if (!canShoot()) { S.powerDrag = null; return; }
-    var range = clamp(window.innerHeight * 0.19, 96, 190);
+    return true;
+  }
+  function powerPointerMove(e) {
+    if (!S.powerDrag || e.pointerId !== S.powerDrag.id) return false;
+    if (!canShoot()) { S.powerDrag = null; S.aim.power = 0; syncPowerUI(); return false; }
     var dy = e.clientY - S.powerDrag.startY;
-    S.aim.power = clamp(dy / range, 0, 1);
+    if (dy < 0) { // 원위치 위로 되돌리면 취소
+      S.powerDrag = null; S.aim.power = 0; syncPowerUI(); return false;
+    }
+    if (dy > S.powerDrag.maxDy) S.powerDrag.maxDy = dy;
+    S.aim.power = clamp(dy / S.powerDrag.range, 0, 1);
     syncPowerUI();
-    e.preventDefault();
-  });
+    return true;
+  }
   function endPower(e, cancel) {
     if (!S.powerDrag || e.pointerId !== S.powerDrag.id) return;
+    var d = S.powerDrag;
     var p = S.aim.power;
     S.powerDrag = null;
-    if (!cancel && e.type === 'pointerup' && p >= 0.04 && canShoot()) {
+    if (!cancel && e.type === 'pointerup' && d.maxDy >= ARM_PX && powerPct(p) >= POWER_MIN_PCT && canShoot()) {
       startStrike(p);
     } else {
+      if (!cancel && e.type === 'pointerup' && p > 0 && canShoot() && d.maxDy >= 4) toast('조금 더 당겨야 칠 수 있어요 (9% 이상 · 12px 이상)', 'info', 1100);
       S.aim.power = 0;
       syncPowerUI();
     }
   }
+  el.powerBar.addEventListener('pointerdown', function (e) {
+    SFX.unlock();
+    if (isLandscapeRail()) return; // 가로에서는 우측 세로 레일이 입력 담당, 하단 바는 % 미터
+    if (powerPointerDown(el.powerBar, e, 'bar')) e.preventDefault();
+  });
+  el.powerBar.addEventListener('pointermove', function (e) { if (powerPointerMove(e)) e.preventDefault(); });
   el.powerBar.addEventListener('pointerup', function (e) { endPower(e, false); });
   el.powerBar.addEventListener('pointercancel', function (e) { endPower(e, true); });
 
-  el.powerBar.addEventListener('keydown', function (e) {
+  if (el.powerRail) {
+    el.powerRail.addEventListener('pointerdown', function (e) {
+      SFX.unlock();
+      if (powerPointerDown(el.powerRail, e, 'rail')) e.preventDefault();
+    });
+    el.powerRail.addEventListener('pointermove', function (e) { if (powerPointerMove(e)) e.preventDefault(); });
+    el.powerRail.addEventListener('pointerup', function (e) { endPower(e, false); });
+    el.powerRail.addEventListener('pointercancel', function (e) { endPower(e, true); });
+  }
+  function powerKey(e) {
     if (!canShoot()) return;
     if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { S.aim.power = clamp(S.aim.power + 0.06, 0, 1); syncPowerUI(); e.preventDefault(); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { S.aim.power = clamp(S.aim.power - 0.06, 0, 1); syncPowerUI(); e.preventDefault(); }
-    else if (e.key === 'Enter' || e.key === ' ') { if (S.aim.power >= 0.04) startStrike(S.aim.power); e.preventDefault(); }
-  });
+    else if (e.key === 'Enter' || e.key === ' ') { if (powerPct(S.aim.power) >= POWER_MIN_PCT) startStrike(S.aim.power); e.preventDefault(); }
+  }
+  el.powerBar.addEventListener('keydown', powerKey);
+  if (el.powerRail) el.powerRail.addEventListener('keydown', powerKey);
 
-  /* ═══════════════════════════ 입력: 당점 미니 볼 ═══════════════════════════ */
-  var spinDrag = null;
-  function spinFromEvent(e) {
-    var r = el.spinBall.getBoundingClientRect();
-    var cx = r.left + r.width / 2, cy = r.top + r.height / 2, range = (r.width / 2) * 0.82;
+  /* ═══════════════════════════ 입력: 당점 미니 볼 · 확대 패드 ═══════════════════════════ */
+  var spinDrag = null, spinTap = null, zoomDrag = null;
+  function spinFromRect(rect, e) {
+    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, range = (rect.width / 2) * 0.82;
     var sx = (e.clientX - cx) / range, sy = (e.clientY - cy) / range;
     var top = clamp(-sy, -1, 1), side = clamp(sx, -1, 1);
     var m = Math.sqrt(top * top + side * side);
@@ -2424,20 +2839,35 @@
     S.aim.side = Math.abs(side) < 0.05 ? 0 : side;
     syncSpinUI();
   }
+  function openSpinZoom() {
+    if (S.screen !== 'game' || !S.sim || S.sim.state !== 'aim' || S.curSheet || S.coachStep >= 0) return;
+    S.spinZoom = true; syncFloatUI(); syncSpinUI();
+  }
+  function closeSpinZoom() { if (!S.spinZoom) return; S.spinZoom = false; syncFloatUI(); }
   el.spinPad.addEventListener('pointerdown', function (e) {
     SFX.unlock();
     if (S.screen !== 'game' || !S.sim || S.sim.state !== 'aim' || S.curSheet) return;
-    spinDrag = { id: e.pointerId };
+    spinTap = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
     try { el.spinPad.setPointerCapture(e.pointerId); } catch (err) {}
-    spinFromEvent(e);
     e.preventDefault();
   });
   el.spinPad.addEventListener('pointermove', function (e) {
-    if (!spinDrag || e.pointerId !== spinDrag.id) return;
-    spinFromEvent(e);
+    if (!spinTap || e.pointerId !== spinTap.id) return;
+    if (!spinTap.moved) {
+      if (Math.hypot(e.clientX - spinTap.x, e.clientY - spinTap.y) < 5) return;
+      if (!canShoot()) { spinTap = null; return; }
+      spinTap.moved = true; spinDrag = { id: e.pointerId };
+    }
+    spinFromRect(el.spinBall.getBoundingClientRect(), e);
     e.preventDefault();
   });
-  function endSpin(e) { if (spinDrag && e.pointerId === spinDrag.id) spinDrag = null; }
+  function endSpin(e) {
+    if (spinTap && e.pointerId === spinTap.id) {
+      var tap = e.type === 'pointerup' && !spinTap.moved;
+      spinTap = null; spinDrag = null;
+      if (tap) openSpinZoom();
+    }
+  }
   el.spinPad.addEventListener('pointerup', endSpin);
   el.spinPad.addEventListener('pointercancel', endSpin);
   el.spinPad.addEventListener('dblclick', function () {
@@ -2455,6 +2885,106 @@
     syncSpinUI();
     e.preventDefault();
   });
+
+  /* 확대 패드(1.6배): 미니 볼을 짧게 탭하면 종이쪽지처럼 열린다 */
+  if (el.zoomBall) {
+    el.zoomBall.addEventListener('pointerdown', function (e) {
+      SFX.unlock();
+      if (!S.sim || S.sim.state !== 'aim' || S.curSheet) return;
+      zoomDrag = { id: e.pointerId };
+      try { el.zoomBall.setPointerCapture(e.pointerId); } catch (err) {}
+      spinFromRect(el.zoomBall.getBoundingClientRect(), e);
+      e.preventDefault();
+    });
+    el.zoomBall.addEventListener('pointermove', function (e) {
+      if (!zoomDrag || e.pointerId !== zoomDrag.id) return;
+      spinFromRect(el.zoomBall.getBoundingClientRect(), e);
+      e.preventDefault();
+    });
+    el.zoomBall.addEventListener('pointerup', function (e) { if (zoomDrag && e.pointerId === zoomDrag.id) zoomDrag = null; });
+    el.zoomBall.addEventListener('pointercancel', function (e) { if (zoomDrag && e.pointerId === zoomDrag.id) zoomDrag = null; });
+  }
+  if (el.spinZoomClose) el.spinZoomClose.addEventListener('click', closeSpinZoom);
+  if (el.spinReset) el.spinReset.addEventListener('click', function () { S.aim.top = 0; S.aim.side = 0; syncSpinUI(); });
+  if (el.spinKeep) el.spinKeep.addEventListener('click', function () { setKeepSpin(!S.keepSpin); });
+
+  /* ═══════════════════════════ 온보딩 코치마크 (종이쪽지 3스텝) ═══════════════════════════ */
+  var COACH_STEPS = [
+    { title: '조준', text: '테이블을 좌우로 드래그해 조준해요. ◀ ▶ 버튼은 미세 조준, 테이블을 짧게 탭하면 그쪽으로 바로 조준돼요.' },
+    { title: '파워', text: '파워 바(가로에선 오른쪽 세로 레일)를 ↓ 당겼다 놓으면 공을 쳐요. [당겨서 치기]를 켜면 위쪽 60% 좌우 드래그는 조준, 아래쪽 40%는 당기기예요.' },
+    { title: '당점', text: '왼쪽 미니 볼의 빨간 점을 끌어 위·아래·좌·우 회전을 줘요. 볼을 탭하면 1.6배 확대 패드가 열려요.' }
+  ];
+  var coachTimer = 0;
+  function coachSpotRect(step) {
+    if (step === 0) {
+      var sr = el.stage.getBoundingClientRect();
+      return { left: sr.left + sr.width * 0.16, top: sr.top + sr.height * 0.30, width: sr.width * 0.68, height: sr.height * 0.36 };
+    }
+    var target = step === 1 ? ((isLandscapeRail() && el.powerRail) ? el.powerRail : el.powerBar) : el.spinBall;
+    var r = target.getBoundingClientRect();
+    return { left: r.left - 8, top: r.top - 8, width: r.width + 16, height: r.height + 16 };
+  }
+  function layoutCoach() {
+    if (S.coachStep < 0) return;
+    var sp = coachSpotRect(S.coachStep);
+    el.coachSpot.style.left = sp.left + 'px'; el.coachSpot.style.top = sp.top + 'px';
+    el.coachSpot.style.width = sp.width + 'px'; el.coachSpot.style.height = sp.height + 'px';
+    var nh = el.coachNote.offsetHeight;
+    if (isLandscapeRail()) {
+      el.coachNote.style.left = '8px';
+      el.coachNote.style.top = Math.max(6, Math.min(window.innerHeight - nh - 8, 56)) + 'px';
+      el.coachNote.style.bottom = 'auto';
+      el.coachNote.style.transform = 'rotate(-.5deg)';
+    } else if (S.coachStep === 0) {
+      var sr2 = el.stage.getBoundingClientRect();
+      el.coachNote.style.left = '50%'; el.coachNote.style.transform = 'translateX(-50%) rotate(-.5deg)';
+      el.coachNote.style.top = Math.max(8, sr2.top + 10) + 'px'; el.coachNote.style.bottom = 'auto';
+    } else {
+      var dockR = el.dock.getBoundingClientRect();
+      el.coachNote.style.left = '50%'; el.coachNote.style.transform = 'translateX(-50%) rotate(-.5deg)';
+      el.coachNote.style.bottom = (window.innerHeight - dockR.top + 12) + 'px'; el.coachNote.style.top = 'auto';
+    }
+  }
+  function renderCoach() {
+    if (S.coachStep < 0) { el.coach.hidden = true; return; }
+    var st = COACH_STEPS[S.coachStep];
+    el.coach.hidden = false;
+    el.coachStep.textContent = (S.coachStep + 1) + ' / ' + COACH_STEPS.length;
+    el.coachTitle.textContent = st.title;
+    el.coachText.textContent = st.text;
+    el.coachNext.textContent = S.coachStep === COACH_STEPS.length - 1 ? '알겠어요, 시작!' : '다음';
+    layoutCoach();
+  }
+  function startCoach() {
+    if (S.screen !== 'game' || !S.sim) return;
+    if (S.pullDrag) endPull(true);
+    if (S.powerDrag) { S.powerDrag = null; S.aim.power = 0; syncPowerUI(); }
+    S.coachStep = 0; S.spinZoom = false; S.pullMode = false;
+    renderCoach(); syncFloatUI();
+  }
+  function persistCoach() {
+    S.coachSeen = true;
+    try { localStorage.setItem('billiards3d.coach', '1'); } catch (e) {}
+  }
+  function hideCoach() {
+    S.coachStep = -1; el.coach.hidden = true;
+    syncFloatUI(); syncPowerUI();
+  }
+  function coachNext() {
+    if (S.coachStep >= COACH_STEPS.length - 1) { persistCoach(); hideCoach(); return; }
+    S.coachStep++; renderCoach();
+  }
+  function maybeShowCoach() {
+    if (S.coachSeen) return;
+    clearTimeout(coachTimer);
+    coachTimer = setTimeout(function () {
+      if (S.screen === 'game' && S.sim && !S.curSheet && S.coachStep < 0) startCoach();
+    }, 260);
+  }
+  if (el.coachNext) el.coachNext.addEventListener('click', coachNext);
+  if (el.coachNever) el.coachNever.addEventListener('click', function () { persistCoach(); hideCoach(); });
+  if (el.coachClose) el.coachClose.addEventListener('click', hideCoach);
+  window.addEventListener('resize', function () { if (S.coachStep >= 0) setTimeout(layoutCoach, 30); });
 
   /* 키보드: 데스크톱 조준 (← →) */
   window.addEventListener('keydown', function (e) {
@@ -2504,7 +3034,7 @@
         if (Math.hypot(x - pk.x, z - pk.z) < pk.r + R * 0.55) { ok = false; break; }
       }
     }
-    if (!ok) { toast('다른 공·포켓과 겹치지 않는 자리로 옮겨 주세요', 'info', 1300); return; }
+    if (!ok) { toast('다른 공·포켓과 겹치지 않는 자리로 옮겨요', 'info', 1300); return; }
     cue.x = x; cue.z = z; cue.vx = 0; cue.vz = 0;
     cue.top = 0; cue.side = 0;
     S.sim.lastResult = null;
@@ -2598,6 +3128,7 @@
   var _v2 = new THREE.Vector3();
 
   function updateAimSmoothing(dt) {
+    if (S.ai) return; // AI 턴에는 AI가 직접 조준각을 애니메이션한다
     var d = S.aim.angle - S.aim.view;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     if (Math.abs(d) < 0.00003) { S.aim.view = S.aim.angle; return; }
@@ -2693,6 +3224,20 @@
     cueGroup.rotateX(0.085);
   }
 
+  function updateSpinMark() {
+    var sim = S.sim;
+    var on = !!(sim && sim.state === 'aim' && S.screen === 'game' && !S.curSheet && S.camMode !== 'top' && (Math.abs(S.aim.top) > 0.01 || Math.abs(S.aim.side) > 0.01));
+    spinMark.visible = on;
+    if (!on) return;
+    var cb = sim.cueBall();
+    var ds = Math.cos(S.aim.view), dzs = Math.sin(S.aim.view);
+    var rxs = -dzs, rzs = ds;
+    var kx = -ds + rxs * S.aim.side * 0.78, ky = S.aim.top * 0.78, kz = -dzs + rzs * S.aim.side * 0.78;
+    var kl = Math.sqrt(kx * kx + ky * ky + kz * kz) || 1;
+    spinMark.position.set(cb.x + (kx / kl) * T.R * 1.035, Math.max(T.R * 0.22, T.R + (ky / kl) * T.R * 1.035), cb.z + (kz / kl) * T.R * 1.035);
+    spinMark.lookAt(camera.position);
+  }
+
   function frame(now) {
     requestAnimationFrame(frame);
     if (!_last) _last = now;
@@ -2701,6 +3246,7 @@
     if (dt < 0) dt = 0;
 
     updateAimSmoothing(dt);
+    updateAi(dt);
 
     // 스트라이크·팔로우스루·임팩트 펄스
     if (S.striking) {
@@ -2734,6 +3280,7 @@
 
     updateBalls(dt);
     updateCue(dt);
+    updateSpinMark();
     updateGuide();
     updateCamera(dt);
     renderTrail();
@@ -2768,13 +3315,18 @@
     var out = {
       screen: S.screen, sheet: S.curSheet, camMode: S.camMode, guide: S.guide, muted: SFX.isMuted(),
       cloth: S.clothKey, viewport: { w: stageW, h: stageH, dpr: Math.min(window.devicePixelRatio || 1, 2) },
-      aim: { angle: S.aim.angle, view: S.aim.view, power: S.aim.power, top: S.aim.top, side: S.aim.side },
+      aim: { angle: S.aim.angle, view: S.aim.view, power: S.aim.power, powerPct: currentPowerPct(), top: S.aim.top, side: S.aim.side },
       sens: S.sens, pullMode: S.pullMode, pullDrag: !!S.pullDrag, trailOn: S.trailOn, trailLen: S.trail.length,
+      guideLevel: S.guideLevel, keepSpin: S.keepSpin, spinZoom: S.spinZoom, coachStep: S.coachStep, coachSeen: S.coachSeen,
+      landscapeRail: isLandscapeRail(), spinMarkVisible: spinMark.visible,
+      ai: S.ai ? { phase: S.ai.phase, difficulty: (S.config && S.config.ai) || null, shot: S.ai.shot ? { angle: S.ai.shot.angle, power: S.ai.shot.power } : null } : null,
+      series: S.series ? { key: S.series.key, w: S.series.w.slice() } : null,
       pip: S.pip, pipVisible: !el.pipWrap.hidden, cueSkin: S.cueSkin,
       striking: !!S.striking, follow: !!S.follow, pulse: !!S.pulse,
       canUndo: !!(S.undoState && S.config && S.config.mode === 'practice'), freeBall: S.freeBall ? { moving: !!S.freeBall.moving } : null,
       ctxLost: ctxLost, ctxRestores: ctxRestores, ctxTrace: ctxTrace.slice(-8),
       camera: { mode: S.camMode, pos: [camera.position.x, camera.position.y, camera.position.z], fov: camera.fov, aspect: camera.aspect },
+      orbit: { az: S.orbit.az, pol: S.orbit.pol, dist: S.orbit.dist },
       config: S.config ? JSON.parse(JSON.stringify(S.config)) : null,
       eight: isEightCfg(),
       stats: S.stats ? JSON.parse(JSON.stringify({ innings: S.stats.innings, run: S.stats.run, highRun: S.stats.highRun, fouls: S.stats.fouls, shotsBy: S.stats.shotsBy, shots: S.stats.shots, bestRunP: S.stats.bestRunP, log: S.stats.log.slice(-8) })) : null
@@ -2809,6 +3361,7 @@
     resize();
     applyScreen();
     syncGuideUI(); syncMuteUI(); syncCamUI(); syncSpinUI(); syncPowerUI(); syncSensUI(); syncToggleUI();
+    syncGuideLevelUI(); syncKeepSpinUI();
     updateCushionPill();
     requestAnimationFrame(frame);
   }
