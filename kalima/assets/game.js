@@ -231,6 +231,10 @@
     if (G.hero) { scene.remove(G.hero.g); disposeObj(G.hero.g); G.hero = null; }
     G.heroKey = kind; G.hero = KC.buildHero(kind);
     scene.add(G.hero.g);
+    // 화면별 무대 위치 (선택 화면에서 캐릭터를 바꿔도 같은 사구 위에 서도록)
+    if (G.screen === 'select') { G.hero.g.position.set(-30, KW.DUNE.h(-30, 30), 30); G.hero.g.rotation.y = 0.4; }
+    else if (G.screen === 'title') { G.hero.g.position.set(3.7, KW.DUNE.h(3.7, 5.5), 5.5); G.hero.g.rotation.y = -2.2; }
+    else if (G.screen === 'play') { G.hero.g.position.copy(G.pos); G.hero.g.rotation.y = G.yaw; }
     applyDye();
     refreshHeroDerived();
   }
@@ -1275,12 +1279,20 @@
       G.camYaw += angDiff(want, G.camYaw) * Math.min(1, dt * 1.5);
     }
     let dist = G.camDist; const cp = Math.cos(G.camPitch);
-    // 카메라가 천막·비석·기둥 같은 큰 구조물 안에 파묻히지 않도록 가까이 당긴다
-    for (let pass = 0; pass < 4; pass++) {
-      const tx = G.pos.x + Math.sin(G.camYaw) * cp * dist, tz = G.pos.z + Math.cos(G.camYaw) * cp * dist;
+    // 카메라가 큰 구조물(천막·봉인 비석·기둥) 안에 파묻히거나, 플레이어와의 시야를 가리지 않도록 가까이 당긴다
+    for (let pass = 0; pass < 5; pass++) {
+      const dx = Math.sin(G.camYaw) * cp * dist, dz = Math.cos(G.camYaw) * cp * dist;
+      const tx = G.pos.x + dx, tz = G.pos.z + dz;
       let blocked = false;
-      for (let i = 0; i < world.colliders.length; i++) { const c = world.colliders[i]; if (c.soft) continue; if (Math.hypot(tx - c.x, tz - c.z) < c.r + 0.75) { blocked = true; break; } }
-      if (!blocked) break; dist = Math.max(2.4, dist * 0.62);
+      for (let i = 0; i < world.colliders.length; i++) {
+        const c = world.colliders[i]; if (c.soft) continue;
+        const cx = c.x - G.pos.x, cz = c.z - G.pos.z;
+        const len2 = dx * dx + dz * dz || 1;
+        const tt = clamp((cx * dx + cz * dz) / len2, 0, 1.08); // 플레이어에서 카메라까지(약간 뒤까지) 선분 위 최근접점
+        const qx = cx - dx * tt, qz = cz - dz * tt;
+        if (tt > 0.12 && Math.hypot(qx, qz) < c.r + 0.55) { blocked = true; break; }
+      }
+      if (!blocked) break; dist = Math.max(2.8, dist * 0.64);
     }
     const ox = Math.sin(G.camYaw) * cp * dist, oz = Math.cos(G.camYaw) * cp * dist, oy = Math.sin(G.camPitch) * dist + 1.15;
     let sx = 0, sy = 0;
