@@ -4,7 +4,7 @@
  * co27-hub 루트 등 범위 밖 요청은 건드리지 않는다(그냥 네트워크로 흘려보냄).
  * 전략: network-first + 오프라인 캐시 폴백. 버전 키: billiards-3d-v1.4
  */
-const CACHE = 'billiards-3d-v1.4';
+const CACHE = 'billiards-3d-v2.0';
 const SCOPE = new URL(self.registration.scope).pathname; // 예: /co27-hub/billiards-3d/
 const PRECACHE = [
   './',

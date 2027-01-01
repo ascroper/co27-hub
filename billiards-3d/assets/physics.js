@@ -48,33 +48,23 @@
 
   var FIXED_DT = 1 / 120;        // 고정 타임스텝
   var SUBSTEPS = 8;              // dt / 8 서브스텝 (터널링 방지)
-  var MAX_SPEED = 5.4;           // 풀파워 초기 속도 m/s
+  var MAX_SPEED = 6.5;           // 풀파워 초기 속도 m/s (미끄럼 손실 뒤 구름 속도는 약 5/7)
   var MIN_SPEED = 0.5;
-  /* v1.1 물리 튜닝 (국제식 캐롬 천 · 시모니스 기준)
-   * v1.0 진단: ① 당점 0(중앙)이 '스턴'으로 계산돼 정면 충돌 뒤 수구가 3% 속도로 죽었고
-   *           ② 구름 감속 0.36 + 쿠션 반발 0.78 이 너무 세서 중간 파워가 2쿠션 만에 멈췄다. */
-  var ROLL_DECEL = 0.24;         // 구름 마찰(선형) 감속 m/s^2
-  var DRAG_QUAD = 0.012;         // 속도 비례(제곱) 항 1/s — 빠를수록 조금 더 줄고 끝자락은 완만
-  var EPS = 0.012;               // 정지 임계 속도 m/s
-  var BALL_REST = 0.94;          // 공-공 반발계수
-  /* v1.4 쿠션 재정비: 접선(0.985)이 법선(0.84)보다 덜 죽어서 생기던 '반사각 왜곡'(입사 30° → 반사 34°,
-   * 가이드선과 실제 궤적 불일치)을 없애기 위해 법선·접선을 같은 0.86으로 맞춰 입사각=반사각으로 만들고,
-   * 빠른 쿠션감을 위해 0.84 → 0.86으로 살짝 올렸다. */
-  var CUSHION_REST = 0.86;       // 쿠션 반발계수(법선·접선 공통) — 입사각 = 반사각
-  var CUSHION_TANGENT = 0.86;    // 쿠션 접선 감쇠(법선과 동일 → 거울 반사)
-  /* 당점(상/하) → 첫 접촉 순간 스핀(접촉점 표면 속도 = 배율 × 충돌 전 속도)을 굴림으로 환산:
-   *   v_final = (5·v_충돌후 + 2·s)/7
-   *   top = 0  → 배율 1.0 (자연 굴림: 정면 충돌 뒤에도 약 31% 속도로 이어 굴러간다)
-   *   top = +1 → 배율 2.5 (강한 밀어치기: 약 74%)
-   *   top = -1 → 배율 -2.0 (끌어치기: 약 -55% 로 되돌아옴) */
-  var SPIN_TOP_K = 1.5;          // 상단(밀어치기) 스핀 배율 1 + top*K
-  var SPIN_DRAW_K = 3.0;         // 하단(끌어치기) 스핀 배율 1 + top*K (top=-1 → -2.0)
-  var NATURAL_FOLLOW = 0.307;    // 참고용: 정면 충돌 시 자연 굴림 수구 속도 비율 (문서·테스트용 상수)
-  var SIDE_CUSHION_K = 0.30;     // v1.4: 좌우 회전 ±1이 쿠션 반사각을 휘게 하는 각(rad ≈ 17.2°)
-  var SIDE_CUSHION_DECAY = 0.62; // 쿠션 1회당 사이드 회전 잔존
-  var SIDE_CUSHION_LOSS = 0.06;  // v1.4: 풀 사이드 회전이 쿠션에서 잃는 속도 비율(에너지 생성 방지)
-  var SIDE_CUSHION_MAX = 1.30;   // 반사각 회전 상한(rad) — 접선으로 꺾여도 공이 거의 되돌지 않게
-  var BALL_TANGENT_K = 0.02;     // 공-공 접선 마찰 손실
+  /* v1.5 물리: 공마다 속도 v 와 '구름 환산 표면속도' w 를 따로 적분한다. v ≠ w 이면 미끄럼. */
+  var SLIDE_DECEL = 0.20 * 9.81; // 천 미끄럼 마찰 μg (m/s^2)
+  var ROLL_DECEL = 0.16;         // 구름 감속 m/s^2
+  var DRAG_QUAD = 0.008;
+  var SPIN_DECEL = 0.35;         // 좌우 회전의 천 감쇠 (표면속도 m/s^2)
+  var EPS = 0.012;
+  var BALL_REST = 0.95;
+  var CUSHION_REST = 0.89;       // 저속 반발계수 (빠를수록 0.02/(m/s) 감소, 최저 0.75)
+  var CUSHION_GRIP = 0.20;       // 쿠션 마찰계수
+  var CUSHION_ROLL_KEEP = 0.6;
+  var SPIN_TOP_K = 1.25;         // 당점 상단: w/v = top·K
+  var SPIN_DRAW_K = 1.15;        // 당점 하단: w/v = top·K
+  var SPIN_SIDE_K = 1.25;        // 좌우 당점: 옆회전 표면속도 = side·K·v
+  var NATURAL_FOLLOW = 0.30;     // 자연 굴림 정면 충돌 뒤 수구 속도 비율(참고)
+  var BALL_TANGENT_K = 0.05;     // 공-공 접선 마찰 손실
   var MAX_CATCHUP = 0.5;         // 프레임당 시뮬레이션 최대 보정 시간
   var MAX_STEPS_PER_ADVANCE = 60;
   var GUIDE_BOUNCES = 2;
@@ -83,6 +73,24 @@
   function hypot(x, z) { return Math.sqrt(x * x + z * z); }
 
   var nextUid = 1;
+
+  function spinK(top) { return top >= 0 ? top * SPIN_TOP_K : top * SPIN_DRAW_K; }
+
+  /** 쿠션 반사(법선 n 은 쿠션 → 테이블 안쪽). 물리와 가이드가 같이 쓴다. s.ws>0 = 오른쪽 회전. */
+  function reflect(s, nx, nz) {
+    var tx = -nz, tz = nx;
+    var vn = -(s.vx * nx + s.vz * nz), vt = s.vx * tx + s.vz * tz;
+    var e = clamp(CUSHION_REST - 0.02 * vn, 0.75, CUSHION_REST);
+    var out = vn * e, lim = CUSHION_GRIP * (1 + e) * vn;
+    var jt = clamp((vt + s.ws) * 2 / 7, -lim, lim);
+    var vtOut = vt - jt;
+    var wn = Math.min(Math.abs(s.wx * nx + s.wz * nz), out) * CUSHION_ROLL_KEEP;
+    var wt = (s.wx * tx + s.wz * tz) * 0.7 + vtOut * 0.3;
+    s.ws = (s.ws - 2.5 * jt) * 0.9;
+    s.vx = nx * out + tx * vtOut; s.vz = nz * out + tz * vtOut;
+    s.wx = nx * wn + tx * wt; s.wz = nz * wn + tz * wt;
+    return vn;
+  }
 
   function makeBalls(mode) {
     var defs;
@@ -104,7 +112,7 @@
         return {
           uid: nextUid++,
           id: d.id, kind: d.kind, color: d.color, num: d.num, group: d.group,
-          x: d.x, z: d.z, vx: 0, vz: 0,
+          x: d.x, z: d.z, vx: 0, vz: 0, wx: 0, wz: 0, ws: 0,
           top: 0, side: 0, shotDir: null, pocketed: false
         };
       });
@@ -128,7 +136,7 @@
       return {
         uid: nextUid++,
         id: d.id, kind: d.kind, color: d.color, num: 0, group: null,
-        x: d.x, z: d.z, vx: 0, vz: 0,
+        x: d.x, z: d.z, vx: 0, vz: 0, wx: 0, wz: 0, ws: 0,
         top: 0, side: 0,      // 당점: top +1 밀어치기(상단), -1 끌어치기(하단) / side +1 오른쪽
         shotDir: null, pocketed: false
       };
@@ -176,7 +184,7 @@
     this.track = null;
     this.shotCue = null;
     for (var i = 0; i < this.balls.length; i++) {
-      this.balls[i].vx = 0; this.balls[i].vz = 0; this.balls[i].top = 0; this.balls[i].side = 0; this.balls[i].pocketed = false;
+      this.balls[i].vx = 0; this.balls[i].vz = 0; this.balls[i].wx = this.balls[i].wz = this.balls[i].ws = 0; this.balls[i].top = 0; this.balls[i].side = 0; this.balls[i].pocketed = false;
     }
     this._resetEightState();
   };
@@ -237,6 +245,9 @@
     cue.vz = dz * speed;
     cue.top = clamp(p.top || 0, -1, 1);
     cue.side = clamp(p.side || 0, -1, 1);
+    cue.wx = cue.vx * spinK(cue.top);
+    cue.wz = cue.vz * spinK(cue.top);
+    cue.ws = cue.side * SPIN_SIDE_K * speed;
     cue.shotDir = { x: dx, z: dz };
     this.shotCue = cue;
     this.state = 'rolling';
@@ -250,7 +261,6 @@
       oppCueHit: false,
       cueHits: 0,
       firstHit: null,
-      spinUsed: false,
       dir: { x: dx, z: dz },
       startedAt: Date.now()
     };
@@ -272,7 +282,8 @@
 
   Sim.prototype._anyMoving = function () {
     for (var i = 0; i < this.balls.length; i++) {
-      if (this.balls[i].vx !== 0 || this.balls[i].vz !== 0) return true;
+      var b = this.balls[i];
+      if (b.vx !== 0 || b.vz !== 0 || b.wx !== 0 || b.wz !== 0) return true;
     }
     return false;
   };
@@ -302,18 +313,23 @@
     for (i = 0; i < balls.length; i++) {
       b = balls[i];
       if (b.pocketed) continue;
-      var sp = hypot(b.vx, b.vz);
-      if (sp > 0) {
-        // 선형 구름 마찰 + 약한 제곱 항, 정지 임계(EPS) 아래로 내려가면 0 (끝자락이 완만)
-        var dec = (ROLL_DECEL + DRAG_QUAD * sp) * h;
-        var ns = sp - dec;
-        if (ns <= EPS) { b.vx = 0; b.vz = 0; }
-        else { var k = ns / sp; b.vx *= k; b.vz *= k; }
+      var ux = b.vx - b.wx, uz = b.vz - b.wz, slip = hypot(ux, uz);
+      var dv = SLIDE_DECEL * h;
+      if (slip > 3.5 * dv) {          // 미끄럼: v 는 줄고 w 는 2.5배 빠르게 따라붙는다
+        ux /= slip; uz /= slip;
+        b.vx -= dv * ux; b.vz -= dv * uz;
+        b.wx += 2.5 * dv * ux; b.wz += 2.5 * dv * uz;
+      } else {                        // 구름 전환: v_f = (5v + 2w) / 7
+        var rx = (5 * b.vx + 2 * b.wx) / 7, rz = (5 * b.vz + 2 * b.wz) / 7;
+        var sp = hypot(rx, rz);
+        var ns = sp - (ROLL_DECEL + DRAG_QUAD * sp) * h;
+        var k = ns > EPS ? ns / sp : 0;
+        b.vx = b.wx = rx * k; b.vz = b.wz = rz * k;
       }
-      if (b.side !== 0) {
-        b.side *= Math.pow(0.996, h * 60);
-        if (Math.abs(b.side) < 0.01) b.side = 0;
+      if (b.ws !== 0) {
+        b.ws = Math.abs(b.ws) <= SPIN_DECEL * h ? 0 : b.ws - (b.ws > 0 ? 1 : -1) * SPIN_DECEL * h;
       }
+      b.side = clamp(b.ws / 4, -1, 1);   // 화면 회전 표시용
       b.x += b.vx * h;
       b.z += b.vz * h;
     }
@@ -377,7 +393,7 @@
     var pk = POCKETS[pocketIdx];
     var cx = b.x, cz = b.z;                 // 마지막으로 공이 있던 자리(낙하 애니메이션 시작점)
     b.pocketed = true;
-    b.vx = 0; b.vz = 0; b.top = 0; b.side = 0;
+    b.vx = b.vz = b.wx = b.wz = b.ws = 0; b.top = 0; b.side = 0;
     b.x = pk.x; b.z = pk.z;
     var isCue = (this.state === 'rolling' && b === this.shotCue);
     if (this.track && this.state === 'rolling') {
@@ -422,27 +438,10 @@
     else if (b.z < -lz) { b.z = -lz; if (b.vz < 0) this._bounce(b, 0, 1); }
   };
 
-  /** 쿠션 반사: 입사각=반사각(반발 0.86) + 좌/우 회전(side)은 반사각만 휘게 한다 */
+  /** 쿠션 반사: 속도 의존 반발 + 마찰(옆회전·접선속도) */
   Sim.prototype._bounce = function (b, nx, nz) {
-    var vn = b.vx * nx + b.vz * nz;
-    if (vn >= -1e-9) return;
-    var tx = -nz, tz = nx;
-    var vt = b.vx * tx + b.vz * tz;
-    var speedIn = -vn;
-    var vnOut = speedIn * CUSHION_REST;
-    var vtOut = vt * CUSHION_TANGENT;
-    if (b.side !== 0) {
-      // v1.4: 반사각을 side·K 만큼 회전(최대 ±1.30rad)시키고, 속도는 오히려 조금 줄인다.
-      // (v1.3은 접선 속도를 얹어서 입사 30°·side +1에서 속도가 1.10배로 늘어나는 에너지 생성 버그가 있었다.)
-      var ang = Math.atan2(vtOut, vnOut) + b.side * SIDE_CUSHION_K;
-      if (ang > SIDE_CUSHION_MAX) ang = SIDE_CUSHION_MAX; else if (ang < -SIDE_CUSHION_MAX) ang = -SIDE_CUSHION_MAX;
-      var sp = hypot(vnOut, vtOut) * (1 - SIDE_CUSHION_LOSS * Math.abs(b.side));
-      vnOut = Math.cos(ang) * sp; vtOut = Math.sin(ang) * sp;
-      b.side *= SIDE_CUSHION_DECAY;
-      if (Math.abs(b.side) < 0.01) b.side = 0;
-    }
-    b.vx = nx * vnOut + tx * vtOut;
-    b.vz = nz * vnOut + tz * vtOut;
+    if (b.vx * nx + b.vz * nz >= -1e-9) return;
+    var speedIn = reflect(b, nx, nz);
 
     if (this.state === 'rolling' && b === this.shotCue) {
       this.track.cushions++;
@@ -466,19 +465,20 @@
     var rvn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
     if (rvn > -1e-9) return; // 멀어지는 중
     var impact = -rvn;
-    var preA = hypot(a.vx, a.vz), preB = hypot(b.vx, b.vz);
     var j = -(1 + BALL_REST) * rvn / 2;   // 같은 질량, 운동량 보존
     var tx = -nz, tz = nx;
     var rvt = (b.vx - a.vx) * tx + (b.vz - a.vz) * tz;
-    var jt = -rvt * BALL_TANGENT_K;
-    a.vx -= j * nx + jt * tx; a.vz -= j * nz + jt * tz;
-    b.vx += j * nx + jt * tx; b.vz += j * nz + jt * tz;
+    // 접선 마찰(스로우) + 옆회전 일부 전달
+    var jt = clamp((rvt + a.ws + b.ws) / 7, -BALL_TANGENT_K * j, BALL_TANGENT_K * j);
+    a.vx -= j * nx - jt * tx; a.vz -= j * nz - jt * tz;
+    b.vx += j * nx - jt * tx; b.vz += j * nz - jt * tz;
+    a.ws -= 2.5 * jt; b.ws -= 2.5 * jt;
 
-    this._afterContact(a, b, impact, preA);
-    this._afterContact(b, a, impact, preB);
+    this._afterContact(a, b, impact);
+    this._afterContact(b, a, impact);
   };
 
-  Sim.prototype._afterContact = function (hitter, other, impact, preSpeed) {
+  Sim.prototype._afterContact = function (hitter, other, impact) {
     var isCue = (this.state === 'rolling' && hitter === this.shotCue);
     this._emit({ type: 'ball', impact: impact, a: hitter.id, b: other.id, cue: isCue });
     if (!isCue) return;
@@ -493,24 +493,6 @@
     }
     t.cueHits++;
     if (!t.firstHit) t.firstHit = other.id;
-
-    // 당점(상/하)은 수구의 첫 공 접촉 순간 한 번만 작용.
-    // 충돌 뒤에도 남아 있는 스핀(자연 굴림 포함)이 미끄럼 마찰을 거쳐 구름으로 바뀌는 최종 속도를 바로 반영한다:
-    //   v_final = (5·v_after + 2·s)/7,  s = dir · preSpeed · (top>=0 ? 1+top·SPIN_TOP_K : 1+top·SPIN_DRAW_K)
-    // v1.4: 스핀 때문에 수구 속도가 충돌 전 속도를 넘어서는 에너지 과다(얇은 컷 + 풀 밀어치기 1.32×)를 상한으로 막음.
-    if (!t.spinUsed) {
-      t.spinUsed = true;
-      var top = hitter.top || 0;
-      var mul = top >= 0 ? (1 + top * SPIN_TOP_K) : (1 + top * SPIN_DRAW_K);
-      var u = t.dir;
-      var sx = u.x * preSpeed * mul, sz = u.z * preSpeed * mul;
-      var nvx = (5 * hitter.vx + 2 * sx) / 7;
-      var nvz = (5 * hitter.vz + 2 * sz) / 7;
-      var nsp = hypot(nvx, nvz);
-      if (nsp > preSpeed && nsp > 1e-9) { var sc = preSpeed / nsp; nvx *= sc; nvz *= sc; }
-      hitter.vx = nvx; hitter.vz = nvz;
-      hitter.top = 0;
-    }
   };
 
   /** 3구 실시간 쿠션 카운트 (두 번째 공 접촉 시점에 고정) */
@@ -528,7 +510,7 @@
     var t = this.track, i;
     for (i = 0; i < this.balls.length; i++) {
       var b = this.balls[i];
-      b.vx = 0; b.vz = 0; b.top = 0; b.side = 0;
+      b.vx = b.vz = b.wx = b.wz = b.ws = 0; b.top = 0; b.side = 0;
     }
     var type = this._tableType();
     var second = t.cushionsAtHit.length >= 2 ? t.cushionsAtHit[1] : null;
@@ -739,7 +721,7 @@
   /** 8볼: 수구를 헤드 자리(또는 가장 가까운 빈 자리)로 다시 올린다 */
   Sim.prototype._respotCue = function (cue) {
     if (!cue) return;
-    cue.pocketed = false; cue.vx = 0; cue.vz = 0; cue.top = 0; cue.side = 0;
+    cue.pocketed = false; cue.vx = cue.vz = cue.wx = cue.wz = cue.ws = 0; cue.top = 0; cue.side = 0;
     var R = TABLE.R, lx = TABLE.halfX - R, lz = TABLE.halfZ - R, minD = 2 * R + 0.004;
     var tries = [[POOL.cueX, 0], [POOL.cueX, 0.24], [POOL.cueX, -0.24], [POOL.cueX, 0.44], [POOL.cueX, -0.44], [-0.9, 0], [-0.9, 0.3], [-0.9, -0.3], [POOL.headX, 0], [0, 0]];
     for (var t = 0; t < tries.length; t++) {
@@ -763,7 +745,7 @@
       var p = map[id];
       var lx = TABLE.halfX - TABLE.R, lz = TABLE.halfZ - TABLE.R;
       b.x = clamp(p[0], -lx, lx); b.z = clamp(p[1], -lz, lz);
-      b.vx = 0; b.vz = 0; b.top = 0; b.side = 0; b.pocketed = false;
+      b.vx = b.vz = b.wx = b.wz = b.ws = 0; b.top = 0; b.side = 0; b.pocketed = false;
     }
     this.track = null; this.shotCue = null; this.events = [];
   };
@@ -783,7 +765,7 @@
     if (!s) return false;
     for (var i = 0; i < this.balls.length && i < s.balls.length; i++) {
       var b = this.balls[i], c = s.balls[i];
-      b.x = c.x; b.z = c.z; b.vx = 0; b.vz = 0; b.top = c.top || 0; b.side = c.side || 0;
+      b.x = c.x; b.z = c.z; b.vx = b.vz = b.wx = b.wz = b.ws = 0; b.top = c.top || 0; b.side = c.side || 0;
       b.pocketed = !!c.pocketed;
     }
     this.state = 'aim';
@@ -815,6 +797,8 @@
     // v1.4: opts.side/top 을 주면 가이드가 실제 물리와 같은 쿠션 반사각·충돌 후 수구 방향을 그린다.
     var sideSpin = (opts && opts.side) || 0;
     var topSpin = (opts && opts.top) || 0;
+    var v0 = MIN_SPEED + ((opts && opts.power) || 0.5) * (MAX_SPEED - MIN_SPEED);
+    var spin = sideSpin * SPIN_SIDE_K * v0;
     var p = { x: cue.x, z: cue.z };
     var d = { x: Math.cos(angle), z: Math.sin(angle) };
     var lx = TABLE.halfX - R, lz = TABLE.halfZ - R;
@@ -870,11 +854,16 @@
         // 충돌 후 수구가 실제로 가는 방향: v_final = (5·v_after + 2·s)/7
         //   v_after = d − (1+e)/2·(d·n)·n,  s = d·(top 배율)  →  방향 ∝ (5+2·mul)·d − 5·(1+e)/2·(d·n)·n
         // (v1.3은 접선 방향만 그려서 자연 굴림·밀어치기·끌어치기와 어긋났다.)
+        // 접촉까지 미끄러진 거리를 반영한 수구의 v·w → 충돌 후 구름 방향 (5·v' + 2·w) / 7
         var dotn = d.x * nx + d.z * nz;
-        var mul = topSpin >= 0 ? (1 + topSpin * SPIN_TOP_K) : (1 + topSpin * SPIN_DRAW_K);
-        var kImp = 5 * (1 + BALL_REST) / 2;
-        var cx = (5 + 2 * mul) * d.x - kImp * dotn * nx;
-        var cz = (5 + 2 * mul) * d.z - kImp * dotn * nz;
+        var k0 = spinK(topSpin), L = totalLen, sg = k0 < 1 ? 1 : -1;
+        var Ts = 2 * v0 * Math.abs(1 - k0) / (7 * SLIDE_DECEL);
+        var disc = v0 * v0 - sg * 2 * SLIDE_DECEL * L;
+        var tc = disc > 0 ? Math.min(Ts, Math.max(0, (v0 - Math.sqrt(disc)) / (sg * SLIDE_DECEL))) : Ts;
+        var vc = v0 - sg * SLIDE_DECEL * tc, wc = v0 * k0 + sg * 2.5 * SLIDE_DECEL * tc;
+        var kImp = vc * (1 + BALL_REST) / 2;
+        var cx = (5 * vc + 2 * wc) * d.x - 5 * kImp * dotn * nx;
+        var cz = (5 * vc + 2 * wc) * d.z - 5 * kImp * dotn * nz;
         var cl = hypot(cx, cz);
         if (cl > 1e-6) {
           cx /= cl; cz /= cl;
@@ -904,20 +893,12 @@
       p.x = wx; p.z = wz;
       // v1.4: 실제 _bounce 와 같은 식(반발 0.86 거울 반사 + 사이드 회전 각도 회전)으로 반사 방향을 갱신
       var wnx = wallAxis === 'x' ? -wallSign : 0, wnz = wallAxis === 'z' ? -wallSign : 0;
-      var wt = { x: -wnz, z: wnx };
-      var nin = -(d.x * wnx + d.z * wnz), tin = d.x * wt.x + d.z * wt.z;
-      var vnO = nin * CUSHION_REST, vtO = tin * CUSHION_TANGENT;
-      if (sideSpin !== 0) {
-        var bang = Math.atan2(vtO, vnO) + sideSpin * SIDE_CUSHION_K;
-        if (bang > SIDE_CUSHION_MAX) bang = SIDE_CUSHION_MAX; else if (bang < -SIDE_CUSHION_MAX) bang = -SIDE_CUSHION_MAX;
-        var bsp = hypot(vnO, vtO) * (1 - SIDE_CUSHION_LOSS * Math.abs(sideSpin));
-        vnO = Math.cos(bang) * bsp; vtO = Math.sin(bang) * bsp;
-        sideSpin *= SIDE_CUSHION_DECAY;
-        if (Math.abs(sideSpin) < 0.01) sideSpin = 0;
-      }
-      var ox = wnx * vnO + wt.x * vtO, oz = wnz * vnO + wt.z * vtO;
+      var st = { vx: d.x * v0, vz: d.z * v0, wx: d.x * v0, wz: d.z * v0, ws: spin };
+      reflect(st, wnx, wnz);
+      var ox = 5 * st.vx + 2 * st.wx, oz = 5 * st.vz + 2 * st.wz;
       var ol = hypot(ox, oz) || 1;
       d.x = ox / ol; d.z = oz / ol;
+      spin = st.ws;
       bounce++;
     }
     return out;
@@ -938,13 +919,11 @@
     EPS: EPS,
     BALL_REST: BALL_REST,
     CUSHION_REST: CUSHION_REST,
-    CUSHION_TANGENT: CUSHION_TANGENT,
+    SLIDE_DECEL: SLIDE_DECEL,
+    SPIN_SIDE_K: SPIN_SIDE_K,
     SPIN_TOP_K: SPIN_TOP_K,
     SPIN_DRAW_K: SPIN_DRAW_K,
     NATURAL_FOLLOW: NATURAL_FOLLOW,
-    SIDE_CUSHION_K: SIDE_CUSHION_K,
-    SIDE_CUSHION_DECAY: SIDE_CUSHION_DECAY,
-    SIDE_CUSHION_LOSS: SIDE_CUSHION_LOSS,
     Sim: Sim
   };
 });

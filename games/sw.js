@@ -4,7 +4,7 @@
  * 상위(co27-hub 루트)나 다른 게임(chess/, billiards-3d/) 요청은 건드리지 않는다.
  * 전략: network-first + 오프라인 캐시 폴백. 버전 키: hanpan-hub-v1.1
  */
-const CACHE = 'hanpan-hub-v1.1';
+const CACHE = 'hanpan-hub-v1.2';
 const SCOPE = new URL(self.registration.scope).pathname; // 예: /co27-hub/games/
 const PRECACHE = [
   './',

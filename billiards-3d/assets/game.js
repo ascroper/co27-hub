@@ -79,7 +79,9 @@
           ctx = new AC();
           master = ctx.createGain();
           master.gain.value = 0.55;
-          master.connect(ctx.destination);
+          var comp = ctx.createDynamicsCompressor();   // 브레이크처럼 겹칠 때 클리핑 방지
+          comp.threshold.value = -10; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.08;
+          master.connect(comp); comp.connect(ctx.destination);
           var len = Math.floor(ctx.sampleRate * 0.5);
           noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
           var d = noiseBuf.getChannelData(0);
@@ -109,45 +111,71 @@
       src.connect(f); f.connect(g); g.connect(master);
       src.start(t0, Math.random() * 0.2, dur + 0.02);
     }
+    var lastBall = 0;
+    function hit(type, f, f2, t0, dur, peak, atk) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t0);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(Math.max(peak, 0.0002), t0 + (atk || 0.0006));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.01);
+    }
     return {
       unlock: function () { ensure(); },
       setMuted: function (m) { muted = !!m; if (master) master.gain.value = muted ? 0 : 0.55; },
       isMuted: function () { return muted; },
+      /* 페놀 공끼리: 2.6~5kHz 모달 '딱' + 1~3ms 접촉 클릭 */
       ball: function (impact, cue) {
-        if (!ensure()) return;
+        if (!ensure() || impact < 0.03) return;
         try {
-          var t0 = ctx.currentTime, v = clamp(impact / 4.5, 0.06, 1) * (cue ? 1 : 0.82);
-          tone('triangle', 1350 + impact * 240, 900, t0, 0.055, 0.26 * v);
-          tone('sine', 2600 + impact * 300, 2000, t0, 0.03, 0.10 * v);
-          noise(t0, 0.02, 'highpass', 3200, 0.7, 0.22 * v);
+          var t0 = ctx.currentTime;
+          if (t0 - lastBall < 0.012 && impact < 1.2) return;   // 브레이크 때 뭉개짐 방지
+          lastBall = t0;
+          var s = clamp(impact / 5, 0, 1), v = (0.06 + 0.9 * Math.pow(s, 1.2)) * (cue ? 1 : 0.85);
+          var f = (2550 + 550 * s) * (0.97 + Math.random() * 0.06);
+          hit('sine', f, 0, t0, 0.034, 0.34 * v);
+          hit('sine', f * 1.47, 0, t0, 0.020, 0.18 * v);
+          hit('sine', f * 1.93, 0, t0, 0.012, 0.10 * v);
+          noise(t0, 0.005, 'highpass', 4200, 0.7, 0.45 * v);
+          hit('sine', 720, 520, t0, 0.016, 0.08 * v);
         } catch (e) {}
       },
+      /* 고무 쿠션: 낮고 둔한 '퍽' */
       cushion: function (impact) {
-        if (!ensure()) return;
+        if (!ensure() || impact < 0.05) return;
         try {
-          var t0 = ctx.currentTime, v = clamp(impact / 4.2, 0.05, 0.95) * 0.75;
-          noise(t0, 0.085, 'lowpass', 360 + impact * 30, 0.8, 0.50 * v);
-          tone('sine', 86 + impact * 4, 52, t0, 0.11, 0.34 * v);
+          var t0 = ctx.currentTime, v = clamp(impact / 4.5, 0.04, 1);
+          noise(t0, 0.07, 'lowpass', 240 + 190 * v, 0.7, 0.75 * v);
+          hit('sine', 118, 58, t0, 0.095, 0.55 * v, 0.004);
         } catch (e) {}
       },
-      /* 8볼: 공이 가죽 포켓으로 떨어지는 '툽' + 낮은 울림 + 굴러 들어가는 잔향 */
+      /* 포켓: '톡' → 데굴데굴 → '톡' */
       pocket: function (isCue) {
         if (!ensure()) return;
         try {
-          var t0 = ctx.currentTime, v = isCue ? 1 : 0.82;
-          noise(t0, 0.14, 'lowpass', 300, 0.9, 0.55 * v);
-          tone('sine', 148 + Math.random() * 22, 54, t0, 0.2, 0.5 * v);
-          tone('triangle', 280, 110, t0 + 0.025, 0.1, 0.13 * v);
-          noise(t0 + 0.05, 0.25, 'lowpass', 170, 0.7, 0.34 * v);
-          tone('sine', 88, 60, t0 + 0.06, 0.24, 0.22 * v);
+          var t0 = ctx.currentTime, v = isCue ? 1 : 0.85;
+          noise(t0, 0.05, 'lowpass', 700, 0.8, 0.45 * v);
+          hit('sine', 210, 90, t0, 0.09, 0.45 * v);
+          [0.10, 0.165, 0.22, 0.265, 0.30, 0.33].forEach(function (d, i) {
+            var g = v * (0.30 - i * 0.035);
+            noise(t0 + d, 0.035, 'bandpass', 420 - i * 25, 1.4, g);
+            hit('sine', 150 - i * 8, 100, t0 + d, 0.035, g * 0.6);
+          });
+          hit('triangle', 820, 560, t0 + 0.40, 0.04, 0.18 * v);
+          noise(t0 + 0.40, 0.03, 'bandpass', 1300, 2, 0.20 * v);
         } catch (e) {}
       },
+      /* 큐 팁: 초크 마찰 + 짧은 목재·중고역 '탁' */
       strike: function (power) {
         if (!ensure()) return;
         try {
-          var t0 = ctx.currentTime, v = 0.55 + power * 0.45;
-          noise(t0, 0.028, 'bandpass', 900, 1.1, 0.42 * v);
-          tone('sine', 175, 90, t0, 0.06, 0.30 * v);
+          var t0 = ctx.currentTime, v = 0.35 + power * 0.65;
+          noise(t0, 0.009, 'bandpass', 3600, 0.9, 0.40 * v);
+          noise(t0, 0.022, 'bandpass', 1750, 2.2, 0.55 * v);
+          hit('triangle', 1120, 760, t0, 0.028, 0.22 * v);
+          hit('sine', 540, 390, t0, 0.045, 0.34 * v);
+          hit('sine', 165, 95, t0, 0.055, 0.22 * v, 0.003);
         } catch (e) {}
       },
       point: function () {
@@ -923,7 +951,7 @@
     var show = !!(sim && sim.state === 'aim' && S.screen === 'game' && S.guide && !S.curSheet && !S.striking);
     guideGroup.visible = show;
     if (!show) return;
-    var pr = sim.predict(S.aim.view, { top: S.aim.top, side: S.aim.side });
+    var pr = sim.predict(S.aim.view, { top: S.aim.top, side: S.aim.side, power: S.aim.power || 0.5 });
     var lvl = S.guideLevel || 'standard';
     if (S.camMode === 'top' && lvl === 'full') lvl = 'standard'; // 탑 뷰 복잡함 감소: 최대 표준
     var maxSeg = lvl === 'simple' ? 1 : (lvl === 'standard' ? 2 : 3);
@@ -1027,6 +1055,43 @@
   );
   spinMark.renderOrder = 7; spinMark.visible = false;
   scene.add(spinMark);
+  var fxGeo = new THREE.CircleGeometry(1, 8), fxPool = [], fxNext = 0, shake = 0;
+  for (var fi = 0; fi < 90; fi++) {
+    var fm = new THREE.Mesh(fxGeo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    fm.rotation.x = -Math.PI / 2; fm.visible = false; scene.add(fm);
+    fxPool.push({ m: fm, t: 0, dur: 0 });
+  }
+  function fxDot(x, z, color, size, dur, vx, vz, alpha) {
+    var f = fxPool[fxNext = (fxNext + 1) % fxPool.length];
+    f.t = 0; f.dur = dur; f.vx = vx; f.vz = vz; f.size = size; f.a = alpha;
+    f.m.material.color.setHex(color); f.m.position.set(x, vx || vz ? T.R : 0.004, z); f.m.visible = true;
+  }
+  function sparks(x, z, n, color, speed) {
+    if (S.reducedMotion) return;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, v = speed * (0.4 + Math.random() * 0.8);
+      fxDot(x, z, color, 0.008 + Math.random() * 0.006, 0.18 + Math.random() * 0.2, Math.cos(a) * v, Math.sin(a) * v, 1);
+    }
+  }
+  function kick(a) { if (!S.reducedMotion) shake = Math.max(shake, a); }
+  function updateFx(dt) {
+    shake *= Math.exp(-dt * 16);
+    if (S.sim && S.sim.state === 'rolling' && !S.curSheet && !S.reducedMotion) {
+      S.sim.balls.forEach(function (b) {   // 빠른 공의 잔상
+        if (!b.pocketed && b.vx * b.vx + b.vz * b.vz > 2.6) fxDot(b.x, b.z, 0x8fc4ff, T.R * 0.75, 0.16, 0, 0, 0.16);
+      });
+    }
+    fxPool.forEach(function (f) {
+      if (!f.m.visible) return;
+      f.t += dt;
+      var k = 1 - f.t / f.dur;
+      if (k <= 0) { f.m.visible = false; return; }
+      f.m.position.x += f.vx * dt; f.m.position.z += f.vz * dt;
+      f.m.scale.setScalar(f.size * (0.4 + 0.6 * k));
+      f.m.material.opacity = f.a * k;
+    });
+  }
+
   function triggerPulse(x, z) {
     S.pulse = { t: 0, dur: 0.30 };
     pulseMesh.position.set(x, 0.0055, z);
@@ -1134,6 +1199,7 @@
     camera.position.copy(camCur.pos);
     camera.up.copy(camCur.up);
     camera.lookAt(camCur.tgt);
+    if (shake > 0.0004) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.z += (Math.random() - 0.5) * shake; }
     if (Math.abs(camera.fov - camCur.fov) > 0.01) { camera.fov = camCur.fov; camera.updateProjectionMatrix(); }
     lampGroup.visible = S.camMode !== 'top' || S.screen !== 'game' || !el.ovResult.hidden;
   }
@@ -1743,7 +1809,8 @@
   }
 
   /* ═══════════════════════════ 오버레이/화면 전환 ═══════════════════════════ */
-  var SHEETS = ['ovQuick', 'ovAI', 'ovRoom', 'ovPractice', 'ovMenu', 'ovResult', 'ovSettings', 'ovStats', 'ovLayout'];
+  var SHEETS = ['ovQuick', 'ovAI', 'ovRoom', 'ovPractice', 'ovMenu', 'ovResult', 'ovSettings', 'ovStats', 'ovLayout', 'ovHelp'];
+  el.ovHelp = $('ovHelp');
   function hideSheets() {
     SHEETS.forEach(function (id) { el[id].hidden = true; });
     S.curSheet = null;
@@ -1751,6 +1818,7 @@
   function openSheet(id) {
     SHEETS.forEach(function (sid) { el[sid].hidden = sid !== id; });
     S.curSheet = id;
+    $('call').className = '';
     el[id].style.animation = 'none'; void el[id].offsetWidth; el[id].style.animation = '';
     if (S.powerDrag) { S.powerDrag = null; S.aim.power = 0; }
     if (S.pullDrag) { S.pullDrag = null; S.aim.power = 0; }
@@ -1908,7 +1976,7 @@
       S.undoState = S.sim.saveState();
       S.undoMeta = S.stats ? { logLen: S.stats.log.length, runP: S.stats.runP, bestRunP: S.stats.bestRunP } : null;
     }
-    S.striking = { t: 0, dur: 0.05 + 0.045 * pw, power: pw };
+    S.striking = { t: 0, dur: 0.26 - 0.09 * pw, power: pw };
     S.aim.power = pw;
     S.powerDrag = null; S.pullDrag = null;
     // v1.3: 당겨서 치기 모드는 샷 뒤에도 유지(상시 토글) — 시트를 열 때만 꺼진다
@@ -1931,7 +1999,8 @@
     clearTrail();
     if (ok) {
       S.trail.push({ x: cue.x, z: cue.z });
-      S.follow = { t: 0, dur: 0.26, power: power };
+      S.follow = { t: 0, dur: 0.42, power: power };
+      kick(0.022 * power * power);
       triggerPulse(cue.x, cue.z);
       SFX.strike(power);
       updateGuide();
@@ -1941,12 +2010,20 @@
   }
 
   function onSimEvent(evt) {
+    var A = evt.a && S.sim.ballById(evt.a), B = evt.b && S.sim.ballById(evt.b);
     if (evt.type === 'ball') {
+      // 한 번의 충돌이 두 이벤트(a↔b)로 오므로 한쪽만 소리·효과를 낸다
+      if (evt.a > evt.b) return;
       SFX.ball(evt.impact, evt.cue);
+      if (evt.impact > 0.5) sparks((A.x + B.x) / 2, (A.z + B.z) / 2, Math.min(14, 3 + Math.round(evt.impact * 3)), 0xfff1c4, 0.25 + evt.impact * 0.1);
+      if (evt.impact > 2) kick(0.004 * evt.impact);
     } else if (evt.type === 'cushion') {
       SFX.cushion(evt.impact);
+      var cb = S.sim.ballById(evt.ball);
+      if (cb && evt.impact > 0.9) sparks(cb.x, cb.z, 5, 0x9fd8ff, 0.3);
     } else if (evt.type === 'pocket') {
       SFX.pocket(evt.cue);
+      sparks(evt.px, evt.pz, 14, 0xffc857, 0.35);
       startSink(evt);
       if (isEightCfg()) { updateHudScores(); updateStatsChip(); }
     } else if (evt.type === 'result') {
@@ -1956,6 +2033,17 @@
     } else if (evt.type === 'foul') {
       SFX.foul();
     }
+  }
+
+  /* 득점·파울·턴 전환은 무대 가운데 한 곳에서만 알린다(HUD 배너와 겹치지 않게) */
+  function announce(msg, kind) {
+    var box = $('call'), fl = $('flash'), parts = String(msg).split(/ — | · /);
+    box.firstChild.textContent = parts.shift();
+    box.lastChild.textContent = parts.join(' · ');
+    box.className = kind || ''; fl.className = '';
+    void box.offsetWidth;
+    box.className = 'show ' + (kind || '');
+    fl.className = kind === 'good' || kind === 'bad' ? kind : '';
   }
 
   function onResult(res) {
@@ -2003,7 +2091,7 @@
     } else {
       msg = res.reason === 'miss-all' ? ('공을 못 맞힘 · ' + c.names[res.nextTurn] + ' 차례') : ('노득점 · ' + c.names[res.nextTurn] + ' 차례');
     }
-    toast(msg, kind, res.gameOver ? 2600 : 2100);
+    announce(msg, kind, res.gameOver ? 2600 : 2100);
 
     if (res.gameOver) {
       clearTrail();   // v1.4: 경기 종료 → 친 자국 정리
@@ -2065,7 +2153,7 @@
     } else {
       msg = (res.pots > 0 ? '상대 그룹 포켓 — 턴 넘김' : '노득점') + ' · ' + c.names[res.nextTurn] + ' 차례';
     }
-    toast(msg, kind, res.gameOver ? 2600 : 2100);
+    announce(msg, kind, res.gameOver ? 2600 : 2100);
     if (res.gameOver) {
       clearTrail();   // v1.4: 경기 종료 → 친 자국 정리
       setPowerEnabled(false);
@@ -2091,13 +2179,8 @@
     var c = S.config; if (!c || c.mode === 'practice') return;
     clearTrail();   // v1.4: 턴이 넘어가면 이전 수구 궤적 잔상을 자동으로 완전히 삭제
     el.hud.classList.remove('turnFlash'); void el.hud.offsetWidth; el.hud.classList.add('turnFlash');
-    clearTimeout(S.turnBannerTimer);
-    el.modeTag.textContent = (c.names[nextTurn] || ('P' + (nextTurn + 1))) + ' 차례';
-    el.modeTag.classList.add('turnNow');
-    S.turnBannerTimer = setTimeout(function () {
-      el.modeTag.classList.remove('turnNow');
-      if (S.config && S.sim && S.screen === 'game') updateHudStatic();
-    }, 3600);
+    var line = $('call').lastChild, who = (c.names[nextTurn] || ('P' + (nextTurn + 1))) + ' 차례';
+    if (line.textContent.indexOf('차례') < 0) line.textContent = line.textContent ? line.textContent + ' · ' + who : who;
     try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
   }
 
@@ -2521,7 +2604,13 @@
   el.btnResume.addEventListener('click', closeSheet);
   el.btnMenuStats.addEventListener('click', openStats);
   el.btnMenuLayout.addEventListener('click', openLayout);
-  if (el.btnMenuHelp) el.btnMenuHelp.addEventListener('click', function () { hideSheets(); S.curSheet = null; startCoach(); });
+  if (el.btnMenuHelp) el.btnMenuHelp.addEventListener('click', function () { openSheet('ovHelp'); });
+  $('mHelp').addEventListener('click', function () { openSheet('ovHelp'); });
+  el.ovHelp.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-help]'); if (!t) return;
+    Array.prototype.forEach.call(el.ovHelp.querySelectorAll('[data-help]'), function (b) { b.setAttribute('aria-selected', String(b === t)); });
+    Array.prototype.forEach.call(el.ovHelp.querySelectorAll('[data-page]'), function (p) { p.hidden = p.getAttribute('data-page') !== t.getAttribute('data-help'); });
+  });
   el.btnMenuHome.addEventListener('click', function () { goTitle(); });
 
   /* ── 무대 위 칩·버튼 ── */
@@ -2682,8 +2771,8 @@
     }
     if (S.pullMode) {
       if (!canShoot()) return;
-      if (canvasStageFracY(e) < 0.6) aimDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false };
-      else beginPull(e);   // 아래쪽 40%: 아래로 당기기
+      // 아래쪽 40%도 일단 조준으로 받고, 첫 움직임이 '아래로'일 때만 당기기로 전환한다.
+      aimDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false, canPull: canvasStageFracY(e) >= 0.6 };
     } else if (S.camMode === 'free') {
       orbitDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, az: S.orbit.az, pol: S.orbit.pol };
     } else if (canShoot()) {
@@ -2715,15 +2804,36 @@
     if (aimDrag && e.pointerId === aimDrag.id) {
       if (!canShoot()) { aimDrag = null; return; }
       if (Math.abs(e.clientX - aimDrag.sx) > 6 || Math.abs(e.clientY - aimDrag.sy) > 6) aimDrag.moved = true;
-      var ddx = e.clientX - aimDrag.x;
+      if (aimDrag.canPull) {
+        var tx = e.clientX - aimDrag.sx, ty = e.clientY - aimDrag.sy;
+        if (Math.hypot(tx, ty) < 8) { e.preventDefault(); return; }
+        if (ty > Math.abs(tx) * 1.2) {
+          beginPull({ pointerId: aimDrag.id, clientX: aimDrag.sx, clientY: aimDrag.sy });
+          aimDrag = null; updatePull(e); e.preventDefault(); return;
+        }
+        aimDrag.canPull = false;
+      }
+      var turn = aimTurnPx(aimDrag.x, aimDrag.y, e.clientX, e.clientY);
       aimDrag.x = e.clientX; aimDrag.y = e.clientY;
       // 감도: 1.0× = 0.15°/px, 기본 0.5× = 0.075°/px
-      S.aim.angle += ddx * radPerPx();
+      S.aim.angle += turn * radPerPx();
       if (S.aim.angle > Math.PI * 3) S.aim.angle -= Math.PI * 2;
       if (S.aim.angle < -Math.PI * 3) S.aim.angle += Math.PI * 2;
       e.preventDefault();
     }
   });
+
+  /* 탑뷰: 수구를 중심으로 다이얼처럼 돌린다(상하·좌우 어느 방향 드래그든 먹힘). 그 외 시점: 좌우 드래그. */
+  function aimTurnPx(x0, y0, x1, y1) {
+    var dx = x1 - x0, dy = y1 - y0;
+    if (S.camMode !== 'top') return dx;
+    var cue = S.sim.cueBall(), r = el.canvas.getBoundingClientRect();
+    _tmpA.set(cue.x, T.R, cue.z).project(camera);
+    var rx = (x0 + x1) / 2 - (r.left + (_tmpA.x + 1) / 2 * r.width);
+    var ry = (y0 + y1) / 2 - (r.top + (1 - _tmpA.y) / 2 * r.height);
+    var len = Math.hypot(rx, ry);
+    return len > 24 ? (rx * dy - ry * dx) / len : dx;
+  }
 
   function endCanvasDrag(e) {
     activePtrs.delete(e.pointerId);
@@ -2943,8 +3053,8 @@
 
   /* ═══════════════════════════ 온보딩 코치마크 (종이쪽지 3스텝) ═══════════════════════════ */
   var COACH_STEPS = [
-    { title: '조준', text: '테이블을 좌우로 드래그해 조준해요. ◀ ▶ 버튼은 한 번에 0.1° 미세 조준, 꾸욱 누르면 점점 빠르게 돌아가요. 테이블을 짧게 탭하면 그쪽으로 바로 조준돼요.' },
-    { title: '파워', text: '파워 바(가로에선 오른쪽 세로 레일)를 ↓ 당겼다 놓으면 공을 쳐요. [당겨서 치기]를 켜면 위쪽 60% 좌우 드래그는 조준, 아래쪽 40%는 당기기예요.' },
+    { title: '조준', text: '위에서 볼 때는 수구 둘레를 돌리듯 드래그해 조준해요. ◀ ▶ 버튼은 한 번에 0.1° 미세 조준, 꾸욱 누르면 점점 빠르게 돌아가요. 테이블을 짧게 탭하면 그쪽으로 바로 조준돼요.' },
+    { title: '파워', text: '파워 바(가로에선 오른쪽 세로 레일)를 ↓ 당겼다 놓으면 공을 쳐요. [당겨서 치기]를 켜면 드래그는 조준이고, 아래쪽 40%에서 곧장 아래로 끌면 당기기예요.' },
     { title: '당점', text: '왼쪽 미니 볼의 빨간 점을 끌어 위·아래·좌·우 회전을 줘요. 볼을 탭하면 1.6배 확대 패드가 열려요.' }
   ];
   var coachTimer = 0;
@@ -3208,10 +3318,10 @@
       }
       rec.mesh.position.set(b.x, T.R, b.z);
       rec.blob.position.set(b.x, 0.0016, b.z);
-      var sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+      var sp = Math.sqrt(b.wx * b.wx + b.wz * b.wz);   // 끌어치기면 진행 반대로 돈다
       if (sp > 0.002 && dt > 0) {
         // 구름 회전: ω = (-vz, 0, vx)/R
-        _v.set(-b.vz / sp, 0, b.vx / sp);
+        _v.set(-b.wz / sp, 0, b.wx / sp);
         _q.setFromAxisAngle(_v, (sp * dt) / T.R);
         rec.mesh.quaternion.premultiply(_q);
         if (b.side) {
@@ -3233,12 +3343,13 @@
     var pull;
     if (S.striking) {
       var p = Math.min(S.striking.t / S.striking.dur, 1);
-      var e = p * p;
-      pull = (S.striking.power * PULL_MAX) * (1 - e) + (-0.022) * e;
+      var pw = S.striking.power, top = pw * PULL_MAX + 0.06 * pw;
+      if (p < 0.45) pull = pw * PULL_MAX + 0.06 * pw * Math.sin(p / 0.45 * Math.PI / 2);
+      else { var q = (p - 0.45) / 0.55, e = q * q * q; pull = top * (1 - e) - 0.022 * e; }
     } else if (S.follow) {
       var fp = Math.min(S.follow.t / S.follow.dur, 1);
       // 팔로우스루(앞으로 살짝 더) → 리코일(제자리로)
-      pull = -0.022 * (1 - fp) - 0.022 * Math.sin(fp * Math.PI) * (0.4 + 0.6 * S.follow.power);
+      pull = -0.022 - 0.12 * S.follow.power * (fp < 0.35 ? 1 - Math.pow(1 - fp / 0.35, 3) : 1 - 0.7 * (fp - 0.35) / 0.65);
     } else {
       pull = (S.aim.power || 0) * PULL_MAX;
     }
@@ -3292,6 +3403,7 @@
       if (S.follow.t >= S.follow.dur) S.follow = null;
     }
     updatePulse(dt);
+    updateFx(dt);
 
     // 물리 + 잔상 샘플
     if (S.sim && S.sim.state === 'rolling' && !S.curSheet) {
