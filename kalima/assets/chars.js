@@ -13,7 +13,7 @@
       trait: '회피에 드는 기력이 적어요', traitShort: '민첩한 회피',
       intro: '사구의 길을 발끝으로 외운 젊은 길잡이예요. 가벼운 곡도로 세 번을 잇달아 베고, 바람을 등에 업어 순식간에 빠져나가지요.',
       hp: 100, atk: 15, speed: 6.7, energyRegen: 8.5, dodgeCost: 14, range: 2.75, arc: 1.9, combo: [1.0, 1.0, 1.55], crit: 0.08, dmgTake: 1.0,
-      cloak: 0xa9552a, cloth: 0xc9965c, trim: 0x2c8380, metal: 0xc89a50, skin: 0xb98058, eye: 0xffcf7a, sash: 0x2c8380, hood: 0xa9552a,
+      cloak: 0x823e1d, cloth: 0x96592f, trim: 0x20635f, metal: 0xa47e41, skin: 0x98694a, eye: 0xffcf7a, sash: 0x20635f, hood: 0x823e1d,
       statBars: [3, 3, 5, 4], // 체력·공격·속도·기력
     },
     tarek: {
@@ -22,7 +22,7 @@
       trait: '공격 사거리가 길고, 치명타가 잘 터져요', traitShort: '긴 사거리·치명타',
       intro: '국경 순찰대에서 홀로 살아남은 창병이에요. 닿지 못할 적은 없다는 말처럼, 붉은 창 한 자루로 길고 곧게 꿰뚫지요.',
       hp: 108, atk: 18, speed: 6.1, energyRegen: 7.5, dodgeCost: 20, range: 3.5, arc: 1.05, combo: [1.0, 1.15, 1.7], crit: 0.24, dmgTake: 1.0,
-      cloak: 0x7c211c, cloth: 0x6b4a34, trim: 0xc99a4c, metal: 0xa9adb4, skin: 0xb87f58, eye: 0xffd27a, sash: 0x9a3a26, hood: 0x7c211c,
+      cloak: 0x5c1613, cloth: 0x4c3322, trim: 0x9a7438, metal: 0x8a8e94, skin: 0x976848, eye: 0xffd27a, sash: 0x7e2f1f, hood: 0x5c1613,
       statBars: [3, 5, 3, 4],
     },
     sera: {
@@ -31,7 +31,7 @@
       trait: '솔라라이트를 모으는 기력 회복이 빨라요', traitShort: '빠른 기력 회복',
       intro: '버려진 유적에서 태양석의 울림을 읽는 기술사예요. 두 자루 단검과 등 뒤의 태양석 고리로 빛의 화살을 쏘아 보내지요.',
       hp: 88, atk: 13, speed: 6.5, energyRegen: 14, dodgeCost: 17, range: 2.3, arc: 1.95, combo: [1.0, 0.9, 1.45], crit: 0.12, dmgTake: 1.0,
-      cloak: 0xe4dccb, cloth: 0x1f5560, trim: 0x2a9a92, metal: 0xd2d8de, skin: 0xd0a07a, eye: 0x9ff5ec, sash: 0x2a9a92, hood: 0xe4dccb,
+      cloak: 0xbab3a5, cloth: 0x19464f, trim: 0x227e78, metal: 0xacb1b6, skin: 0xaa8363, eye: 0x9ff5ec, sash: 0x227e78, hood: 0xbab3a5,
       statBars: [2, 3, 5, 5],
     },
     doran: {
@@ -40,13 +40,13 @@
       trait: '체력이 높고, 받는 피해가 적어요', traitShort: '높은 체력·피해 감소',
       intro: '한때 유적을 지키던 문지기의 후예예요. 말을 잃은 대신 어깨에 얹은 톱날 대검으로, 다가오는 모든 것을 밀어내지요.',
       hp: 142, atk: 19, speed: 5.6, energyRegen: 7.5, dodgeCost: 24, range: 3.0, arc: 2.35, combo: [1.1, 1.1, 1.85], crit: 0.1, dmgTake: 0.8,
-      cloak: 0x2c2824, cloth: 0x3a3632, trim: 0xd0a048, metal: 0x6f6658, skin: 0x9a6e4c, eye: 0xffc45a, sash: 0xd0a048, hood: 0x2c2824,
+      cloak: 0x24211e, cloth: 0x2f2c29, trim: 0xaa833b, metal: 0x5b5348, skin: 0x7e5a3e, eye: 0xffc45a, sash: 0xaa833b, hood: 0x24211e,
       statBars: [5, 5, 2, 3],
     },
   };
   const ORDER = ['karin', 'tarek', 'sera', 'doran'];
 
-  function mat(opt) { return new T.MeshPhongMaterial(Object.assign({ color: 0xffffff, shininess: 14, specular: 0x2c2620 }, opt)); }
+  function mat(opt) { return new T.MeshToonMaterial(Object.assign({ color: 0xffffff, gradientMap: global.KW.tex.gradient }, opt)); }
   function mk(geo, m, x, y, z) { const o = new T.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); return o; }
   function sharp(root) { root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } }); }
 
@@ -141,7 +141,7 @@
       dark: mat({ color: 0x231810 }),
       skin: mat({ color: def.skin }),
       eye: new T.MeshBasicMaterial({ color: def.eye }),
-      blade: new T.MeshPhongMaterial({ color: 0x9fb0c0, specular: 0x7f8f9f, shininess: 46 }),
+      blade: new T.MeshToonMaterial({ color: 0x9fb0c0, emissive: 0x000000, gradientMap: global.KW.tex.gradient }),
       glow: new T.MeshBasicMaterial({ color: 0x7ff0e2 }),
       goldGlow: new T.MeshBasicMaterial({ color: 0xffd478 }),
     };
@@ -405,6 +405,7 @@
     sharp(g); blob.castShadow = false;
     if (extras.sunHalo) extras.sunHalo.castShadow = false;
     if (extras.orbHalo) extras.orbHalo.castShadow = false;
+    if (global.KW.inkify) global.KW.inkify(g, { fixed: true, scale: 1.05, minR: 0.085 });
 
     const rig = { hips, torso, chest, head, legL: L.lg, kneeL: L.kn, footL: L.ft, legR: Rr.lg, kneeR: Rr.kn, footR: Rr.ft, armL: AL.sh, elbowL: AL.el, handL: AL.hand, armR: AR.sh, elbowR: AR.el, handR: AR.hand, weaponR, weaponL, extras, blob };
     const base = { hipsY: 0.98 };
@@ -681,6 +682,7 @@
     const halo = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xff7a2a, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false })); halo.scale.set(2.6, 2.6, 1); body.add(halo);
     const blob = mk(new T.CircleGeometry(0.6, 12), new T.MeshBasicMaterial({ color: 0x1a0e05, transparent: true, opacity: 0.3, depthWrite: false }), 0, 0.03, 0); blob.rotation.x = -Math.PI / 2; g.add(blob);
     sharp(g); blob.castShadow = false; halo.castShadow = false;
+    if (global.KW.inkify) global.KW.inkify(g, { fixed: true, scale: 1.05, minR: 0.16 });
     function animate(dt, t, st) {
       st = st || {};
       const hover = st.hover == null ? 1.5 : st.hover;
@@ -750,6 +752,7 @@
     const eyeLight = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xff8a3a, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false })); eyeLight.position.set(0, 0.5, 0.1); torso.add(eyeLight); eyeLight.scale.set(1.5, 1.5, 1);
     const blob = mk(new T.CircleGeometry(0.7, 14), new T.MeshBasicMaterial({ color: 0x1a0e05, transparent: true, opacity: 0.32, depthWrite: false }), 0, 0.03, 0); blob.rotation.x = -Math.PI / 2; g.add(blob);
     sharp(g); blob.castShadow = false; eyeLight.castShadow = false;
+    if (global.KW.inkify) global.KW.inkify(g, { fixed: true, scale: 1.045, minR: 0.09 });
 
     function animate(dt, t, st) {
       st = st || {};
@@ -822,6 +825,7 @@
     const rune = mk(new T.BoxGeometry(0.05, 0.5, 0.085), mGlow, 0.2, 0.02, 0); hg.add(rune);
     // 등 뒤 붉은 망토
     const cape = mk(new T.PlaneGeometry(0.72, 1.05, 4, 4), mat({ map: tex.cloth, color: 0x6e1f1a, side: T.DoubleSide }), 0, 0.2, -0.32); cape.rotation.x = -0.18; base.torso.add(cape);
+    if (global.KW.inkify) global.KW.inkify(g, { fixed: true, scale: 1.035, minR: 0.09 });
 
     function animate(dt, t, st) {
       base.animate(dt, t, st);
@@ -848,6 +852,7 @@
     const blob = mk(new T.CircleGeometry(0.55, 16), new T.MeshBasicMaterial({ color: 0x1a0e05, transparent: true, opacity: 0.32, depthWrite: false }), 0, 0.03, 0);
     blob.rotation.x = -Math.PI / 2; g.add(blob);
     sharp(g); blob.castShadow = false;
+    if (global.KW.inkify) global.KW.inkify(g, { fixed: true, scale: 1.05, minR: 0.055 });
     g.scale.setScalar(H / 1.72);
     return blob;
   }

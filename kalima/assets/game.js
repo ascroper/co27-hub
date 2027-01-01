@@ -93,16 +93,16 @@
   };
   const QUEST_ORDER = ['m1', 'm2', 'm3', 's1', 's2'];
   const NPCS = {
-    elder: { id: 'elder', name: '장로 할림', title: '사구의 옛 이야기를 지키는 노인', ava: 'i-person', quests: ['m1', 'm2', 'm3'],
+    elder: { id: 'elder', name: '장로 할림', title: '사구의 옛 이야기를 지키는 노인', ava: 'i-person', portrait: 'assets/npc-halim.webp', quests: ['m1', 'm2', 'm3'],
       greet: '모닥불 곁에 앉아 있으면 잊고 있던 것들이 하나씩 돌아온단다. 사구에는 아직 꺼지지 않은 불씨가 세 곳이나 남아 있어.',
       greetDone: '네 덕분에 세 봉인이 다시 타오르고 있어. 이제 사구를 걷는 발길마다 길이 생길 거야.' },
-    muna: { id: 'muna', name: '대장장이 무나', title: '화덕과 모루를 지키는 장인', ava: 'i-hammer', quests: ['s1'],
+    muna: { id: 'muna', name: '대장장이 무나', title: '화덕과 모루를 지키는 장인', ava: 'i-hammer', portrait: 'assets/npc-muna.webp', quests: ['s1'],
       greet: '화덕 불이 꺼지면 쇠가 두려워하는 법이야. 태양 결정에서 캐낸 모래철이 있으면 한 자루 더 좋은 걸 벼려 줄게.',
       greetDone: '네가 가져온 모래철 덕분에 불이 더 밝아졌어. 대장간 문은 언제든 열려 있다.' },
-    yasin: { id: 'yasin', name: '기록관 야신', title: '사라진 바다를 적어 내려가는 학자', ava: 'i-book', quests: ['s2'],
+    yasin: { id: 'yasin', name: '기록관 야신', title: '사라진 바다를 적어 내려가는 학자', ava: 'i-book', portrait: 'assets/npc-yasin.webp', quests: ['s2'],
       greet: '물가에 앉아 옛 글을 읽다 보면 파도 소리가 아직 들리는 것 같아요. 사구 어딘가에 세 기의 비석이 남아 있다고 해요.',
       greetDone: '비석 세 기의 문장이 모두 이어졌어요. 이제 도감에 이 땅의 이야기가 온전히 남았습니다.' },
-    merchant: { id: 'merchant', name: '행상인', title: '사구의 좌판을 펴는 떠돌이 상인', ava: 'i-bag', quests: [],
+    merchant: { id: 'merchant', name: '행상인', title: '사구의 좌판을 펴는 떠돌이 상인', ava: 'i-bag', portrait: 'assets/npc-merchant.webp', quests: [],
       greet: '어서 오시게. 회복약도 있고, 망토 염색도 있고, 광맥에서 캔 태양 파편도 조금 있지.',
       greetDone: '오늘도 단단히 챙겨 가시게. 사구에서는 작은 준비 하나가 목숨을 지켜 주니까.' },
   };
@@ -248,7 +248,7 @@
     pos: new T.Vector3(1.5, 0, 6.5), yaw: Math.PI, vel: new T.Vector3(), phase: 0, moveAmt: 0,
     camYaw: Math.PI, camPitch: 0.44, camDist: 6.6, camShift: 0, camBoom: 6.6, eliteGhost: 1,
     atkSt: null, skSt: null, dodgeSt: null, comboTimer: 0, comboIdx: 0, hurtT: 0, iframeT: 0, deadT: 0,
-    hitstop: 0, shake: 0, combatT: 0, time: 'day', t: 0, playTime: 0, lastCamInput: -10,
+    hitstop: 0, shake: 0, camPunch: 0, combatT: 0, time: 'day', t: 0, playTime: 0, lastCamInput: -10,
     enemies: [], projs: [], slashes: [], dmgPool: [], enemiesBuilt: false,
     curInteract: null, interactHold: 0, stepT: 0, windT: 0, ambT: 0, saveTick: 0, toastT: 0, fade: 0,
     keys: {}, joy: { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 }, camDrag: { active: false, id: null, x: 0, y: 0, moved: 0, t: 0, button: 0, downX: 0, downY: 0 },
@@ -361,7 +361,7 @@
     canvas = $('#gl');
     renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
     renderer.outputEncoding = T.sRGBEncoding;
-    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.74;
     renderer.setClearColor(0x2c6ba6, 1);
     scene = new T.Scene();
     camera = new T.PerspectiveCamera(54, 1, 0.1, 950);
@@ -495,7 +495,7 @@
     root.traverse((o) => {
       if (o.geometry && o.geometry.dispose) o.geometry.dispose();
       const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
-      ms.forEach((m) => { if (m && m.dispose) m.dispose(); }); // 공유 텍스처(world.tex)는 건드리지 않는다
+      ms.forEach((m) => { if (m && m.dispose && !(m.userData && m.userData.shared)) m.dispose(); }); // 공유 텍스처(world.tex)·공유 잉크 재질은 건드리지 않는다
     });
   }
   function setHero(kind) {
@@ -564,9 +564,9 @@
     G.atkSt = null; G.skSt = null; G.dodgeSt = null; G.hurtT = 0;
     hideAllModals();
     if (name === 'title') {
-      world.setTime('dusk', true);
+      world.setTime('day', true);
       G.hero.g.position.set(3.7, KW.DUNE.h(3.7, 5.5), 5.5); G.hero.g.rotation.y = -2.2;
-      G.orbitA = 1.37;
+      G.orbitA = 4.36;
       KA.setPool('dunes');
       clearEnemies();
     } else if (name === 'select') {
@@ -584,7 +584,7 @@
       G.pos.set(sp.x, KW.DUNE.h(sp.x, sp.z), sp.z); G.yaw = sv.pos && isFinite(sv.pos.yaw) ? sv.pos.yaw : Math.atan2(0.5 - 1.0, 3.2 - 11.6);
       G.hp = clamp(sv.hp == null ? G.maxHp : sv.hp, 1, G.maxHp); G.st = G.maxSt; G.en = G.maxEn;
       G.camYaw = G.yaw + Math.PI; G.camPitch = 0.42; G.camDist = 6.6; G.camBoom = 6.6;
-      G.deadT = 0; G.deadShown = false; G.combatT = 0; G.iframeT = 1.2; G.vel.set(0, 0, 0);
+      G.deadT = 0; G.deadShown = false; G.combatT = 0; G.hitstop = 0; G.camPunch = 0; G.iframeT = 1.2; G.vel.set(0, 0, 0);
       G.airY = 0; G.vy = 0; G.onGround = true; G.sprint = false; G.skDash = null; G.landT = 0; G.fov = 54;
       $('#death').classList.remove('on');
       G.zone = zoneAt(G.pos.x, G.pos.z); G.zoneT = 1.9; G.zoneShownAt = -99;
@@ -856,15 +856,25 @@
     const sp = new T.Sprite(mat); sp.position.set(o.x, o.y, o.z); sp.scale.set(o.size || 1, o.size || 1, 1); scene.add(sp);
     G.projs.push({ x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy || 0, vz: o.vz, life: o.life || 2, max: o.life || 2, dmg: o.dmg, from: o.from, radius: o.radius || 0.7, pierce: !!o.pierce, hitSet: {}, color: o.color || 0xffd27a, sp, size: o.size || 1, arc: o.arc || 0, homing: !!o.homing });
   }
-  function addSlash(x, y, z, yaw, inner, outer, color, dur, arc) {
+  function addSlash(x, y, z, yaw, inner, outer, color, dur, arc, ink) {
     arc = arc || 1.9;
     const geo = new T.RingGeometry(inner, outer, 18, 1, 0, arc);
-    const mat = new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false });
+    const mat = new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false });
     const mesh = new T.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2; mesh.rotation.z = -yaw - arc / 2;
     mesh.position.set(x, y, z);
     scene.add(mesh);
-    G.slashes.push({ mesh, t: 0, dur: dur || 0.22, outer });
+    G.slashes.push({ mesh, t: 0, dur: dur || 0.22, outer, op0: 0.6 });
+    // v2.5 · 얇은 먹선/황금 참격 잔상 — 참격 바깥 테두리를 따라 한 박자 늦게 사라지는 펜 획
+    const tk = Math.min(0.075, Math.max(0.03, (outer - inner) * 0.22));
+    const tgeo = new T.RingGeometry(Math.max(inner + 0.02, outer - tk), outer + tk * 0.35, 18, 1, 0, arc);
+    const tcol = ink === 'gold' || dur >= 0.4 ? 0xffd88a : 0x2b1e16;
+    const tmat = new T.MeshBasicMaterial({ color: tcol, transparent: true, opacity: 0.82, side: T.DoubleSide, blending: T.NormalBlending, depthWrite: false });
+    const tmesh = new T.Mesh(tgeo, tmat);
+    tmesh.rotation.x = -Math.PI / 2; tmesh.rotation.z = -yaw - arc / 2;
+    tmesh.position.set(x, y - 0.01, z);
+    scene.add(tmesh);
+    G.slashes.push({ mesh: tmesh, t: 0, dur: (dur || 0.22) * 1.55, outer, op0: 0.82, trail: true });
   }
   function updateProjectiles(dt) {
     for (let i = G.projs.length - 1; i >= 0; i--) {
@@ -908,7 +918,7 @@
     }
     for (let i = G.slashes.length - 1; i >= 0; i--) {
       const s = G.slashes[i]; s.t += dt; const k = s.t / s.dur;
-      s.mesh.material.opacity = Math.max(0, 0.9 * (1 - k)); s.mesh.scale.setScalar(1 + k * 0.25);
+      s.mesh.material.opacity = Math.max(0, (s.op0 == null ? 0.9 : s.op0) * (1 - k * k)); s.mesh.scale.setScalar(1 + k * (s.trail ? 0.12 : 0.25));
       if (k >= 1) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); G.slashes.splice(i, 1); }
     }
   }
@@ -947,6 +957,7 @@
       const dmg = dmgBase * (0.92 + Math.random() * 0.16) * (crit ? 1.65 : 1) * (combo === 2 ? 1.0 : 1.0);
       hurtEnemy(e, dmg, dx / (d || 1), dz / (d || 1), style === 'great' ? 2.6 : (style === 'spear' ? 2.2 : 1.5), crit || combo === 2);
       hitAny = true;
+      if (e.kind === 'elite') { G.hitstop = Math.max(G.hitstop, 0.05); G.camPunch = Math.max(G.camPunch || 0, 0.6); }
       const hy = KW.DUNE.h(e.x, e.z) + (e.obj.hitY || (e.kind === 'drone' ? 1.5 : 1.3));
       for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, sp = 1.5 + Math.random() * 3.5; world.fx.emit({ x: e.x, y: hy, z: e.z, vx: Math.cos(a) * sp, vy: 1 + Math.random() * 2, vz: Math.sin(a) * sp, life: 0.35, size: 0.4, size1: 0.04, color: 0xfff0c8, op: 0.95, grav: 5 }); }
     }
@@ -956,13 +967,14 @@
     if (style === 'spear') {
       for (let i = 0; i < 5; i++) world.fx.emit({ x: G.pos.x + fx * (0.9 + i * 0.55), y: y0, z: G.pos.z + fz * (0.9 + i * 0.55), vx: fx * 2, vy: 0, vz: fz * 2, life: 0.24, size: 0.55, size1: 0.1, color: col, op: 0.9 });
     } else if (style === 'great' && combo === 2) {
-      addSlash(G.pos.x + fx * 0.6, y0 - 0.1, G.pos.z + fz * 0.6, G.yaw, 0.9, range + 0.3, col, 0.28, 1.5);
+      addSlash(G.pos.x + fx * 0.6, y0 - 0.1, G.pos.z + fz * 0.6, G.yaw, 0.9, range + 0.3, col, 0.28, 1.5, 'gold');
     } else {
-      addSlash(G.pos.x + fx * 0.35, y0, G.pos.z + fz * 0.35, G.yaw + (combo === 1 ? 0.15 : 0) * (style === 'dual' ? 1 : 0), range * 0.25, range + 0.25, col, style === 'great' ? 0.3 : 0.22, Math.min(2.7, arc * 0.95));
+      addSlash(G.pos.x + fx * 0.35, y0, G.pos.z + fz * 0.35, G.yaw + (combo === 1 ? 0.15 : 0) * (style === 'dual' ? 1 : 0), range * 0.25, range + 0.25, col, style === 'great' ? 0.3 : 0.22, Math.min(2.7, arc * 0.95), combo === 2 ? 'gold' : 'ink');
     }
     KA.sfx(style === 'great' ? 'heavySwing' : 'slash', { p: 0.85 });
     if (hitAny) {
-      G.hitstop = 0.05; G.shake = Math.max(G.shake, style === 'great' || combo === 2 ? 0.55 : 0.35);
+      const fin = combo === 2 || style === 'great';
+      G.hitstop = Math.max(G.hitstop, fin ? 0.055 : 0.036); G.shake = Math.max(G.shake, fin ? 0.55 : 0.35); G.camPunch = Math.max(G.camPunch || 0, fin ? 0.62 : 0.34);
       KA.sfx(style === 'great' || combo === 2 ? 'heavy' : 'hit', { p: 0.9 });
     } else {
       const px = G.pos.x + fx * 1.6, pz = G.pos.z + fz * 1.6;
@@ -1013,7 +1025,7 @@
       for (let i = 0; i < 12; i++) { const d = 0.9 + i * 0.74; addTunnelRing(G.pos.x + fx * d, y0, G.pos.z + fz * d, G.yaw, 0.3 + i * 0.05, i % 2 ? 0xff4a22 : 0xff9a3a, 0.62 + i * 0.015); }
       for (let i = 0; i < 14; i++) world.fx.emit({ x: G.pos.x + fx * (1 + i * 0.68), y: y0 + (Math.random() - 0.5) * 0.3, z: G.pos.z + fz * (1 + i * 0.68), vx: fx * 9, vy: 0.2, vz: fz * 9, life: 0.32, size: 1.3, size1: 0.2, color: 0xff8a5a, op: 0.9 });
       G.shake = Math.max(G.shake, 0.7); KA.sfx('heavy', { p: 1 });
-      if (hits) G.hitstop = 0.06;
+      if (hits) { G.hitstop = Math.max(G.hitstop, 0.052); G.camPunch = Math.max(G.camPunch || 0, 0.6); }
     } else if (type === 'bolt') {
       // 세라: 떠오르며 부유 태양석 구체 5발이 적을 쫓아간다
       for (let i = 0; i < 5; i++) {
@@ -1032,16 +1044,16 @@
         const dx = e.x - cx, dz = e.z - cz, d = Math.hypot(dx, dz);
         if (d < 6.6 + e.radius) { hurtEnemy(e, G.atk * 2.2, dx / (d || 1), dz / (d || 1), 5.2, true); hits++; }
       }
-      addSlash(cx, cy + 0.2, cz, 0, 0.8, 4.2, 0xffd68a, 0.46, Math.PI * 2 - 0.02);
-      addSlash(cx, cy + 0.26, cz, 1.2, 1.5, 6.6, 0xffb25a, 0.56, Math.PI * 2 - 0.02);
-      addSlash(cx, cy + 0.3, cz, 2.6, 2.4, 6.9, 0xfff0c0, 0.4, Math.PI * 2 - 0.02);
+      addSlash(cx, cy + 0.2, cz, 0, 0.8, 4.2, 0xffd68a, 0.46, Math.PI * 2 - 0.02, 'gold');
+      addSlash(cx, cy + 0.26, cz, 1.2, 1.5, 6.6, 0xffb25a, 0.56, Math.PI * 2 - 0.02, 'gold');
+      addSlash(cx, cy + 0.3, cz, 2.6, 2.4, 6.9, 0xfff0c0, 0.4, Math.PI * 2 - 0.02, 'gold');
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * 6.28 + 0.2;
         for (let s2 = 0; s2 < 5; s2++) { const d = 0.8 + s2 * 1.15; world.fx.emit({ x: cx + Math.cos(a) * d, y: cy + 0.1, z: cz + Math.sin(a) * d, vx: Math.cos(a) * 2.5, vy: 1.4 + s2 * 0.35, vz: Math.sin(a) * 2.5, life: 0.6 + s2 * 0.06, size: 0.55, size1: 0.08, color: s2 % 2 ? 0xffc46a : 0xff8a4a, op: 0.98, grav: 5 }); }
       }
       for (let i = 0; i < 24; i++) { const a = i / 24 * 6.28; world.fx.emit({ x: cx + Math.cos(a) * 1.0, y: cy + 0.15, z: cz + Math.sin(a) * 1.0, vx: Math.cos(a) * 9, vy: 1.2, vz: Math.sin(a) * 9, life: 0.5, size: 0.85, size1: 0.1, color: 0xffe0a0, op: 0.95, grav: 2 }); }
       G.shake = Math.max(G.shake, 1.05); KA.sfx('heavy', { p: 1 }); KA.sfx('seal', { p: 0.5 }); KA.sfx('slash', { p: 0.8 });
-      if (hits) G.hitstop = 0.07;
+      if (hits) { G.hitstop = Math.max(G.hitstop, 0.055); G.camPunch = Math.max(G.camPunch || 0, 0.75); }
     }
   }
   function pressDodge() {
@@ -1475,7 +1487,7 @@
     const m = $('#modal');
     m.dataset.kind = kind;
     const r = renderModal(kind, data);
-    $('#modal-head').innerHTML = '<div class="m-kicker">' + r.kicker + '</div><h2 class="m-title">' + r.title + '</h2>' + (r.sub ? '<p class="m-sub">' + r.sub + '</p>' : '');
+    $('#modal-head').innerHTML = (r.portrait ? '<div class="m-portrait"><img src="' + r.portrait + '" alt="' + (r.portraitAlt || '판화 초상화') + '" draggable="false"></div>' : '') + '<div class="m-head-tx"><div class="m-kicker">' + r.kicker + '</div><h2 class="m-title">' + r.title + '</h2>' + (r.sub ? '<p class="m-sub">' + r.sub + '</p>' : '') + '</div>';
     $('#modal-body').innerHTML = r.body || '';
     $('#modal-foot').innerHTML = r.foot || '';
     $('#modal-body').scrollTop = 0;
@@ -1518,7 +1530,7 @@
           '<div class="m-item">' + ICON('i-relic') + '<div><b>성물 — ' + (sv.equip.relic ? rl.name : '비어 있음') + '</b><small>' + (sv.equip.relic ? rl.desc : '챕터를 마치면 성물을 얻어요') + '</small></div></div>' +
           '<div class="m-item">' + ART('i-potion-art', 'shop-ic') + '<div><b>회복약 × ' + sv.potions + '</b><small>마시면 체력이 ' + (G.potionHeal || 45) + '만큼 회복돼요</small></div><button class="m-btn sm" data-act="use-potion"' + (sv.potions <= 0 || G.hp >= G.maxHp ? ' disabled' : '') + '>사용</button></div>' +
           '</section></div>',
-        foot: '<button class="m-btn primary" data-act="close">닫기</button>' };
+        foot: '<button class="m-link" data-act="close">닫기</button>' };
     }
     if (kind === 'journal' || kind === 'quest') {
       const tab = (data && data.tab) || 'main';
@@ -1535,7 +1547,7 @@
       }).join('');
       return { kicker: '퀘스트 일지', title: tab === 'main' ? '메인 의뢰' : '서브 의뢰', sub: '추적할 의뢰를 고르면 상단 나침반 표식이 목표를 가리켜요.',
         body: '<div class="qtabs"><button class="' + (tab === 'main' ? 'on' : '') + '" data-act="q-tab" data-tab="main">메인 의뢰</button><button class="' + (tab === 'sub' ? 'on' : '') + '" data-act="q-tab" data-tab="sub">서브 의뢰</button></div>' + rows,
-        foot: '<button class="m-btn primary" data-act="close">닫기</button>' };
+        foot: '<button class="m-link" data-act="close">닫기</button>' };
     }
     if (kind === 'settings') {
       const s = sv.settings;
@@ -1554,7 +1566,7 @@
           '<div class="set-reset"><button class="m-btn danger" data-act="reset1">' + ICON('i-trash') + '<span id="reset-label">기록 초기화</span></button><small>모든 진행 기록이 삭제돼요.</small></div>' +
           '<div class="save-tools"><button class="m-btn sm" data-act="export-save">' + ICON('i-export') + '<span>세이브 내보내기</span></button><button class="m-btn sm" data-act="import-save">' + ICON('i-import') + '<span>세이브 불러오기</span></button><small>JSON 파일로 장기 기록을 지켜요.</small></div>' +
           '</div></div>',
-        foot: '<button class="m-btn primary" data-act="close">닫기</button>' };
+        foot: '<button class="m-link" data-act="close">닫기</button>' };
     }
     if (kind === 'shop') {
       const itemRow = (iconHtml, name, desc, price, act, disabled, tag, extra) => '<div class="shop-row' + (disabled ? ' off' : '') + '">' + iconHtml + '<div class="sh-info"><b>' + name + '</b><small>' + desc + '</small></div>' + (tag ? '<em class="sh-tag">' + tag + '</em>' : '') + '<button class="m-btn sm" data-act="' + act + '"' + (disabled ? ' disabled' : '') + '>' + (extra || (price + ' <i class="sh-sun"></i>')) + '</button></div>';
@@ -1562,13 +1574,13 @@
         const owned = sv.dyes.indexOf(d.id) >= 0, cur = sv.dye === d.id;
         return '<div class="shop-row dye' + (!owned && sv.solarite < d.price ? ' off' : '') + '">' + ART('i-cloak-dye', 'shop-ic dye-ic', '0 0 36 36', '--dye:' + d.art + ';--dye-2:' + d.art2) + '<div class="sh-info"><b>망토 염색 — ' + d.name + '</b><small>' + d.desc + '</small></div>' + (cur ? '<em class="sh-tag">착용 중</em>' : owned ? '<button class="m-btn sm" data-act="dye" data-d="' + d.id + '">적용</button>' : '<button class="m-btn sm" data-act="dye" data-d="' + d.id + '"' + (sv.solarite < d.price ? ' disabled' : '') + '>' + d.price + ' <i class="sh-sun"></i></button>') + '</div>';
       }).join('');
-      return { kicker: '행상인 · 오아시스 좌판', title: '사구의 물건들', sub: '“오늘도 단단히 챙겨 가시게. 작은 준비 하나가 목숨을 지켜 주지.”',
+      return { kicker: '행상인 · 오아시스 좌판', title: '사구의 물건들', portrait: 'assets/npc-merchant.webp', portraitAlt: '행상인의 판화 초상화', sub: '“오늘도 단단히 챙겨 가시게. 작은 준비 하나가 목숨을 지켜 주지.”',
         body: '<div class="shop-wallet"><span>지닌 솔라라이트</span><b>' + ICON('i-star') + sv.solarite + '</b></div><div class="shop-list">' +
           itemRow(ART('i-potion-art', 'shop-ic'), '회복약', '마시면 체력이 ' + (G.potionHeal || 45) + '만큼 회복돼요 · 최대 ' + POTION_MAX + '개', SHOP_POTION, 'buy-potion', sv.potions >= POTION_MAX || sv.solarite < SHOP_POTION, sv.potions + ' / ' + POTION_MAX) +
           itemRow(ART('i-mat-shard', 'shop-ic'), '태양 파편', '대장간 제작과 강화에 쓰여요 · 광맥에서 직접 캘 수도 있어요', SHARD_PRICE, 'buy-shard', sv.solarite < SHARD_PRICE, '지닌 수 ' + sv.inv.shard) +
           dyeRow +
           '</div>',
-        foot: '<button class="m-btn primary" data-act="close">좌판을 떠나기</button>' };
+        foot: '<button class="m-link" data-act="close">좌판을 떠나기</button>' };
     }
     if (kind === 'rest') {
       return { kicker: '모닥불 · 오아시스 전초기지', title: '불 곁의 휴식', sub: '모닥불 곁에서 쉬면 체력과 기력이 가득 차고, 여정이 기록돼요.',
@@ -1581,7 +1593,7 @@
     }
     if (kind === 'stele' && data) {
       const lines = data.text.split('\n').map((l) => '<p>' + l + '</p>').join('');
-      return { kicker: '고대 비석', title: data.title, sub: '', body: '<div class="stele-text">' + lines + '</div>', foot: '<button class="m-btn primary" data-act="close">비석 곁을 떠나기</button>' };
+      return { kicker: '고대 비석', title: data.title, sub: '', body: '<div class="stele-text">' + lines + '</div>', foot: '<button class="m-link" data-act="close">비석 곁을 떠나기</button>' };
     }
     if (kind === 'guide') {
       return { kicker: '도움말', title: '조작 방법', sub: '',
@@ -1605,7 +1617,7 @@
           '<kbd>E</kbd><span>상호작용</span>' +
           '<kbd>R · Esc</kbd><span>회복약 · 일시정지</span>' +
           '</div></section></div>',
-        foot: '<button class="m-btn primary" data-act="close">알겠어요</button>' };
+        foot: '<button class="m-link" data-act="close">알겠어요</button>' };
     }
     /* ══════════ v2.0 새 시트 ══════════ */
     const ART40 = (id) => '<svg class="itm-art" viewBox="0 0 40 40" aria-hidden="true"><use href="#' + id + '"/></svg>';
@@ -1637,13 +1649,13 @@
         const right = owned ? (sv.equip.amulet === id ? '<em class="sh-tag">착용 중</em>' : '<button class="m-btn sm" data-act="equip-a" data-id="' + id + '">장착</button>') : '<div class="sm-cost">' + costHtml(c) + '</div><button class="m-btn sm" data-act="craft-amulet" data-id="' + id + '"' + (canPay(c) ? '' : ' disabled') + '>제작</button>';
         return '<div class="sm-row' + (!owned && !canPay(c) ? ' off' : '') + '">' + ART40(a.icon) + '<div class="sm-info"><b>' + a.name + '</b><small>' + a.desc + '</small></div>' + right + '</div>';
       }).join('');
-      return { kicker: '대장장이 무나 · 화덕과 모루', title: '무기 강화 · 장비 제작',
+      return { kicker: '대장장이 무나 · 화덕과 모루', title: '무기 강화 · 장비 제작', portrait: 'assets/npc-muna.webp', portraitAlt: '대장장이 무나의 판화 초상화',
         sub: '“불은 네가 가져온 모래철 냄새를 좋아하네.” 무엇을 벼릴지 골라 봐요.',
         body: '<div class="sm-wallet"><span>' + ICON('i-star') + '<b>' + sv.solarite + '</b></span><span>' + ICON('i-mat-shard') + '<b>' + sv.inv.shard + '</b></span><span>' + ICON('i-mat-core') + '<b>' + sv.inv.core + '</b></span><span>' + ICON('i-mat-tablet') + '<b>' + sv.inv.tablet + '</b></span>' + (sv.smithDiscount ? '<em>모래철의 은혜 · 20% 할인 중</em>' : '') + '</div>' +
           '<div class="m-sec-h">무기 강화 <small>현재 +' + lv + ' / ' + UPGRADE_MAX + '</small></div>' + upRow +
           '<div class="m-sec-h">무기 제작 <small>한 자루만 장착할 수 있어요</small></div>' + wRows +
           '<div class="m-sec-h">부적 제작 <small>능력치가 바로 바뀌어요</small></div>' + aRows,
-        foot: '<button class="m-btn primary" data-act="close">대장간을 나서기</button>' };
+        foot: '<button class="m-link" data-act="close">대장간을 나서기</button>' };
     }
     if (kind === 'inventory') {
       const mats = MAT_ORDER.map((id) => { const m = MATS[id]; return '<div class="inv-card">' + ART40(m.icon) + '<div><b>' + m.name + '</b><small>' + m.desc + '</small></div><em>' + sv.inv[id] + '</em></div>'; }).join('');
@@ -1659,7 +1671,7 @@
           '<div class="m-sec-h">부적</div>' + ownedAm +
           '<div class="m-sec-h">성물</div>' + ownedRe +
           '<div class="m-sec-h">망토</div>' + cRows,
-        foot: '<button class="m-btn primary" data-act="close">가방 닫기</button>' };
+        foot: '<button class="m-link" data-act="close">가방 닫기</button>' };
     }
     if (kind === 'equipment') {
       const st = G.stats || computeStats(def, sv);
@@ -1678,7 +1690,7 @@
           slot('성물', rIcon, sv.equip.relic ? rl.name : '비어 있음', sv.equip.relic ? rl.desc : '챕터를 마치면 얻어요', !sv.equip.relic, sv.equip.relic ? '<button class="m-btn sm" data-act="unequip-r">해제</button>' : '') +
           '</div>' +
           '<div class="eq-stats">' + stat('공격력', Math.round(st.atk * 10) / 10) + stat('최대 체력', st.hp) + stat('치명타', Math.round(st.crit * 100) + '%') + stat('받는 피해', Math.round(st.dmgTake * 100) + '%') + stat('이동 속도', (def.speed * st.speedMul).toFixed(1)) + stat('기력 회복', st.enRegen.toFixed(1) + ' / 초') + stat('최대 기력', st.maxEn) + stat('회복약 효능', '+' + st.potionHeal) + stat('회피 기력', st.dodgeCost) + stat('최대 스태미나', st.maxSt) + '</div>',
-        foot: '<button class="m-btn primary" data-act="close">닫기</button>' };
+        foot: '<button class="m-link" data-act="close">닫기</button>' };
     }
     if (kind === 'skills') {
       const cols = SKILLS.map((b) => {
@@ -1694,7 +1706,7 @@
       return { kicker: '수련 · 스킬 트리', title: '세 갈래의 수련 <em>9노드</em>',
         sub: '레벨이 오를 때마다 수련점을 1점씩 받아요. 한 갈래는 위에서부터 차례로 열려요.',
         body: '<div class="sk-head"><span class="sk-sp">' + ICON('i-spark') + '수련점 ' + (sv.sp || 0) + '</span><small>해금한 수련은 즉시 능력치와 전투에 반영돼요</small></div><div class="sk-grid">' + cols + '</div>',
-        foot: '<button class="m-btn primary" data-act="close">닫기</button>' };
+        foot: '<button class="m-link" data-act="close">닫기</button>' };
     }
     if (kind === 'codex') {
       const tab = (data && data.tab) || 'lore';
@@ -1706,7 +1718,7 @@
       const tabBtn = (id, label) => '<button class="' + (tab === id ? 'on' : '') + '" data-act="cx-tab" data-tab="' + id + '">' + label + ' ' + cnt[id] + '/' + { lore: CODEX_LORE.length, relics: CODEX_RELICS.length, monsters: CODEX_MONSTERS.length }[id] + '</button>';
       return { kicker: '도감', title: '칼리마의 기록', sub: '읽은 비석, 만든 유물, 마주친 파수꾼이 여기 한 권에 쌓여요.',
         body: '<div class="qtabs">' + tabBtn('lore', '세계관') + tabBtn('relics', '유물') + tabBtn('monsters', '몬스터') + '</div><div class="cx-grid">' + list + '</div>',
-        foot: '<button class="m-btn primary" data-act="close">도감 닫기</button>' };
+        foot: '<button class="m-link" data-act="close">도감 닫기</button>' };
     }
     if (kind === 'dialogue' && data) {
       const npc = NPCS[data] || NPCS.elder;
@@ -1729,9 +1741,9 @@
           '<div class="dq-obj' + (o.done ? ' done' : '') + '"><i></i><span>' + o.text + ' (' + o.cur + ' / ' + o.max + ')</span></div>' +
           '<div class="dq-rew">보상 · <b>' + q.rewardText + '</b></div></div>';
       }).join('');
-      const extra = data === 'muna' ? '<button class="m-btn sm" data-act="open-smith">' + ICON('i-anvil') + '<span>대장간 열기</span></button>' : '<button class="m-btn sm" data-act="open-journal">' + ICON('i-scroll') + '<span>퀘스트 일지</span></button>';
-      const body = '<div class="dlg"><div class="dlg-ava">' + ICON(npc.ava) + '</div><div class="dlg-body">' + lines.map((l) => '<p class="dlg-line">' + l + '</p>').join('') + '<div class="dlg-acts">' + extra + '</div>' + blocks + '</div></div>';
-      return { kicker: npc.title, title: npc.name, sub: '', body, foot: '<button class="m-btn primary" data-act="close">닫기</button>' };
+      const extra = data === 'muna' ? '<button class="m-link" data-act="open-smith">' + ICON('i-anvil') + '<span>대장간 열기</span>' + ICON('i-chevron') + '</button>' : '<button class="m-link" data-act="open-journal">' + ICON('i-scroll') + '<span>퀘스트 일지</span>' + ICON('i-chevron') + '</button>';
+      const body = '<div class="dlg"><div class="dlg-ava"><img class="dlg-portrait" src="' + npc.portrait + '" alt="' + npc.name + '의 판화 초상화" draggable="false"></div><div class="dlg-body">' + lines.map((l) => '<p class="dlg-line">' + l + '</p>').join('') + '<div class="dlg-acts">' + extra + '</div>' + blocks + '</div></div>';
+      return { kicker: npc.title, title: npc.name, sub: '', body, foot: '<button class="m-link" data-act="close">닫기</button>' };
     }
     return { kicker: '', title: '', sub: '', body: '<p>준비 중</p>', foot: '' };
   }
@@ -2277,13 +2289,16 @@
     G.camBoom = clamp(G.camBoom, Math.min(CAM.minBoom, maxBoom), maxBoom);
     let sx = 0, sy = 0;
     if (G.shake > 0.001) { const k = G.shake * (sv.settings.shake ? 1 : 0); sx = (Math.random() - 0.5) * k * 0.5; sy = (Math.random() - 0.5) * k * 0.5; G.shake *= Math.pow(0.001, dt); if (G.shake < 0.01) G.shake = 0; }
-    const boom = G.camBoom;
+    // v2.5 · 히트스톱과 함께 짧게 파고드는 약한 카메라 펀치
+    if (G.camPunch > 0) G.camPunch = Math.max(0, G.camPunch - dt * 3.6);
+    const punch = (G.camPunch || 0) * (sv.settings.shake ? 1 : 0.4);
+    const boom = Math.max(1.2, G.camBoom - punch * 0.42);
     camera.position.set(px + dirX * boom + sx, py + dirY * boom + sy, pz + dirZ * boom);
     const minY = KW.DUNE.h(camera.position.x, camera.position.z) + CAM.groundClear;
     if (camera.position.y < minY) camera.position.y = minY;
     camera.lookAt(G.pos.x + sx * 0.3, G.pos.y + CAM.lookY + sy * 0.3, G.pos.z);
     if (G.hero) G.hero.g.visible = boom > 0.82;
-    const targetFov = 54 + (G.sprint ? 5 : 0) + (G.skSt && G.skSt.type === 'wind' ? 3 : 0);
+    const targetFov = 54 + (G.sprint ? 5 : 0) + (G.skSt && G.skSt.type === 'wind' ? 3 : 0) - punch * 2.4;
     G.fov += (targetFov - G.fov) * Math.min(1, dt * 6);
     camera.fov = G.fov; camera.updateProjectionMatrix();
   }

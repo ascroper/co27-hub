@@ -641,7 +641,7 @@ body.portrait[data-rotated="1"] .joy-hint{display:none}
 .cs-text span:nth-child(2){animation-delay:.75s}
 .cs-text span:nth-child(3){animation-delay:1.45s}
 @keyframes csLine{to{opacity:1;transform:none}}
-.cs-bar{position:absolute;left:calc(22px + var(--sl));right:calc(22px + var(--sr));bottom:calc(11px + var(--sb));z-index:6;display:flex;align-items:center;gap:8px}
+.cs-ctrls{position:absolute;left:calc(22px + var(--sl));right:calc(22px + var(--sr));bottom:calc(11px + var(--sb));z-index:6;display:flex;align-items:center;gap:8px}
 .cs-dots{display:flex;gap:9px;align-items:center;margin-right:auto;padding-left:6px}
 .cs-dots i{width:7px;height:7px;transform:rotate(45deg);background:rgba(255,220,150,.3);transition:background .3s,transform .3s}
 .cs-dots i.on{background:var(--brass-hi);box-shadow:0 0 10px rgba(255,200,110,.8);transform:rotate(45deg) scale(1.2)}
@@ -790,7 +790,7 @@ body.portrait[data-rotated="1"] .joy-hint{display:none}
   .cs-title{font-size:20px;margin:2px 0 3px}
   .cs-text{font-size:13px;line-height:1.64}
   .cs-top{top:calc(9px + var(--st))}
-  .cs-bar{bottom:calc(7px + var(--sb))}
+  .cs-ctrls{bottom:calc(7px + var(--sb))}
   .eq-slot{min-height:0;padding:5px 5px 5px;gap:0}
   .eq-slot .itm-art{width:32px;height:32px;margin:0}
   .eq-slot b{font-size:13px}
@@ -819,6 +819,135 @@ body.portrait[data-rotated="1"] .joy-hint{display:none}
   .cx-grid{grid-template-columns:1fr}
   .inv-grid{grid-template-columns:1fr}
 }
+
+/* ══════════ v2.5 · 버튼 위계 다양화 (텍스트 링크 · 원형 아이콘 · 잉크 밑줄 탭 · 황금 도장 CTA) ══════════ */
+/* 판화 컷신: 상단 텍스트 링크 '건너뛰기 ›' · 하단 왼쪽 원형 '이전' · 하단 오른쪽 깎인 모서리 황금 도장 '다음 장' */
+.cs-top{pointer-events:none}
+.cs-top-r{display:flex;align-items:center;gap:12px;pointer-events:auto}
+.cs-skip{display:inline-flex;align-items:center;gap:1px;min-height:44px;min-width:44px;padding:0 2px 0 8px;font-family:var(--f-u);font-size:12.5px;font-weight:600;letter-spacing:.12em;color:#fff3dc;text-shadow:0 1px 8px rgba(0,0,0,.9);border:0;background:none;opacity:.86;transition:opacity .16s,color .16s}
+.cs-skip span{position:relative}
+.cs-skip span::after{content:'';position:absolute;left:0;right:0;bottom:-4px;height:1px;background:currentColor;opacity:0;transition:opacity .16s}
+.cs-skip .ic{width:14px;height:14px;color:var(--brass-hi)}
+.cs-skip:hover,.cs-skip:active{opacity:1;color:var(--brass-hi)}
+.cs-skip:hover span::after,.cs-skip:active span::after{opacity:.9}
+.cs-ctrls{gap:12px}
+.cs-round{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,222,160,.5);background:rgba(18,10,4,.42);color:#fff3dc;transition:background .16s,border-color .16s,transform .1s}
+.cs-round .ic{width:18px;height:18px}
+.cs-round:hover,.cs-round:active{background:rgba(255,214,130,.2);border-color:var(--brass-hi)}
+.cs-round:active{transform:scale(.94)}
+.cs-round:disabled{opacity:.3;pointer-events:none}
+.cs-dots{margin-right:auto}
+.cs-seal{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 24px;font-family:var(--f-d);font-size:15px;font-weight:700;letter-spacing:.06em;color:#2b1706;background:linear-gradient(180deg,#ffe09a,#e0a244);border:0;white-space:nowrap;clip-path:polygon(11px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%,0 11px);transition:filter .16s;box-shadow:0 6px 18px rgba(10,5,1,.35)}
+.cs-seal .ic{width:16px;height:16px}
+.cs-seal:hover,.cs-seal:active{filter:brightness(1.08)}
+
+/* 보조 이동: 텍스트 링크 (밑줄 한 줄) */
+.m-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:0 6px;position:relative;font-family:var(--f-d);font-size:14.5px;font-weight:700;letter-spacing:.05em;color:#7a4a14;background:none;border:0;transition:color .16s}
+.m-link::after{content:'';position:absolute;left:6px;right:6px;bottom:8px;height:1px;background:currentColor;opacity:.42;transition:opacity .16s}
+.m-link:hover,.m-link:active{color:#2c190a}
+.m-link:hover::after,.m-link:active::after{opacity:.95}
+.m-link .ic{width:15px;height:15px;color:#9a5c14}
+.m-foot{justify-content:flex-end;gap:10px}
+.btn-ghost{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;padding:0 10px;font-size:13px;white-space:nowrap;color:var(--cream2);border:0;background:none;position:relative;transition:color .16s}
+.btn-ghost::after{content:'';position:absolute;left:8px;right:8px;bottom:8px;height:1px;background:currentColor;opacity:.38;transition:opacity .16s}
+.btn-ghost .ic{width:15px;height:15px;color:var(--brass-hi)}
+.btn-ghost:hover,.btn-ghost:active{color:#fff}
+.btn-ghost:hover::after{opacity:.9}
+
+/* 모달 닫기 × — 원형 아이콘 버튼 */
+.m-close{width:44px;height:44px;border-radius:50%;border:1px solid var(--p-line);background:rgba(255,246,224,.3);transition:background .16s,border-color .16s}
+.m-close:hover,.m-close:active{background:rgba(154,92,20,.14);border-color:rgba(58,36,14,.5)}
+
+/* 메인 확정 행동만 깎인 모서리 황금 도장형 CTA */
+.m-btn.primary,.m-btn.sm.primary{border:0;color:#2c1706;font-family:var(--f-d);font-weight:700;letter-spacing:.05em;background:linear-gradient(180deg,#ffe09a,#e0a244);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);padding:0 24px}
+.m-btn.primary{font-size:15.5px;min-height:44px}
+.m-btn.sm.primary{min-height:44px;padding:0 16px;font-size:13.5px}
+.m-btn.primary:hover,.m-btn.sm.primary:hover{filter:brightness(1.08)}
+
+/* 목록 안의 소형 행동 버튼 — 얇은 하단선 탭 */
+.m-btn.sm{border:0;border-bottom:1px solid rgba(58,36,14,.45);border-radius:0;background:none;min-height:44px;padding:0 8px}
+.m-btn.sm:hover,.m-btn.sm:active{background:rgba(154,92,20,.1)}
+.m-btn.sm.tracking{background:#3a2614;color:#ffe6b4;border-bottom:0;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.m-btn.danger{border-bottom:1px solid rgba(165,54,26,.55);color:#a5361a;background:none}
+
+/* 선택 탭 — 잉크 밑줄 탭 */
+.qtabs{display:flex;gap:2px;margin:0 0 6px;border:0;border-bottom:1px solid var(--p-line);width:max-content;max-width:100%;background:none}
+.qtabs button{position:relative;min-height:44px;padding:0 14px;font-size:13px;font-weight:700;letter-spacing:.06em;color:#7a5d3a;border:0;border-left:0;background:none}
+.qtabs button.on{background:none;color:#2c190a}
+.qtabs button.on::after{content:'';position:absolute;left:9px;right:9px;bottom:-1px;height:3px;background:#7a3a12}
+.seg{border:0;border-bottom:1px solid var(--p-line);background:none;gap:2px}
+.seg button{position:relative;border:0;border-left:0;background:none;min-height:44px;min-width:44px;padding:0 10px;color:#7a5d3a}
+.seg button.on{background:none;color:#2c190a}
+.seg button.on::after{content:'';position:absolute;left:5px;right:5px;bottom:-1px;height:3px;background:#7a3a12}
+.m-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 10px;margin-top:12px;padding-top:8px;border-top:1px solid var(--p-line)}
+.m-mini .m-btn{border:0;border-bottom:1px solid var(--p-line);background:none;padding:0 4px;font-family:var(--f-u);font-size:12.5px;gap:6px;color:#5d4327}
+.m-mini .m-btn:hover,.m-mini .m-btn:active{background:rgba(154,92,20,.1)}
+.m-mini .m-btn.danger{color:#a5361a;border-bottom-color:rgba(165,54,26,.4)}
+
+/* ══════════ v2.5 · NPC 판화 초상화 카드 ══════════ */
+.m-head{display:flex;align-items:flex-start;gap:13px;padding:14px 58px 6px 26px}
+.m-head-tx{flex:1;min-width:0}
+.m-portrait{flex:none;width:64px;height:64px;padding:3px;background:#f3ead8;border:1px solid var(--p-line);box-shadow:0 3px 8px rgba(40,24,8,.28);transform:rotate(-1.6deg)}
+.m-portrait img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.dlg-ava{flex:none;display:block;width:82px;height:82px;padding:3px;border:1px solid var(--p-line);background:#f3ead8;box-shadow:0 3px 8px rgba(40,24,8,.28);transform:rotate(-1.6deg)}
+.dlg-ava .dlg-portrait{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+@media (max-height:440px){
+  .m-head{padding:8px 52px 3px 20px;gap:10px}
+  .m-portrait{width:50px;height:50px}
+  .dlg-ava{width:64px;height:64px}
+  .dlg-line{font-size:13px;line-height:1.6}
+  .m-link{font-size:13.5px}
+  .cs-seal{padding:0 20px;font-size:14px}
+}
+
+/* ══════════ v2.5 · HUD 미니멀 재정리 (시선 분산 제거 · 밝은 사구 위 가독성) ══════════ */
+#hud::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 360px 150px at 0% 0%,rgba(22,13,5,.5),rgba(22,13,5,.2) 48%,rgba(22,13,5,0) 74%),radial-gradient(ellipse 230px 110px at 100% 0%,rgba(22,13,5,.42),rgba(22,13,5,.15) 52%,rgba(22,13,5,0) 76%),radial-gradient(ellipse 300px 84px at 50% 100%,rgba(22,13,5,.26),rgba(22,13,5,0) 74%)}
+.hud-tl{gap:4px;text-shadow:0 1px 2px rgba(18,10,4,.9),0 2px 10px rgba(18,10,4,.6)}
+#hud-title{color:#ffe4ae}
+.bar{border:0;background:rgba(26,15,7,.52);box-shadow:inset 0 0 0 1px rgba(255,228,176,.16);height:8px}
+.bar.hp{height:10px}
+.bar.st{height:4px}
+.bar.en{height:5px}
+.hbtn{border:0;border-radius:50%;background:radial-gradient(circle,rgba(24,14,6,.5) 0%,rgba(24,14,6,.32) 56%,rgba(24,14,6,0) 100%);color:#fff6e4;filter:drop-shadow(0 1px 2px rgba(14,8,2,.85));transition:background .18s}
+.hbtn:hover,.hbtn:active{background:radial-gradient(circle,rgba(255,224,158,.34) 0%,rgba(24,14,6,.26) 60%,rgba(24,14,6,0) 100%)}
+.hud-menu{gap:2px}
+.hud-menu .hbtn{background:radial-gradient(circle,rgba(24,14,6,.46) 0%,rgba(24,14,6,.28) 56%,rgba(24,14,6,0) 100%);border:0}
+.res{text-shadow:0 1px 2px rgba(18,10,4,.9),0 2px 10px rgba(18,10,4,.65)}
+#hud-name{text-shadow:0 1px 2px rgba(18,10,4,.9),0 2px 12px rgba(18,10,4,.7)}
+.hud-quest{width:min(244px,34vw);padding-left:9px;border-left:2px solid rgba(255,216,138,.62);text-shadow:0 1px 2px rgba(16,8,2,.95),0 2px 10px rgba(16,8,2,.7)}
+.hud-quest .q-kicker{display:inline;font-size:10px;letter-spacing:.14em;color:#ffd88a}
+.hud-quest .q-title{display:inline;font-size:14px;margin:0 0 0 6px}
+.qo{color:#fff4e0;text-shadow:0 1px 2px rgba(16,8,2,.95),0 2px 10px rgba(16,8,2,.7)}
+.cp-i{text-shadow:0 1px 2px rgba(14,8,2,.98),0 0 8px rgba(14,8,2,.8)}
+#compass::before{background:linear-gradient(90deg,transparent,rgba(64,38,14,.6),transparent)}
+.joy-hint{color:rgba(255,246,228,.86);text-shadow:0 1px 3px rgba(18,10,4,.95),0 0 10px rgba(18,10,4,.6)}
+#region strong,#banner-title{text-shadow:0 2px 4px rgba(16,8,2,.85),0 3px 22px rgba(14,7,2,.95)}
+.cs-title,.cs-text,.pr-line{text-shadow:0 2px 4px rgba(10,5,2,.9),0 3px 18px rgba(0,0,0,.95)}
+@media (min-height:441px){
+  .hud-menu{top:calc(142px + var(--st))}
+  .m-head{padding:16px 60px 8px 28px}
+  .m-body{padding:4px 28px 14px}
+  .m-sec-h{margin:12px 0 4px}
+  .sm-row,.shop-row{min-height:56px}
+  .m-foot{padding:6px 26px 12px}
+  .dlg-ava{width:88px;height:88px}
+}
+@media (max-height:440px){
+  .hud-menu{top:calc(114px + var(--st))}
+  .hud-quest{top:calc(62px + var(--st))}
+  .m-mini{gap:2px 6px;margin-top:8px;padding-top:6px}
+  .qo{font-size:11px}
+}
+
+/* v2.5 · 375px 높이에서도 터치 타깃 44px 보장 */
+@media (max-height:382px){
+  .cl-item{min-height:44px}
+  .sw{height:44px;min-height:44px;width:52px;min-width:52px}
+  .sw i{width:22px;height:22px;margin-top:-11px}
+  .sw.on i{transform:translateX(24px) rotate(45deg)}
+  .m-btn{min-height:44px}
+  .btn-choose{min-height:44px}
+}
 </style>
 </head>
 <body data-screen="title">
@@ -841,6 +970,7 @@ body.portrait[data-rotated="1"] .joy-hint{display:none}
   <symbol id="i-gem" viewBox="0 0 24 24"><path d="M7 4h10l4 5.4L12 20.6 3 9.4z"/><path d="M3 9.4h18M9.2 9.4L12 20.6l2.8-11.2M7 4l2.2 5.4L12 4l2.8 5.4L17 4"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.6h5V7M6.5 7l.9 12.4a1.4 1.4 0 0 0 1.4 1.3h6.4a1.4 1.4 0 0 0 1.4-1.3L17.5 7M10 11v5.5M14 11v5.5"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.4c0 4.6-3 8.2-7.5 9.6-4.5-1.4-7.5-5-7.5-9.6V6z"/><path d="M8.6 12l2.4 2.4 4.4-4.6"/></symbol>
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c.8 3.2 4.8 5.2 4.8 10a4.8 4.8 0 0 1-9.6 0c0-1.8.8-3.2 1.8-4.4.5 1.3 1.3 2 2.1 2.2C10.4 8.4 10.6 5.4 12 3z"/><path d="M12 21v-2.2"/></symbol>
   <symbol id="i-seal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3.8v3.4M12 16.8v3.4M3.8 12h3.4M16.8 12h3.4"/><path d="M12 10.4l1.4 1.6-1.4 1.6-1.4-1.6z"/></symbol>
@@ -1046,17 +1176,16 @@ body.portrait[data-rotated="1"] .joy-hint{display:none}
   <!-- ══════════ 판화 컷신 (프롤로그 6컷 · 챕터 1 엔딩 1컷) ══════════ -->
   <div id="prologue" role="dialog" aria-modal="true" aria-label="판화 이야기">
     <div class="cs-stage" id="cs-stage"><div class="cs-frame" id="cs-frame"><img id="cs-img" alt="" draggable="false"></div><canvas class="cs-fx" id="cs-fx"></canvas><div class="cs-shade"></div><div class="cs-grain"></div></div>
-    <div class="cs-top"><span id="cs-kicker">프롤로그</span><span class="cs-count" id="cs-count">1 / 6</span></div>
+    <div class="cs-top"><span id="cs-kicker">프롤로그</span><span class="cs-top-r"><span class="cs-count" id="cs-count">1 / 6</span><button id="cs-skip" class="cs-skip" type="button"><span>건너뛰기</span><svg class="ic" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></button></span></div>
     <div class="cs-cap">
       <div class="cs-kicker" id="cs-cap-kicker">판화 이야기</div>
       <div class="cs-title" id="cs-title"></div>
       <p class="cs-text" id="cs-text"></p>
     </div>
-    <div class="cs-bar">
+    <div class="cs-ctrls">
+      <button id="cs-prev" class="cs-round" type="button" aria-label="이전 장"><svg class="ic" viewBox="0 0 24 24"><use href="#i-chev-left"/></svg></button>
       <div class="cs-dots" id="cs-dots"></div>
-      <button id="cs-prev" class="cs-btn"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg><span>이전</span></button>
-      <button id="cs-skip" class="cs-btn"><span>건너뛰기</span></button>
-      <button id="cs-next" class="cs-btn primary"><span id="cs-next-label">다음 장</span><svg class="ic" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></button>
+      <button id="cs-next" class="cs-seal" type="button"><span id="cs-next-label">다음 장</span><svg class="ic" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></button>
     </div>
   </div>
   <input type="file" id="save-file" accept="application/json,.json" hidden>
