@@ -10,7 +10,7 @@
   var SET_KEY = 'hanpan-chess-settings-v1';
   var REC_KEY = 'hanpan-chess-record-v1';
   var ROOM_KEY = 'hanpan-chess-rooms-v1';
-  var DEFAULTS = { theme: 'crimson', autoTheme: true, killMotion: true, speed: 'normal', killStyle: 'default', mateScene: 'random', sfx: true, bgm: false, track: 0, rotate: true, aiLevel: 'medium' };
+  var DEFAULTS = { theme: 'crimson', autoTheme: true, killMotion: true, speed: 'normal', killStyle: 'default', mateScene: 'random', sfx: true, bgm: false, bgmVol: 0.6, rotate: true, aiLevel: 'medium' };
   var POINTS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
   var PIECE_KO = { p: '폰', n: '나이트', b: '비숍', r: '룩', q: '퀸', k: '킹' };
   var LEVEL_KO = { easy: '초급', medium: '중급', hard: '고급' };
@@ -95,6 +95,7 @@
 
   function syncAudioSettings() {
     Aud.setSfx(settings.sfx);
+    Aud.setVolume(settings.bgmVol);
     var qs = $('quickSfx'), qb = $('quickBgm');
     if (qs) { qs.setAttribute('aria-pressed', settings.sfx ? 'true' : 'false'); qs.textContent = settings.sfx ? '효과음 켜짐' : '효과음 꺼짐'; }
     if (qb) { qb.setAttribute('aria-pressed', settings.bgm ? 'true' : 'false'); qb.textContent = settings.bgm ? '배경음 켜짐' : '배경음 꺼짐'; }
@@ -104,8 +105,8 @@
     settings[k] = v; save(SET_KEY, settings);
     if (k === 'theme') applyTheme(v);
     if (k === 'sfx' || k === 'bgm') syncAudioSettings();
-    if (k === 'track' && settings.bgm) { Aud.unlock(); Aud.setTrack(settings.track); }
-    if (k === 'bgm') { if (v) { Aud.unlock(); Aud.setTrack(settings.track); Aud.setBgm(true); } else Aud.setBgm(false); }
+    if (k === 'bgmVol') Aud.setVolume(v);
+    if (k === 'bgm') { if (v) { Aud.unlock(); Aud.setVolume(settings.bgmVol); Aud.setBgm(true); } else Aud.setBgm(false); }
     boardDirty = true;
   }
 
@@ -190,12 +191,14 @@
 
     function afterKill() {
       if (isMate) {
-        Aud.sfx('mate');
+        if (settings.mateScene === 'off') { Aud.sfx('mate'); finishGame(status); return; }
         game.busy = true;
-        var scene = pickMateScene();
-        CS.play({ kind: 'mate', scene: scene, winnerColor: status.winner },
-          { duration: settings.speed === 'fast' ? 1700 : 2200, theme: TH.get(themeId) },
-          function () { game.busy = false; finishGame(status); });
+        Aud.duck(true);
+        var chimed = false;
+        CS.play({ kind: 'mate', scene: pickMateScene(), winnerColor: status.winner },
+          { duration: settings.speed === 'fast' ? 3200 : 5200, theme: TH.get(themeId),
+            onPhase: function (p) { if (p === 'finale') { chimed = true; Aud.sfx('mate'); } else Aud.sfx(p === 'impact' ? 'boom' : p); } },
+          function () { if (!chimed) Aud.sfx('mate'); Aud.duck(false); game.busy = false; finishGame(status); });
       } else if (isDraw) {
         finishGame(status);
       } else {
@@ -207,12 +210,14 @@
     if (capType && settings.killMotion) {
       game.busy = true;
       boardWrap.classList.add('tilt');
-      Aud.sfx('capture', styleIdx);
-      var dur = settings.speed === 'fast' ? 450 : 650;
+      var dur = settings.speed === 'fast' ? 1500 : 2600;
+      Aud.duck(true);
       CS.play({ kind: 'kill', style: CS.KILL_STYLES[styleIdx].id, victim: (mover === 'w' ? 'b' : 'w') + capType, attacker: mover + move.piece[1], points: POINTS[capType] || 0 },
-        { duration: dur, theme: TH.get(themeId) },
+        { duration: dur, theme: TH.get(themeId),
+          onPhase: function (p) { if (p === 'impact') { Aud.sfx('boom'); Aud.sfx('capture', styleIdx); try { navigator.vibrate(40); } catch (e) {} } else Aud.sfx(p); } },
         function () {
           boardWrap.classList.remove('tilt');
+          Aud.duck(false);
           game.busy = false;
           afterKill();
         });
@@ -708,15 +713,14 @@
 
     s += '<div class="p-sec"><span class="p-label">체크메이트 컷신</span><div class="chips">';
     s += chip('set-matescene', 'random', '랜덤', settings.mateScene === 'random');
+    s += chip('set-matescene', 'off', '끄기', settings.mateScene === 'off');
     CS.MATE_SCENES.forEach(function (m) { s += chip('set-matescene', m.id, m.name, settings.mateScene === m.id); });
     s += '</div></div>';
 
     s += '<div class="p-sec"><span class="p-label">소리</span>';
     s += '<div class="p-toggle-row"><span class="p-toggle-text"><span class="p-name">효과음</span><span class="p-desc">착지 탁, 잡기 타격, 체크 경고, 체크메이트 차임</span></span>' + sw('set-sfx', settings.sfx, '효과음') + '</div>';
-    s += '<div class="p-toggle-row"><span class="p-toggle-text"><span class="p-name">배경음</span><span class="p-desc">오리지널 신스 3트랙 (기본 꺼짐)</span></span>' + sw('set-bgm', settings.bgm, '배경음') + '</div>';
-    s += '<span class="p-label" style="margin-top:8px">배경음 트랙</span><div class="chips">';
-    Aud.TRACKS.forEach(function (t, i) { s += chip('set-track', String(i), t.name, settings.track === i); });
-    s += '</div><p class="p-note">배경음은 직접 합성한 오리지널 신스예요. Apple Music을 틀어 둘 때는 배경음을 끄고 효과음만 켜 두면 돼요.</p></div>';
+    s += '<div class="p-toggle-row"><span class="p-toggle-text"><span class="p-name">배경음</span><span class="p-desc">오리지널 5곡을 섞어서 이어 틀어요</span></span>' + sw('set-bgm', settings.bgm, '배경음') + '</div>';
+    s += '<label class="p-name" style="display:flex;gap:12px;align-items:center;min-height:44px">볼륨<input type="range" data-vol min="0" max="100" value="' + Math.round(settings.bgmVol * 100) + '" style="flex:1;accent-color:#8A1C2B"></label></div>';
 
     s += '<div class="p-sec"><span class="p-label">2인용 보드</span><div class="p-toggle-row"><span class="p-toggle-text"><span class="p-name">턴마다 자동 회전</span><span class="p-desc">둘 차례인 쪽이 아래에 오도록 보드가 180° 돌아가요</span></span>' + sw('set-rotate', settings.rotate, '보드 자동 회전') + '</div></div>';
 
@@ -860,7 +864,6 @@
       case 'set-matescene': setSetting('mateScene', val); if (sheetKind) rerenderSheet(true); break;
       case 'set-sfx': setSetting('sfx', !settings.sfx); if (sheetKind) rerenderSheet(true); break;
       case 'set-bgm': setSetting('bgm', !settings.bgm); if (sheetKind) rerenderSheet(true); break;
-      case 'set-track': setSetting('track', parseInt(val, 10) || 0); if (sheetKind) rerenderSheet(true); break;
       case 'set-rotate': setSetting('rotate', !settings.rotate); if (sheetKind) rerenderSheet(true); break;
       case 'promo-pick': {
         var pp = game && game.pendingPromo;
@@ -924,13 +927,16 @@
     renderSheetBootCleared();
 
     CS.init($('cutscene'));
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-vol')) setSetting('bgmVol', e.target.value / 100);
+    });
     // 첫 터치에서 오디오 잠금 해제 + 저장된 배경음이 켜져 있으면 시작
     var gestureDone = false;
     document.addEventListener('pointerdown', function () {
       Aud.unlock();
       if (!gestureDone) {
         gestureDone = true;
-        if (settings.bgm && !Aud.state().bgm) { Aud.setTrack(settings.track); Aud.setBgm(true); }
+        if (settings.bgm && !Aud.state().bgm) { Aud.setVolume(settings.bgmVol); Aud.setBgm(true); }
       }
     }, true);
 

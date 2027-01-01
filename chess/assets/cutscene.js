@@ -57,8 +57,9 @@
     if (!canvas) return null;
     if (state && !state.done) finish();
     resize();
-    var dur = (opts && opts.duration) || (spec.kind === 'kill' ? 650 : 2100);
-    state = { spec: spec, opts: opts || {}, start: performance.now(), dur: dur, onDone: onDone, done: false };
+    var dur = (opts && opts.duration) || (spec.kind === 'kill' ? 2600 : 5200);
+    if (spec.kind === 'kill') dur *= WEIGHT[(spec.attacker || 'wp')[1]] || 1;   // 무거운 기물일수록 길게
+    state = { spec: spec, opts: opts || {}, start: performance.now(), dur: dur, onDone: onDone, done: false, cue: 0 };
     canvas.hidden = false;
     canvas.classList.add('on');
     document.documentElement.classList.add('cutscene-on');
@@ -70,6 +71,11 @@
     if (!state || state.done) return;
     raf = requestAnimationFrame(tick);
     var t = clamp((now - state.start) / state.dur, 0, 1);
+    var cues = CUES[state.spec.kind];
+    while (state.cue < cues.length && t >= cues[state.cue][0]) {
+      if (state.opts.onPhase) state.opts.onPhase(cues[state.cue][1]);
+      state.cue++;
+    }
     draw(t);
     if (t >= 1) finish();
   }
@@ -95,7 +101,7 @@
   /* ───────────── 공통 그리기 ───────────── */
 
   function drawPopup(txt, cx, cy, size, color, p) {
-    if (p <= 0) return;
+    if (p <= 0 || (state && state.noPopup)) return;
     var sc = 0.6 + 0.4 * easeOutBack(clamp(p / 0.45, 0, 1)) + 0.18 * (1 - clamp(p / 0.45, 0, 1));
     var a = clamp(p / 0.25, 0, 1) * (1 - clamp((p - 0.82) / 0.18, 0, 1) * 0.0);
     var y = cy - 26 * easeOut(clamp(p, 0, 1));
@@ -944,29 +950,154 @@
 
   /* ───────────── 프레임 ───────────── */
 
+  /* ───────────── 연출 감독: 돌진 → 타격 정지 → 슬로우모션 → 착지·여운 ───────────── */
+  var WEIGHT = { p: 0.85, n: 1, b: 1, r: 1.15, q: 1.3, k: 1 };
+  var DEBRIS = { p: 16, n: 22, b: 20, r: 32, q: 40, k: 22 };
+  var CUES = {
+    kill: [[0, 'charge'], [0.30, 'impact'], [0.44, 'debris'], [0.90, 'land']],
+    mate: [[0, 'heart'], [0.12, 'heart'], [0.25, 'impact'], [0.34, 'debris'], [0.80, 'finale']]
+  };
+  function seg(t, a, b) { return clamp((t - a) / (b - a), 0, 1); }
+
+  function shockwaves(x, y, R, t, t0, color) {
+    for (var k = 0; k < 3; k++) {
+      var q = seg(t, t0 + k * 0.05, t0 + 0.34 + k * 0.07);
+      if (q <= 0 || q >= 1) continue;
+      var rx = R * (0.3 + (4.4 - k * 0.7) * easeOut(q));
+      ctx.save();
+      ctx.globalAlpha = (1 - q) * 0.9; ctx.strokeStyle = k ? color : '#FFFFFF'; ctx.lineWidth = R * 0.16 * (1 - q) + 1;
+      ctx.beginPath(); ctx.ellipse(x, y + R * 0.9, rx, rx * 0.28, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  function debris(x, y, R, s, n, pal, fade) {   // s = 타격 뒤 '느린 시간'(초). 중력·바닥 반동
+    ctx.save();
+    ctx.globalAlpha = fade; ctx.fillStyle = pal.fill; ctx.strokeStyle = pal.stroke; ctx.lineWidth = 1.5;
+    for (var i = 0; i < n; i++) {
+      var a = hash(i * 3.7) * TAU, v = R * (0.8 + hash(i * 5.1) * 3), vz = R * (1 + hash2(i * 2.9) * 5), g = R * 8;
+      var h = R * 0.9 + vz * s - g * s * s / 2;
+      if (h < 0) h = Math.abs(Math.sin(s * 9 + i)) * R * 0.08;
+      var depth = Math.sin(a), r = R * (0.05 + hash(i * 8.3) * 0.11) * (1 + depth * 0.35);
+      ctx.save();
+      ctx.translate(x + Math.cos(a) * v * s, y + R * 0.9 + depth * v * s * 0.3 - h);
+      ctx.rotate(a + s * (4 + hash(i) * 8));
+      ctx.beginPath(); ctx.moveTo(-r, -r * 0.7); ctx.lineTo(r, -r * 0.2); ctx.lineTo(-r * 0.2, r); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    ctx.restore();
+  }
+  function light(x, y, rad, rgb, a) {
+    if (a <= 0) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2); ctx.restore();
+  }
+  function camera(x, y, zoom, shake) {
+    var n = performance.now();
+    ctx.translate(x + Math.sin(n * 0.093) * shake, y + Math.cos(n * 0.117) * shake);
+    ctx.scale(zoom, zoom); ctx.translate(-x, -y);
+  }
+  /* 공격 기물의 위치(R 단위)와 회전. 기물마다 접근 방식이 다르다 */
+  function attackerPose(type, t) {
+    var u = seg(t, 0, 0.30), e = easeIn(u), x, y, rot = 0;
+    var C = { p: [-0.85, 0.1], n: [-0.55, -0.45], b: [0.65, -0.5], r: [-1.05, 0], q: [-0.15, -0.6], k: [-0.85, 0] }[type] || [-0.9, 0];
+    if (type === 'n') { x = lerp(-3, C[0], u); y = lerp(1, C[1], u) - Math.sin(u * Math.PI) * 2.1; rot = lerp(-0.7, 0.35, u); }
+    else if (type === 'b') { x = lerp(3, C[0], e); y = lerp(-2.8, C[1], e); rot = -0.4; }
+    else if (type === 'r') { x = lerp(-3.8, C[0], e); y = 0; rot = 0.06 * u; }
+    else if (type === 'q') {
+      var up = easeOut(seg(u, 0, 0.65)), down = easeIn(seg(u, 0.72, 1));
+      x = lerp(-1.8, C[0], up); y = lerp(lerp(0.6, -2.4, up), C[1], down); rot = down * 0.25;
+    } else { x = lerp(-3, C[0], e); y = -Math.sin(u * Math.PI) * 0.5; rot = 0.25 * e; }
+    var back = easeOut(seg(t, 0.42, 0.62)), fall = easeIn(seg(t, 0.78, 0.90));
+    if (t > 0.42) {   // 튕겨 올라 공중에 머물다가 빈 자리에 내려찍는다
+      x = lerp(lerp(x, C[0] * 1.5, back), 0, fall);
+      y = lerp(lerp(y, -1.35 - seg(t, 0.62, 0.78) * 0.15, back), 0, fall);
+      rot = lerp(rot * (1 - back), 0, fall);
+    }
+    return { x: x, y: y, rot: rot };
+  }
+
+  function directKill(t, spec, th, cx, cy, R, S) {
+    var type = (spec.attacker || 'wp')[1], calm = state.calm;
+    var glowMap = { slash: hexRgb(th.fx.slash), shockwave: '255,110,80', lightning: '140,200,255', shatter: hexRgb(th.fx.pop), starlight: '255,205,120', vortex: '165,110,255' };
+    var rgb = glowMap[spec.style] || '255,150,110', color = 'rgb(' + rgb + ')';
+    drawSpotlight(cx, cy, R, th, rgb);
+    var hit = seg(t, 0.30, 0.42), zoom = t < 0.30 ? 1 + 0.12 * easeInOut(t / 0.30) : t < 0.42 ? 1.24 : lerp(1.24, 1, easeOut(seg(t, 0.42, 0.75)));
+    var shake = calm ? 0 : (t >= 0.30 ? R * 0.14 * Math.pow(1 - seg(t, 0.30, 0.65), 2) : 0) + R * 0.1 * Math.sin(seg(t, 0.90, 1) * Math.PI);
+    ctx.save();
+    camera(cx, cy, calm ? 1 : zoom, shake);
+    // 원래 스타일 효과의 시간을 늘려서 재생: 타격 구간은 정지, 이후는 느리게 시작
+    // 스타일마다 원본에서 기물이 부서지기 시작하는 시점(I). 타격 전에는 절대 넘기지 않는다
+    var I = { slash: 0.32, shockwave: 0.44, lightning: 0.40, shatter: 0.16, starlight: 0.36, vortex: 0.2 }[spec.style] || 0.32;
+    var fxT = t < 0.30 ? lerp(0, I - 0.01, t / 0.30) : t < 0.42 ? I - 0.01 + 0.03 * hit : lerp(I + 0.02, 1, Math.pow(seg(t, 0.42, 1), 1.35));
+    state.noPopup = true;
+    (KILL_FN[spec.style] || KILL_FN.slash)(cx, cy, R, S, fxT, spec, th);
+    state.noPopup = false;
+    shockwaves(cx, cy, R, t, 0.42, color);
+    var slow = seg(t, 0.42, 1) * 1.15;
+    if (t >= 0.42) debris(cx, cy, R, slow, DEBRIS[type], victimPal(spec, th), 1 - seg(t, 0.85, 1));
+    var pal = (spec.attacker || 'w')[0] === 'w' ? th.pLight : th.pDark;
+    for (var k = (t < 0.30 ? 3 : 0); k >= 0; k--) {   // 돌진 잔상
+      var o = attackerPose(type, t - k * 0.022), sq = Math.sin(seg(t, 0.90, 0.97) * Math.PI) * 0.14;
+      ctx.save();
+      ctx.translate(cx + o.x * R, cy + o.y * R); ctx.rotate(o.rot); ctx.scale(1 + sq, 1 - sq);
+      P.draw(ctx, spec.attacker, 0, 0, S * 0.94, pal, { alpha: k ? 0.16 : 1 });
+      ctx.restore();
+    }
+    shockwaves(cx, cy, R * 0.7, t, 0.90, color);   // 착지 먼지 링
+    light(cx, cy, R * 4.5, rgb, t >= 0.30 ? 0.85 * (1 - seg(t, 0.32, 0.72)) : 0.25 * seg(t, 0.1, 0.30));
+    ctx.restore();
+    if (t >= 0.30 && t < 0.36 && !calm) { ctx.fillStyle = 'rgba(255,255,255,' + 0.6 * (1 - seg(t, 0.30, 0.36)) + ')'; ctx.fillRect(0, 0, W, H); }
+    drawPopup('+' + spec.points, cx, cy - R * 1.35, Math.round(R * 0.95), th.fx.pop, seg(t, 0.62, 0.92));
+  }
+
+  function directMate(t, spec, th) {
+    var pal = spec.winnerColor === 'w' ? { fill: '#16121C', stroke: '#F0C68F' } : { fill: '#F3E9D8', stroke: '#3A1417' };
+    var cx = W / 2, cy = H * 0.44, R = Math.min(W, H) * 0.26, calm = state.calm, rgb = hexRgb(th.accent2);
+    mateBackdrop(th, t);
+    var ray = seg(t, 0.25, 0.5);
+    if (ray > 0) {   // 회전하는 광선
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 1.4); ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(' + rgb + ',' + 0.11 * ray + ')';
+      for (var i = 0; i < 12; i++) { ctx.rotate(TAU / 12); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W + H, -(W + H) * 0.07); ctx.lineTo(W + H, (W + H) * 0.07); ctx.fill(); }
+      ctx.restore();
+    }
+    var zoom = t < 0.25 ? 1 + 0.2 * easeIn(t / 0.25) : t < 0.33 ? 1.2 : lerp(1.2, 1, easeInOut(seg(t, 0.33, 0.8)));
+    ctx.save();
+    camera(cx, cy, calm ? 1 : zoom, calm || t < 0.25 ? 0 : R * 0.16 * Math.pow(1 - seg(t, 0.25, 0.6), 2));
+    for (var k = 0; k < 2 && t < 0.25; k++) {   // 심장 박동: 조여 오는 링
+      var q = seg(t, k * 0.12, k * 0.12 + 0.12);
+      if (q > 0 && q < 1) { ctx.globalAlpha = q; ctx.strokeStyle = th.accent; ctx.lineWidth = 3 + 5 * q; ctx.beginPath(); ctx.arc(cx, cy, R * (3 - 2.2 * q), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+    }
+    var st = t < 0.25 ? lerp(0, 0.18, t / 0.25) : t < 0.33 ? 0.19 : lerp(0.19, 1, seg(t, 0.33, 0.95));
+    (MATE_FN[spec.scene] || MATE_FN.crown)(st, th, pal, cx, cy, R * 2.2, R);
+    shockwaves(cx, cy, R, t, 0.33, th.accent);
+    shockwaves(cx, cy, R * 1.2, t, 0.55, th.accent2);
+    if (t >= 0.33) debris(cx, cy, R * 0.8, seg(t, 0.33, 1) * 1.6, 40, pal, 1 - seg(t, 0.82, 1));
+    light(cx, cy, R * 4, rgb, t >= 0.25 ? 0.9 * (1 - seg(t, 0.27, 0.6)) : 0);
+    ctx.restore();
+    var em = seg(t, 0.6, 0.75);   // 여운: 금빛 불씨
+    for (var j = 0; j < 60 && em > 0; j++) {
+      ctx.globalAlpha = em * (0.35 + hash(j * 3) * 0.6); ctx.fillStyle = j % 3 ? th.accent2 : '#FFFFFF';
+      ctx.fillRect(hash(j * 7.7) * W + Math.sin(t * 9 + j) * 12, ((hash2(j * 4.1) + t * (0.35 + hash(j) * 0.5)) % 1) * H, 2 + hash(j * 2) * 3, 2 + hash(j * 2) * 5);
+    }
+    ctx.globalAlpha = seg(t, 0.80, 0.86);
+    ctx.font = '800 ' + Math.round(R * 0.26) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF';
+    ctx.fillText((spec.winnerColor === 'w' ? '백' : '흑') + '의 승리', cx, H * 0.5 + Math.min(W * 0.135, H * 0.17, 104) * 1.35);
+    ctx.globalAlpha = 1;
+    if (t >= 0.25 && t < 0.31 && !calm) { ctx.fillStyle = 'rgba(255,255,255,' + 0.65 * (1 - seg(t, 0.25, 0.31)) + ')'; ctx.fillRect(0, 0, W, H); }
+  }
+
   function draw(t) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     var spec = state.spec, th = state.opts.theme || root.ChessThemes.get('crimson');
-    var cx = W / 2, cy = H * 0.46;
-    var R = Math.min(W, H) * 0.235;
-    var S = R * 1.75;
+    state.calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (spec.kind === 'kill') {
-      var glowMap = { slash: hexRgb(th.fx.slash), shockwave: '255,110,80', lightning: '140,200,255', shatter: hexRgb(th.fx.pop), starlight: '255,205,120', vortex: '165,110,255' };
-      drawSpotlight(cx, cy, R, th, glowMap[spec.style] || '255,150,110');
-      // 기물 뒤 광원
-      var fn = KILL_FN[spec.style] || KILL_FN.slash;
-      fn(cx, cy, R, S, t, spec, th);
-    } else {
-      var pal = spec.winnerColor === 'w' ? th.pDark : th.pLight; // 쓰러지는 쪽 킹(=진 쪽)의 색
-      // 진 쪽 킹을 그리되, 검은 배경에서 잘 보이게 테마 대비색 사용
-      if (spec.winnerColor === 'w') pal = { fill: '#16121C', stroke: '#F0C68F' };
-      else pal = { fill: '#F3E9D8', stroke: '#3A1417' };
-      mateBackdrop(th, t);
-      var scene = MATE_FN[spec.scene] || MATE_FN.crown;
-      var cx2 = W / 2, cy2 = H * 0.44, R2 = Math.min(W, H) * 0.26, S2 = R2 * 2.2;
-      scene(t, th, pal, cx2, cy2, S2, R2);
-    }
+      var R = Math.min(W, H) * 0.2;
+      directKill(t, spec, th, W / 2, H * 0.48, R, R * 1.75);
+    } else directMate(t, spec, th);
   }
 
   var api = {

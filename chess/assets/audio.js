@@ -9,26 +9,29 @@
 
   var ctx = null, master = null, sfxBus = null, bgmBus = null, padBus = null, duck = null, delayNode = null, delayGain = null;
   var noiseBuf = null;
-  var st = { sfx: true, bgm: false, track: 0 };
-  var bgm = { timer: 0, step: 0, nextTime: 0, bar: 0 };
+  var st = { sfx: true, bgm: false, track: -1, vol: 0.6 };
+  var bag = [], players = [], reverb = null, pluckCache = {};
+  var bgm = { timer: 0 };
 
+  /* 8분음표 격자. chords: 마디별 [베이스, 구성음...], arp: 구성음 순번(-1=쉼), mel: 4마디 선율(0=쉼) */
   var TRACKS = [
-    { id: 'pulse', name: '펄스 드리프트', bpm: 124, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]],
-      kick: [0, 4, 8, 12], snare: [4, 12], hat: [2, 6, 10, 14], hatVol: 0.16,
-      bassPat: [0, 0, 12, 0, 0, 0, 12, 7], bassType: 'saw', bassVol: 0.30,
-      padVol: 0.085, padCut: 1500, padType: 'saw',
-      arpEvery: 1, arpPat: [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 1, 0, 2], arpOct: 12, arpType: 'square', arpVol: 0.075, arpDecay: 0.11 },
-    { id: 'midnight', name: '미드나잇 웨이브', bpm: 112, chords: [[50, 53, 57], [46, 50, 53], [41, 45, 48], [48, 52, 55]],
-      kick: [0, 10], snare: [8], hat: [2, 6, 10, 14], hatVol: 0.10,
-      bassPat: [0, -99, 0, -99, 0, -99, 7, -99, 0, -99, 12, -99, 0, -99, 7, -99], bassType: 'sine', bassVol: 0.40, bass16: true,
-      padVol: 0.11, padCut: 1050, padType: 'saw',
-      arpEvery: 2, arpPat: [0, 2, 1, 2, 0, 1, 2, 1], arpOct: 24, arpType: 'triangle', arpVol: 0.11, arpDecay: 0.24, echo: true },
-    { id: 'glow', name: '클린 글로우', bpm: 100, chords: [[53, 57, 60], [48, 52, 55], [55, 59, 62], [57, 60, 64]],
-      kick: [0, 8], snare: [], hat: [1, 3, 5, 7, 9, 11, 13, 15], hatVol: 0.07,
-      bassPat: [0, 0, 7, 0, 0, 12, 7, 0], bassType: 'triangle', bassVol: 0.32,
-      padVol: 0.10, padCut: 1800, padType: 'triangle',
-      arpEvery: 2, arpPat: [0, 1, 2, 1, 0, 2, 1, 2], arpOct: 24, arpType: 'sine', arpVol: 0.14, arpDecay: 0.3, echo: true }
+    { name: '새벽의 서재', bpm: 76, ins: 'guitar', rep: 3, pad: 0.035,
+      chords: [[45,57,60,64,69],[41,57,60,65,69],[48,55,60,64,67],[43,55,59,62,67],[45,57,60,64,69],[38,57,62,65,69],[40,56,59,64,68],[45,57,60,64,69]],
+      arp: [0,1,2,3,2,1,2,1], mel: [[76,0,0,0,74,0,72,0],[69,0,0,0,0,0,0,0],[72,0,0,74,0,0,76,0],[74,0,0,0,0,0,0,0]] },
+    { name: '유리 정원', bpm: 58, ins: 'piano', rep: 2, pad: 0.10,
+      chords: [[38,57,61,64,66],[35,57,62,66,69],[43,59,62,66,71],[45,57,61,64,69],[38,57,61,64,66],[42,57,61,64,69],[43,59,62,66,69],[45,57,59,64,69]],
+      arp: [0,-1,2,-1,3,-1,1,-1], mel: [[0,0,78,0,0,0,0,0],[0,0,0,0,76,0,0,0],[0,0,74,0,0,73,0,0],[0,0,0,0,0,0,0,0]] },
+    { name: '긴 복도', bpm: 84, ins: 'piano', rep: 3, pad: 0.085,
+      chords: [[36,60,63,67,72],[32,60,63,68,72],[39,58,63,67,70],[34,58,62,65,70],[36,60,63,67,72],[41,60,65,68,72],[32,60,63,68,72],[31,59,62,67,71]],
+      arp: [0,2,1,2,0,2,1,2], mel: [[67,0,0,0,0,0,0,0],[68,0,0,0,0,0,72,0],[70,0,0,0,0,0,0,0],[65,0,0,0,62,0,0,0]] },
+    { name: '달빛 하프', bpm: 92, ins: 'harp', rep: 3, pad: 0.05, steps: 6,
+      chords: [[41,60,65,69,72],[40,60,64,67,72],[38,57,62,65,69],[34,58,62,65,70],[41,60,65,69,72],[45,60,64,69,72],[34,58,62,65,70],[36,60,64,67,70]],
+      arp: [0,1,2,3,2,1], mel: [[81,0,0,79,0,0],[76,0,0,0,0,0],[77,0,0,76,0,74],[74,0,0,0,0,0]] },
+    { name: '마지막 수', bpm: 72, ins: 'piano', rep: 3, pad: 0.11, drum: true,
+      chords: [[38,57,62,65,69],[34,58,62,65,70],[43,55,58,62,67],[45,57,61,64,69],[38,57,62,65,69],[41,57,60,65,69],[43,58,62,67,70],[45,57,61,64,69]],
+      arp: [0,-1,-1,1,2,-1,-1,-1], mel: [[74,0,0,0,77,0,76,0],[74,0,0,0,0,0,0,0],[70,0,0,0,74,0,72,0],[73,0,0,0,0,0,0,0]] }
   ];
+  var XF = 6;   // 곡 전환 크로스페이드(초)
 
   function midi(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   function now() { return ctx ? ctx.currentTime : 0; }
@@ -41,15 +44,13 @@
     master = ctx.createGain(); master.gain.value = 0.85; master.connect(ctx.destination);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
     bgmBus = ctx.createGain(); bgmBus.gain.value = 0.0; bgmBus.connect(master);
-    padBus = ctx.createGain(); padBus.gain.value = 1.0;
-    duck = ctx.createGain(); duck.gain.value = 1.0;
-    padBus.connect(duck); duck.connect(bgmBus);
-    // 에코(딜레이) — 트랙2·3 아르페지오용
-    delayNode = ctx.createDelay(0.6); delayNode.delayTime.value = 0.33;
-    delayGain = ctx.createGain(); delayGain.gain.value = 0.32;
-    var fb = ctx.createGain(); fb.gain.value = 0.34;
-    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
-    delayGain.connect(delayNode); delayNode.connect(lp); lp.connect(fb); fb.connect(delayNode); lp.connect(bgmBus);
+    // 잔향: 감쇠 노이즈 임펄스
+    duck = ctx.createGain(); duck.connect(bgmBus);
+    reverb = ctx.createConvolver();
+    var n = Math.floor(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (var c = 0; c < 2; c++) { var q = ir.getChannelData(c); for (var k = 0; k < n; k++) q[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 3); }
+    reverb.buffer = ir;
+    var wet = ctx.createGain(); wet.gain.value = 0.28; reverb.connect(wet); wet.connect(duck);
     // 노이즈 버퍼
     var len = Math.floor(ctx.sampleRate * 0.5);
     noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -166,6 +167,17 @@
         case 'promo':
           [660, 880, 1100, 1320].forEach(function (f, i) { tone({ f: f, type: 'sine', t: t + i * 0.05, dur: 0.16, vol: 0.18 }); });
           break;
+        case 'boom':   // 타격 정지 순간
+          tone({ f: 130, f2: 30, type: 'sine', t: t, dur: 0.9, vol: 0.8 });
+          noise({ t: t, dur: 0.09, vol: 0.5, type: 'highpass', freq: 2400 });
+          noise({ t: t, dur: 0.7, vol: 0.35, type: 'lowpass', freq: 900, freq2: 80 });
+          break;
+        case 'charge': noise({ t: t, dur: 0.6, vol: 0.18, type: 'bandpass', freq: 250, freq2: 3200, q: 2 }); break;
+        case 'debris':
+          for (var k = 0; k < 9; k++) noise({ t: t + k * 0.06 + Math.random() * 0.04, dur: 0.05, vol: 0.16 - k * 0.014, freq: 900 + Math.random() * 2600, q: 5 });
+          break;
+        case 'land': woodKnock(t, 1.5, 0.7); tone({ f: 82, f2: 40, type: 'sine', t: t, dur: 0.35, vol: 0.6 }); break;
+        case 'heart': [0, 0.22].forEach(function (d) { tone({ f: 70, f2: 36, type: 'sine', t: t + d, dur: 0.22, vol: 0.7 }); }); break;
         case 'ui': tone({ f: 520, f2: 420, type: 'sine', t: t, dur: 0.045, vol: 0.1 }); break;
         case 'illegal':
           tone({ f: 150, f2: 120, type: 'square', t: t, dur: 0.09, vol: 0.1 });
@@ -182,126 +194,111 @@
     } catch (e) {}
   }
 
-  /* ───────────── 배경음 (오리지널 신스 3트랙) ───────────── */
-
-  function kickDrum(t, vol) {
-    var osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(150, t);
-    osc.frequency.exponentialRampToValueAtTime(44, t + 0.12);
-    g.gain.setValueAtTime(vol || 0.5, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
-    osc.connect(g); g.connect(bgmBus);
-    osc.start(t); osc.stop(t + 0.3);
+  /* ───────────── 배경음: 오리지널 5곡 · 셔플 · 크로스페이드 ───────────── */
+  function out(node, dest, send) {
+    node.connect(dest);
+    if (send) { var s = ctx.createGain(); s.gain.value = send; node.connect(s); s.connect(reverb); }
   }
-  function snareDrum(t, vol) {
-    noise({ t: t, dur: 0.16, vol: vol || 0.22, type: 'bandpass', freq: 1900, q: 0.8, bus: bgmBus });
-    tone({ f: 200, f2: 120, type: 'triangle', t: t, dur: 0.09, vol: 0.16, bus: bgmBus });
+  // Karplus–Strong 발현음(기타·하프) — 음높이별로 한 번 만들어 재사용
+  function pluck(t, m, vol, bright, dest) {
+    var key = m + ':' + bright, buf = pluckCache[key];
+    if (!buf) {
+      var sr = ctx.sampleRate, N = Math.round(sr / midi(m)), len = Math.floor(sr * 2.4);
+      buf = pluckCache[key] = ctx.createBuffer(1, len, sr);
+      var d = buf.getChannelData(0), prev = 0, i;
+      for (i = 0; i < N; i++) { prev += (Math.random() * 2 - 1 - prev) * bright; d[i] = prev; }
+      for (i = N; i < len; i++) d[i] = 0.498 * (d[i - N] + d[i - N + 1]);
+      for (i = 0; i < len; i++) d[i] *= 1 - i / len;
+    }
+    var src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; g.gain.value = vol; src.connect(g); out(g, dest, 0.5); src.start(t);
   }
-  function hatDrum(t, vol) {
-    noise({ t: t, dur: 0.035, vol: vol || 0.12, type: 'highpass', freq: 7200, bus: bgmBus });
-  }
-  function bassNote(t, m, dur, type, vol) {
-    var osc = ctx.createOscillator(), g = ctx.createGain(), flt = ctx.createBiquadFilter();
-    osc.type = type === 'saw' ? 'sawtooth' : type;
-    osc.frequency.setValueAtTime(midi(m), t);
-    flt.type = 'lowpass'; flt.frequency.setValueAtTime(type === 'saw' ? 420 : 600, t); flt.Q.value = 2;
+  function voice(t, f, dur, type, vol, attack, dest, send, cutoff) {
+    var o = ctx.createOscillator(), g = ctx.createGain(), last = o;
+    o.type = type; o.frequency.value = f;
+    if (cutoff) { var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cutoff; o.connect(lp); last = lp; }
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(flt); flt.connect(g); g.connect(bgmBus);
-    osc.start(t); osc.stop(t + dur + 0.02);
+    last.connect(g); out(g, dest, send);
+    o.start(t); o.stop(t + dur + 0.05);
   }
-  function arpNote(t, m, dur, type, vol, echo) {
-    var osc = ctx.createOscillator(), g = ctx.createGain(), flt = ctx.createBiquadFilter();
-    osc.type = type;
-    osc.frequency.setValueAtTime(midi(m), t);
-    flt.type = 'lowpass'; flt.frequency.setValueAtTime(type === 'square' ? 2600 : 3600, t);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(flt); flt.connect(g); g.connect(bgmBus);
-    if (echo && delayGain) g.connect(delayGain);
-    osc.start(t); osc.stop(t + dur + 0.02);
+  function note(ins, t, m, vol, dest) {
+    if (ins === 'piano') {
+      var f = midi(m);
+      voice(t, f, 2.2, 'sine', vol * 0.5, 0.008, dest, 0.6);
+      voice(t, f * 2.001, 1.1, 'sine', vol * 0.14, 0.008, dest, 0.6);
+      voice(t, f * 3.004, 0.5, 'sine', vol * 0.05, 0.006, dest, 0.4);
+    } else pluck(t, m, vol * (ins === 'harp' ? 0.5 : 0.62), ins === 'harp' ? 0.75 : 0.45, dest);
   }
-  function padChord(t, chord, dur, type, vol, cut) {
-    for (var i = 0; i < chord.length; i++) {
-      for (var d = 0; d < 2; d++) {
-        var osc = ctx.createOscillator(), g = ctx.createGain(), flt = ctx.createBiquadFilter();
-        osc.type = type === 'saw' ? 'sawtooth' : type;
-        osc.frequency.setValueAtTime(midi(chord[i]) * (d === 0 ? 0.996 : 1.004), t);
-        flt.type = 'lowpass'; flt.frequency.setValueAtTime(cut, t); flt.Q.value = 0.8;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(vol / 2, t + 0.12);
-        g.gain.setValueAtTime(vol / 2, t + dur - 0.08);
-        g.gain.linearRampToValueAtTime(0.0001, t + dur);
-        osc.connect(flt); flt.connect(g); g.connect(padBus);
-        osc.start(t); osc.stop(t + dur + 0.03);
-      }
+  function schedule(p) {
+    var tr = TRACKS[p.track], n = tr.steps || 8, sd = 60 / tr.bpm / 2;
+    var t = p.next, s = p.step % n, bar = Math.floor(p.step / n), ch = tr.chords[bar % 8], g = p.gain;
+    var inner = bar >= 4 && bar < p.bars - 4;       // 도입·마무리는 선율 없이
+    if (s === 0) {
+      voice(t, midi(ch[0]), sd * n * 1.05, 'sine', 0.22, 0.05, g, 0);
+      if (tr.pad) for (var i = 1; i < 4; i++) [0.997, 1.003].forEach(function (d) {
+        voice(t, midi(ch[i]) * d, sd * n * 1.5, 'sawtooth', tr.pad * 0.28, sd * n * 0.5, g, 0.7, 900);
+      });
     }
+    var a = tr.arp[s];
+    if (a >= 0) note(tr.ins, t + Math.random() * 0.012, ch[a + 1], (s === 0 ? 0.34 : 0.24) * (0.9 + Math.random() * 0.2), g);
+    var m = inner && tr.mel[bar % 4][s];
+    if (m) note(tr.ins === 'guitar' ? 'guitar' : 'piano', t, m, 0.36, g);
+    if (tr.drum && inner && (s === 0 || s === 5)) voice(t, s ? 62 : 54, 0.5, 'sine', s ? 0.2 : 0.34, 0.004, g, 0.3);
+    p.step++; p.next += sd;
   }
-
-  function scheduleStep(tr, step, t, stepDur) {
-    var inBar = step % 16;
-    var bar = Math.floor(step / 16) % tr.chords.length;
-    var chord = tr.chords[bar];
-    var i;
-    // 드럼
-    if (tr.kick.indexOf(inBar) >= 0) kickDrum(t, 0.5);
-    if (tr.snare.indexOf(inBar) >= 0) snareDrum(t, 0.22);
-    if (tr.hat.indexOf(inBar) >= 0) hatDrum(t, tr.hatVol);
-    // 베이스
-    if (tr.bass16) {
-      var bi = (step % 16);
-      var off = tr.bassPat[bi];
-      if (off !== -99) bassNote(t, chord[0] - 24 + off, stepDur * 1.6, tr.bassType, tr.bassVol);
-    } else if (inBar % 2 === 0) {
-      var b8 = tr.bassPat[inBar / 2];
-      if (b8 !== -99) bassNote(t, chord[0] - 24 + b8, stepDur * 1.7, tr.bassType, tr.bassVol);
+  function pick() {
+    if (!bag.length) {
+      bag = TRACKS.map(function (_, i) { return i; });
+      for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = bag[i]; bag[i] = bag[j]; bag[j] = x; }
+      if (bag[bag.length - 1] === st.track) bag.unshift(bag.pop());   // 방금 곡이 바로 또 나오지 않게
     }
-    // 아르페지오
-    if (inBar % tr.arpEvery === 0) {
-      var ai = Math.floor(inBar / tr.arpEvery) % tr.arpPat.length;
-      var ci = tr.arpPat[ai] % 3;
-      var note = chord[ci] + tr.arpOct;
-      arpNote(t, note, tr.arpDecay + 0.08, tr.arpType, tr.arpVol, !!tr.echo);
-    }
-    // 패드 + 사이드체인 (마디 시작마다 코드, 박마다 펌핑)
-    if (inBar === 0) padChord(t, chord, stepDur * 16 * 0.98, tr.padType, tr.padVol, tr.padCut);
-    if (inBar % 4 === 0 && duck) {
-      try {
-        duck.gain.cancelScheduledValues(t);
-        duck.gain.setValueAtTime(0.28, t);
-        duck.gain.linearRampToValueAtTime(1.0, t + stepDur * 2.4);
-      } catch (e) {}
-    }
+    return bag.pop();
   }
-
+  function startTrack(fade) {
+    var i = pick(), tr = TRACKS[i], g = ctx.createGain(), t = ctx.currentTime + 0.08;
+    var bars = 8 * tr.rep, steps = bars * (tr.steps || 8);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + fade);
+    g.connect(duck);
+    st.track = i;
+    players.push({ track: i, gain: g, step: 0, steps: steps, bars: bars, next: t, end: t + steps * 30 / tr.bpm, fading: false });
+  }
   function bgmTick() {
-    if (!ctx) return;
-    var tr = TRACKS[st.track] || TRACKS[0];
-    var stepDur = 60 / tr.bpm / 4;
-    if (bgm.nextTime < ctx.currentTime - 0.3) bgm.nextTime = ctx.currentTime + 0.05; // 탭 전환 등으로 밀린 경우 보정
-    var guard = 0;
-    while (bgm.nextTime < ctx.currentTime + 0.14 && guard++ < 32) {
-      try { scheduleStep(tr, bgm.step, bgm.nextTime, stepDur); } catch (e) {}
-      bgm.step++;
-      bgm.nextTime += stepDur;
+    var now0 = ctx.currentTime, cur = players[players.length - 1];
+    if (cur && !cur.fading && now0 > cur.end - XF) {
+      cur.fading = true;
+      cur.gain.gain.cancelScheduledValues(now0);
+      cur.gain.gain.setValueAtTime(cur.gain.gain.value, now0);
+      cur.gain.gain.linearRampToValueAtTime(0.0001, cur.end);
+      startTrack(XF);
     }
+    players = players.filter(function (p) {
+      if (p.next < ctx.currentTime - 0.5) p.next = ctx.currentTime + 0.05;
+      while (p.step < p.steps && p.next < ctx.currentTime + 0.25) schedule(p);
+      if (now0 < p.end + 3) return true;
+      p.gain.disconnect(); return false;
+    });
   }
-
+  function level(v, tc) {
+    if (!ctx) return;
+    bgmBus.gain.cancelScheduledValues(ctx.currentTime); bgmBus.gain.setTargetAtTime(Math.max(v, 0.0001), ctx.currentTime, tc);
+  }
   function bgmStart() {
-    if (!ensure()) return;
-    if (bgm.timer) return;
-    bgm.step = 0;
-    bgm.nextTime = ctx.currentTime + 0.08;
-    try { bgmBus.gain.cancelScheduledValues(ctx.currentTime); bgmBus.gain.setTargetAtTime(0.52, ctx.currentTime, 0.08); } catch (e) {}
-    bgm.timer = setInterval(bgmTick, 30);
+    if (!ensure() || bgm.timer) return;
+    level(st.vol, 0.1); startTrack(1.5);
+    bgm.timer = setInterval(bgmTick, 60);
   }
   function bgmStop() {
-    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = 0; }
-    if (ctx) { try { bgmBus.gain.cancelScheduledValues(ctx.currentTime); bgmBus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06); } catch (e) {} }
+    if (!bgm.timer) return;
+    clearInterval(bgm.timer); bgm.timer = 0;
+    players.forEach(function (p) { p.gain.gain.cancelScheduledValues(ctx.currentTime); p.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08); });
+    players = [];
   }
+  if (root.document) root.document.addEventListener('visibilitychange', function () {
+    if (!ctx) return;
+    if (root.document.hidden) ctx.suspend(); else ctx.resume();
+  });
 
   var api = {
     TRACKS: TRACKS,
@@ -309,8 +306,9 @@
     sfx: sfx,
     setSfx: function (on) { st.sfx = !!on; },
     setBgm: function (on) { st.bgm = !!on; if (st.bgm) bgmStart(); else bgmStop(); },
-    setTrack: function (i) { st.track = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length; if (st.bgm) { bgmStop(); bgmStart(); } },
-    state: function () { return { sfx: st.sfx, bgm: st.bgm, track: st.track, playing: !!bgm.timer, ctxState: ctx ? ctx.state : 'none' }; }
+    setVolume: function (v) { st.vol = Math.max(0, Math.min(1, +v || 0)); if (bgm.timer) level(st.vol, 0.05); },
+    duck: function (on) { if (ctx && duck) duck.gain.setTargetAtTime(on ? 0.25 : 1, ctx.currentTime, 0.12); },
+    state: function () { return { sfx: st.sfx, bgm: st.bgm, track: st.track, volume: st.vol, playing: !!bgm.timer, ctxState: ctx ? ctx.state : 'none' }; }
   };
   root.HanpanAudio = api;
 })(typeof self !== 'undefined' ? self : this);
