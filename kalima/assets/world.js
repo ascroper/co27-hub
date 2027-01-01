@@ -147,9 +147,9 @@
 
   /* ───────── 하늘 · 환경 ───────── */
   const ENV = {
-    day: { skyTop: 0x1f5f9e, skyBot: 0xffd99c, fog: 0xdfb87e, fogNear: 55, fogFar: 215, sun: 0xfff0d0, sunI: 0.68, sunDir: [0.55, 0.8, 0.35], hemiSky: 0xffdca6, hemiGnd: 0x84592f, hemiI: 0.3, star: 0, discA: 0xfff2c4, discB: 0xffc070, discI: 1, amb: 0x6b4a2a, ambI: 0.08 },
-    dusk: { skyTop: 0x1b2160, skyBot: 0xff9a4a, fog: 0xc9764a, fogNear: 40, fogFar: 170, sun: 0xffb26a, sunI: 0.8, sunDir: [-0.82, 0.24, -0.5], hemiSky: 0xffb27a, hemiGnd: 0x5a3424, hemiI: 0.44, star: 0.22, discA: 0xffb460, discB: 0xff6a3a, discI: 1, amb: 0x5a2c28, ambI: 0.2 },
-    night: { skyTop: 0x050a1c, skyBot: 0x1a2442, fog: 0x111b32, fogNear: 32, fogFar: 165, sun: 0x8fa8e8, sunI: 0.46, sunDir: [-0.3, 0.72, -0.62], hemiSky: 0x2b3e6a, hemiGnd: 0x141018, hemiI: 0.42, star: 1, discA: 0xdfe6ff, discB: 0x7f97d8, discI: 0.55, amb: 0x1a2240, ambI: 0.34 },
+    day: { skyTop: 0x1f5f9e, skyBot: 0xffd99c, fog: 0xdfb87e, fogNear: 55, fogFar: 215, fogD: 0.0052, sun: 0xfff0d0, sunI: 0.68, sunDir: [0.55, 0.8, 0.35], hemiSky: 0xffdca6, hemiGnd: 0x84592f, hemiI: 0.3, star: 0, discA: 0xfff2c4, discB: 0xffc070, discI: 1, amb: 0x6b4a2a, ambI: 0.08 },
+    dusk: { skyTop: 0x1b2160, skyBot: 0xff9a4a, fog: 0xc9764a, fogNear: 40, fogFar: 170, fogD: 0.0064, sun: 0xffb26a, sunI: 0.8, sunDir: [-0.82, 0.24, -0.5], hemiSky: 0xffb27a, hemiGnd: 0x5a3424, hemiI: 0.44, star: 0.22, discA: 0xffb460, discB: 0xff6a3a, discI: 1, amb: 0x5a2c28, ambI: 0.2 },
+    night: { skyTop: 0x050a1c, skyBot: 0x1a2442, fog: 0x111b32, fogNear: 32, fogFar: 165, fogD: 0.0076, sun: 0x8fa8e8, sunI: 0.46, sunDir: [-0.3, 0.72, -0.62], hemiSky: 0x2b3e6a, hemiGnd: 0x141018, hemiI: 0.42, star: 1, discA: 0xdfe6ff, discB: 0x7f97d8, discI: 0.55, amb: 0x1a2240, ambI: 0.34 },
   };
   function envColors(e) {
     const o = {};
@@ -302,10 +302,11 @@
     // 불꽃(스프라이트 3겹)
     const flames = [];
     for (let i = 0; i < 3; i++) {
-      const s = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: i === 0 ? 0xffd060 : (i === 1 ? 0xff8a28 : 0xff4a12), transparent: true, opacity: 0.9 - i * 0.16, blending: T.AdditiveBlending, depthWrite: false }));
-      s.position.set((i - 1) * 0.1, 0.62 + i * 0.14, (i % 2) * 0.08); s.scale.set(1.7 - i * 0.3, 2.2 - i * 0.3, 1); g.add(s); flames.push(s);
+      const s = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: i === 0 ? 0xffd060 : (i === 1 ? 0xff8a28 : 0xff4a12), transparent: true, opacity: 0.95 - i * 0.15, blending: T.AdditiveBlending, depthWrite: false }));
+      s.position.set((i - 1) * 0.1, 0.64 + i * 0.16, (i % 2) * 0.08); s.scale.set(2.05 - i * 0.34, 2.6 - i * 0.34, 1); g.add(s); flames.push(s);
     }
-    const light = new T.PointLight(0xff8a3a, 2.0, 22, 2); light.position.set(0, 1.3, 0); g.add(light);
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xff9a3c, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false })); halo.position.set(0, 0.9, 0); halo.scale.set(6.5, 6.5, 1); g.add(halo); g.userData.halo = halo;
+    const light = new T.PointLight(0xff9a4a, 2.7, 30, 2); light.position.set(0, 1.35, 0); g.add(light);
     // 삼각 화덕 거치대 + 주전자
     const ironMat = M({ map: tex.steel, color: 0x5b5750 });
     for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + 0.5; const leg = mesh(new T.CylinderGeometry(0.035, 0.045, 2.0, 6), ironMat, Math.cos(a) * 0.42, 0.95, Math.sin(a) * 0.42); leg.rotation.z = Math.cos(a) * 0.22; leg.rotation.x = -Math.sin(a) * 0.22; g.add(leg); }
@@ -506,11 +507,16 @@
     lights.hemi = new T.HemisphereLight(0xffe4b0, 0x9a6a36, 0.72); scene.add(lights.hemi);
     lights.sun = new T.DirectionalLight(0xfff0cf, 1.22); lights.sun.position.set(50, 80, 32); scene.add(lights.sun); scene.add(lights.sun.target);
     lights.amb = new T.AmbientLight(0x6b4a2a, 0.22); scene.add(lights.amb);
-    lights.sun.castShadow = true; lights.sun.shadow.mapSize.set(512, 512);
-    const sc = lights.sun.shadow.camera; sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 190;
+    // 역광 림 라이트 — 해 반대편에서 차가운 빛을 비춰 캐릭터·구조물의 윤곽을 살린다
+    lights.rim = new T.DirectionalLight(0x9fc4ff, 0.42); scene.add(lights.rim); scene.add(lights.rim.target);
+    lights.sun.castShadow = true; lights.sun.shadow.mapSize.set(1024, 1024);
+    const sc = lights.sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 170;
     lights.sun.shadow.bias = -0.0008;
+    sc.updateProjectionMatrix();
 
     const colliders = [];   // {x,z,r}
+    const camBlockers = []; // 카메라 전용 3D 장애물 {x,z,r,y0,y1} — 카메라가 돌기둥·비석·천막 안으로 파고들지 않게
+    const CB = (x, z, r, y0, y1) => { camBlockers.push({ x, z, r, y0, y1 }); };
     const interact = [];    // {id,kind,x,z,r,label,data}
     const updateList = [];  // (dt,t)=>void
 
@@ -537,6 +543,7 @@
       const wx = px, wz = pz, wy = h(wx, wz) - campY;
       const palm = buildPalm(p[2]); palm.position.set(px, wy, pz); palm.rotation.y = p[2] * 1.3; camp.add(palm);
       colliders.push({ x: wx, z: wz, r: 0.5 });
+      CB(wx, wz, 0.42, wy + campY - 0.2, wy + campY + 6.8);
     }
 
     /* ── 천막 3채 ── */
@@ -551,6 +558,9 @@
       tent.g.position.set(tn.x, h(tn.x, tn.z) - campY, tn.z); tent.g.rotation.y = tn.ry; camp.add(tent.g);
       flags.push(tent.flag);
       colliders.push({ x: tn.x, z: tn.z, r: 2.7 });
+      { const gy = h(tn.x, tn.z); // 원뿔 천막을 높이별 원통 4단으로 근사
+        CB(tn.x, tn.z, 2.5, gy - 0.2, gy + 1.25); CB(tn.x, tn.z, 2.0, gy + 1.25, gy + 2.45);
+        CB(tn.x, tn.z, 1.2, gy + 2.45, gy + 4.0); CB(tn.x, tn.z, 0.55, gy + 4.0, gy + 4.6); }
     }
 
     /* ── 고대 석조 아치 + 무너진 수로 (캠프 서쪽) ── */
@@ -558,6 +568,13 @@
     colliders.push({ x: -19.5 + 3.3 * Math.cos(0.42), z: -2.0 - 3.3 * Math.sin(0.42), r: 1.15 });
     colliders.push({ x: -19.5 - 3.3 * Math.cos(0.42), z: -2.0 + 3.3 * Math.sin(0.42), r: 1.15 });
     for (let i = 0; i < 3; i++) { const lx = 5.6 + i * 4.0; colliders.push({ x: -19.5 + lx * Math.cos(0.42), z: -2.0 - lx * Math.sin(0.42), r: 0.9 }); }
+    { // 아치 기둥 · 반원 링 · 수로 기둥/상판을 카메라 장애물로 등록
+      const aX = -19.5, aZ = -2.0, aY = h(-19.5, -1.5), c42 = Math.cos(0.42), s42 = Math.sin(0.42);
+      for (const sx of [-1, 1]) CB(aX + sx * 3.3 * c42, aZ - sx * 3.3 * s42, 1.12, aY - 0.2, aY + 10.0);
+      for (const deg of [30, 60, 90, 120, 150]) { const a = deg * Math.PI / 180, lx = 3.3 * Math.cos(a), ly = 5.0 + 3.3 * Math.sin(a); CB(aX + lx * c42, aZ - lx * s42, 0.68, aY + ly - 0.7, aY + ly + 0.7); }
+      for (let i = 0; i < 3; i++) { const lx = 5.6 + i * 4.0, wx = aX + lx * c42, wz = aZ - lx * s42; CB(wx, wz, 0.82, h(wx, wz) - 0.2, h(wx, wz) + 4.3); }
+      for (let i = 0; i < 2; i++) { const cxs = 5.6 + i * 4.0 + 2.0; for (const off of [-1.4, 0, 1.4]) { const lx = cxs + off, wx = aX + lx * c42, wz = aZ - lx * s42; CB(wx, wz, 0.8, aY + 3.25, aY + 4.25); } }
+    }
 
     /* ── 모닥불 (휴식·회복·세이브) ── */
     const fire = buildCampfire(); fire.g.position.set(0.5, 0, 3.2); camp.add(fire.g);
@@ -567,8 +584,9 @@
     const logMat = M({ map: tex.wood, color: 0x8f6a42 });
     for (const s of [[-2.4, 4.3, 0.5], [2.9, 2.6, -0.3]]) { const lg = mesh(new T.CylinderGeometry(0.34, 0.36, 1.7, 10), logMat, s[0], 0.33, s[1]); lg.rotation.z = Math.PI / 2; lg.rotation.y = s[2]; camp.add(lg); colliders.push({ x: s[0], z: s[1], r: 0.7 }); }
     updateList.push((dt, t) => {
-      for (let i = 0; i < fire.flames.length; i++) { const f = fire.flames[i]; const k = 1 + Math.sin(t * (7 + i * 2.3) + i * 1.7) * 0.12; f.scale.set((1.7 - i * 0.3) * k, (2.2 - i * 0.3) * (0.9 + 0.2 * Math.sin(t * 9 + i)), 1); }
-      fire.light.intensity = 1.9 + Math.sin(t * 11) * 0.25 + Math.sin(t * 17.3) * 0.18;
+      for (let i = 0; i < fire.flames.length; i++) { const f = fire.flames[i]; const k = 1 + Math.sin(t * (7 + i * 2.3) + i * 1.7) * 0.12; f.scale.set((2.05 - i * 0.34) * k, (2.6 - i * 0.34) * (0.9 + 0.2 * Math.sin(t * 9 + i)), 1); }
+      fire.light.intensity = 2.7 + Math.sin(t * 11) * 0.32 + Math.sin(t * 17.3) * 0.22;
+      if (fire.g.userData.halo) fire.g.userData.halo.material.opacity = 0.34 + Math.sin(t * 5.2) * 0.07;
       fire.ember.material.color.setHSL(0.045 + Math.sin(t * 5) * 0.01, 1, 0.45 + Math.sin(t * 13) * 0.06);
     });
 
@@ -577,6 +595,13 @@
     const merch = buildMerchant(); merch.g.position.set(7.0 - 0.4 * Math.cos(0.7) * 0.0, 0, 4.0); merch.g.position.set(6.2, 0, 3.2); merch.g.rotation.y = 2.35; camp.add(merch.g);
     colliders.push({ x: 7.0, z: 4.0, r: 1.5 });
     colliders.push({ x: 6.2, z: 3.2, r: 0.55 });
+    CB(7.0, 4.0, 1.45, campY - 0.2, campY + 3.0); CB(6.2, 3.2, 0.5, campY - 0.2, campY + 2.15);
+    // 행상인 머리 위 상호작용 표식 (은은하게 떠오르는 황동 다이아몬드)
+    const markG = new T.Group(); markG.position.set(6.2, 2.42, 3.2); camp.add(markG);
+    const markD = mesh(new T.OctahedronGeometry(0.085, 0), new T.MeshBasicMaterial({ color: 0xffd88a }), 0, 0, 0); markD.scale.y = 1.35; markG.add(markD);
+    const markRing = mesh(new T.TorusGeometry(0.2, 0.012, 5, 18), new T.MeshBasicMaterial({ color: 0xffc46a, transparent: true, opacity: 0.7 }), 0, 0, 0); markRing.rotation.x = Math.PI / 2; markG.add(markRing);
+    const markGlow = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xffc46a, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false })); markGlow.scale.set(1.15, 1.15, 1); markG.add(markGlow);
+    updateList.push((dt, t) => { markG.position.y = 2.42 + Math.sin(t * 1.8) * 0.08; markD.rotation.y = t * 1.1; markRing.rotation.z = t * 0.8; markGlow.material.opacity = 0.42 + Math.sin(t * 2.4) * 0.14; });
     interact.push({ id: 'shop', kind: 'shop', x: 6.9, z: 4.6, r: 3.4, label: '행상인과 거래하기', data: merch });
     updateList.push((dt, t) => { merch.head.rotation.y = Math.sin(t * 0.7) * 0.22; merch.head.position.y = 1.62 + Math.sin(t * 1.9) * 0.012; merch.pendant.rotation.y = t * 1.2; });
 
@@ -594,14 +619,24 @@
       const s = sd.site, g = new T.Group(); g.position.set(s.x, s.y, s.z); scene.add(g);
       g.add(buildRuinDais());
       const seal = buildSeal(); g.add(seal.g); seal.g.position.y = 0.72; colliders.push({ x: s.x, z: s.z, r: 1.25 });
-      sd.pillars.forEach((p, i) => { const pil = buildRuinPillar(p[2], !!p[3], 20 + idx * 13 + i * 3); pil.position.set(p[0], 0.3, p[1]); pil.rotation.y = i * 0.8; g.add(pil); colliders.push({ x: s.x + p[0], z: s.z + p[1], r: 0.85 }); });
+      CB(s.x, s.z, 1.15, s.y - 0.2, s.y + 5.4);
+      // 아직 깨우지 않은 봉인에서 하늘로 솟는 빛기둥 (먼 곳에서도 목표가 보인다)
+      const beamG = new T.Group(); beamG.position.set(s.x, s.y, s.z); scene.add(beamG);
+      const beamOuter = new T.Mesh(new T.CylinderGeometry(0.62, 1.25, 62, 14, 1, true), new T.MeshBasicMaterial({ color: 0xffc060, transparent: true, opacity: 0.06, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
+      beamOuter.position.y = 31; beamG.add(beamOuter);
+      const beamInner = new T.Mesh(new T.CylinderGeometry(0.22, 0.46, 58, 12, 1, true), new T.MeshBasicMaterial({ color: 0x7ff0e2, transparent: true, opacity: 0.2, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
+      beamInner.position.y = 29; beamG.add(beamInner);
+      const beamCore = new T.Mesh(new T.CylinderGeometry(0.07, 0.15, 18, 8, 1, true), new T.MeshBasicMaterial({ color: 0xcdfff4, transparent: true, opacity: 0.32, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
+      beamCore.position.y = 10.4; beamG.add(beamCore);
+      sd.pillars.forEach((p, i) => { const pil = buildRuinPillar(p[2], !!p[3], 20 + idx * 13 + i * 3); pil.position.set(p[0], 0.3, p[1]); pil.rotation.y = i * 0.8; g.add(pil); colliders.push({ x: s.x + p[0], z: s.z + p[1], r: 0.85 }); CB(s.x + p[0], s.z + p[1], 0.72, s.y - 0.2, s.y + p[2] + 1.05); });
       // 주변 잔해 블록
       const rubbleMat = M({ map: tex.stone, color: 0xb59a72 });
       const rr = rng(70 + idx);
       for (let i = 0; i < 9; i++) { const a = rr() * 6.283, d = 7.8 + rr() * 3.5; const b = mesh(new T.BoxGeometry(0.8 + rr() * 0.9, 0.5 + rr() * 0.4, 0.7 + rr() * 0.6), rubbleMat, Math.cos(a) * d, 0.22, Math.sin(a) * d); b.rotation.set(rr() * 0.4, rr() * 3, rr() * 0.4); g.add(b); }
       // 두 번째 기둥 배열 (바깥쪽)
       const outer = buildRuinPillar(2.8, true, 55 + idx); outer.position.set(15.5, h(s.x + 15.5, s.z) - s.y, 2); g.add(outer);
-      const sealState = { def: sd, worldX: s.x, worldZ: s.z, worldY: s.y, seal, glyphMat: seal.glyphMat, halo: seal.halo, light: seal.light, active: false, pos: new T.Vector3(s.x, s.y + 0.72, s.z) };
+      CB(s.x + 15.5, s.z + 2, 0.6, h(s.x + 15.5, s.z) - 0.2, h(s.x + 15.5, s.z) + 3.5);
+      const sealState = { def: sd, worldX: s.x, worldZ: s.z, worldY: s.y, seal, glyphMat: seal.glyphMat, halo: seal.halo, light: seal.light, beamG, beamOuter, beamInner, beamCore, active: false, pos: new T.Vector3(s.x, s.y + 0.72, s.z) };
       seals.push(sealState);
       interact.push({ id: 'seal' + idx, kind: 'seal', x: s.x, z: s.z, r: 4.6, label: sd.name + ' 조사하기', data: sealState });
       updateList.push((dt, t) => {
@@ -610,6 +645,12 @@
         sealState.glyphMat.opacity = (sealState.active ? 0.95 : 0.45) + Math.sin(t * 3 + idx) * 0.1;
         sealState.halo.material.color.setHex(c);
         sealState.light.color.setHex(c); sealState.light.intensity = (sealState.active ? 1.8 : 0.8) + Math.sin(t * 3.3 + idx) * 0.2;
+        sealState.beamG.visible = !sealState.active;
+        if (!sealState.active) {
+          const pulse = 0.8 + Math.sin(t * 1.6 + idx * 1.3) * 0.2;
+          sealState.beamOuter.material.opacity = 0.04 * pulse; sealState.beamInner.material.opacity = 0.115 * pulse; sealState.beamCore.material.opacity = 0.2 * pulse;
+          sealState.beamOuter.rotation.y = t * 0.12; sealState.beamInner.rotation.y = -t * 0.2;
+        }
       });
     });
 
@@ -619,7 +660,7 @@
     crystalSpots.forEach((cs, i) => {
       const [cx, cz] = cs, cy = h(cx, cz);
       const cr = buildCrystal(); cr.g.position.set(cx, cy, cz); cr.g.rotation.y = i * 1.7; scene.add(cr.g);
-      colliders.push({ x: cx, z: cz, r: 0.85 });
+      colliders.push({ x: cx, z: cz, r: 0.85 }); CB(cx, cz, 0.8, cy - 0.2, cy + 2.9);
       const state = { idx: i, x: cx, z: cz, y: cy, g: cr.g, halo: cr.halo, light: cr.light, scale: 1, respawn: 0 };
       crystals.push(state);
       interact.push({ id: 'crystal' + i, kind: 'crystal', x: cx, z: cz, r: 2.6, label: '태양 결정 채굴하기', data: state });
@@ -645,7 +686,7 @@
     steleSpots.forEach((sp, i) => {
       const sy = h(sp.x, sp.z);
       const st = buildStele(30 + i); st.g.position.set(sp.x, sy, sp.z); st.g.rotation.y = sp.ry; scene.add(st.g);
-      colliders.push({ x: sp.x, z: sp.z, r: 0.75 });
+      colliders.push({ x: sp.x, z: sp.z, r: 0.75 }); CB(sp.x, sp.z, 0.68, sy - 0.2, sy + 3.25);
       const state = { ...st, x: sp.x, z: sp.z, idx: i };
       steles.push(state);
       interact.push({ id: sp.id, kind: 'stele', x: sp.x, z: sp.z, r: 2.5, label: '비석 읽기', data: { title: sp.title, text: sp.text, idx: i } });
@@ -664,11 +705,11 @@
     const storm = new T.Points(stormGeo, stormMat); storm.frustumCulled = false; scene.add(storm);
 
     /* ── 환경 적용 ── */
-    const cur = { top: new T.Color(), bot: new T.Color(), fog: new T.Color(), sun: new T.Color(), sunI: 0, sunNear: 0, sunFar: 0, hemiSky: new T.Color(), hemiGnd: new T.Color(), hemiI: 0, star: 0, discA: new T.Color(), discB: new T.Color(), discI: 1, amb: new T.Color(), ambI: 0 };
+    const cur = { fogD: 0.0052, top: new T.Color(), bot: new T.Color(), fog: new T.Color(), sun: new T.Color(), sunI: 0, sunNear: 0, sunFar: 0, hemiSky: new T.Color(), hemiGnd: new T.Color(), hemiI: 0, star: 0, discA: new T.Color(), discB: new T.Color(), discI: 1, amb: new T.Color(), ambI: 0 };
     let envInit = false, envFrom = null, envTo = null, envK = 1, envDur = 1.6;
-    function envTarget(name) { const e = ENV[name] || ENV.day; return { top: new T.Color(e.skyTop), bot: new T.Color(e.skyBot), fog: new T.Color(e.fog), sun: new T.Color(e.sun), sunI: e.sunI, sunNear: e.fogNear, sunFar: e.fogFar, sunDir: new T.Vector3(e.sunDir[0], e.sunDir[1], e.sunDir[2]).normalize(), hemiSky: new T.Color(e.hemiSky), hemiGnd: new T.Color(e.hemiGnd), hemiI: e.hemiI, star: e.star, discA: new T.Color(e.discA), discB: new T.Color(e.discB), discI: e.discI, amb: new T.Color(e.amb), ambI: e.ambI }; }
+    function envTarget(name) { const e = ENV[name] || ENV.day; return { fogD: e.fogD, top: new T.Color(e.skyTop), bot: new T.Color(e.skyBot), fog: new T.Color(e.fog), sun: new T.Color(e.sun), sunI: e.sunI, sunNear: e.fogNear, sunFar: e.fogFar, sunDir: new T.Vector3(e.sunDir[0], e.sunDir[1], e.sunDir[2]).normalize(), hemiSky: new T.Color(e.hemiSky), hemiGnd: new T.Color(e.hemiGnd), hemiI: e.hemiI, star: e.star, discA: new T.Color(e.discA), discB: new T.Color(e.discB), discI: e.discI, amb: new T.Color(e.amb), ambI: e.ambI }; }
     function snapCur(t) {
-      cur.top.copy(t.top); cur.bot.copy(t.bot); cur.fog.copy(t.fog); cur.sun.copy(t.sun); cur.sunI = t.sunI; cur.sunNear = t.sunNear; cur.sunFar = t.sunFar;
+      cur.top.copy(t.top); cur.bot.copy(t.bot); cur.fog.copy(t.fog); cur.sun.copy(t.sun); cur.sunI = t.sunI; cur.sunNear = t.sunNear; cur.sunFar = t.sunFar; cur.fogD = t.fogD;
       cur.hemiSky.copy(t.hemiSky); cur.hemiGnd.copy(t.hemiGnd); cur.hemiI = t.hemiI; cur.star = t.star; cur.discA.copy(t.discA); cur.discB.copy(t.discB); cur.discI = t.discI; cur.amb.copy(t.amb); cur.ambI = t.ambI;
       cur.sunDir = t.sunDir.clone();
     }
@@ -678,10 +719,10 @@
       else { envFrom = envTargetFromCur(); envTo = t; envK = 0; }
       applyEnv();
     }
-    function envTargetFromCur() { return { top: cur.top.clone(), bot: cur.bot.clone(), fog: cur.fog.clone(), sun: cur.sun.clone(), sunI: cur.sunI, sunNear: cur.sunNear, sunFar: cur.sunFar, sunDir: cur.sunDir.clone(), hemiSky: cur.hemiSky.clone(), hemiGnd: cur.hemiGnd.clone(), hemiI: cur.hemiI, star: cur.star, discA: cur.discA.clone(), discB: cur.discB.clone(), discI: cur.discI, amb: cur.amb.clone(), ambI: cur.ambI }; }
+    function envTargetFromCur() { return { fogD: cur.fogD, top: cur.top.clone(), bot: cur.bot.clone(), fog: cur.fog.clone(), sun: cur.sun.clone(), sunI: cur.sunI, sunNear: cur.sunNear, sunFar: cur.sunFar, sunDir: cur.sunDir.clone(), hemiSky: cur.hemiSky.clone(), hemiGnd: cur.hemiGnd.clone(), hemiI: cur.hemiI, star: cur.star, discA: cur.discA.clone(), discB: cur.discB.clone(), discI: cur.discI, amb: cur.amb.clone(), ambI: cur.ambI }; }
     function applyEnv() {
       sky.skyMat.uniforms.top.value.copy(cur.top); sky.skyMat.uniforms.bot.value.copy(cur.bot);
-      scene.fog.color.copy(cur.fog); scene.fog.near = cur.sunNear; scene.fog.far = cur.sunFar;
+      scene.fog.color.copy(cur.fog); scene.fog.density = cur.fogD;
       lights.hemi.color.copy(cur.hemiSky); lights.hemi.groundColor.copy(cur.hemiGnd); lights.hemi.intensity = cur.hemiI;
       lights.sun.color.copy(cur.sun); lights.sun.intensity = cur.sunI;
       lights.amb.color.copy(cur.amb); lights.amb.intensity = cur.ambI;
@@ -693,8 +734,9 @@
       sky.dA.material.color.copy(cur.discA); sky.dB.material.color.copy(cur.discB); sky.gA.material.color.copy(cur.discA); sky.gB.material.color.copy(cur.discB);
       sky.dA.material.opacity = cur.discI; sky.dB.material.opacity = cur.discI * 0.92; sky.gA.material.opacity = cur.discI * 0.8; sky.gB.material.opacity = cur.discI * 0.55;
       sky.stars.material.opacity = cur.star;
+      if (lights.rim) { lights.rim.intensity = 0.19 + 0.06 * (1 - cur.star); }
     }
-    scene.fog = new T.Fog(0xecc78b, 55, 235);
+    scene.fog = new T.FogExp2(0xecc78b, 0.0052);
 
     /* ── 프레임 업데이트 ── */
     let time = 0;
@@ -703,7 +745,7 @@
       if (envK < 1 && envTo) {
         envK = Math.min(1, envK + dt / envDur); const k = envK * envK * (3 - 2 * envK);
         cur.top.copy(envFrom.top).lerp(envTo.top, k); cur.bot.copy(envFrom.bot).lerp(envTo.bot, k); cur.fog.copy(envFrom.fog).lerp(envTo.fog, k);
-        cur.sun.copy(envFrom.sun).lerp(envTo.sun, k); cur.sunI = lerp(envFrom.sunI, envTo.sunI, k); cur.sunNear = lerp(envFrom.sunNear, envTo.sunNear, k); cur.sunFar = lerp(envFrom.sunFar, envTo.sunFar, k);
+        cur.sun.copy(envFrom.sun).lerp(envTo.sun, k); cur.sunI = lerp(envFrom.sunI, envTo.sunI, k); cur.sunNear = lerp(envFrom.sunNear, envTo.sunNear, k); cur.sunFar = lerp(envFrom.sunFar, envTo.sunFar, k); cur.fogD = lerp(envFrom.fogD, envTo.fogD, k);
         cur.hemiSky.copy(envFrom.hemiSky).lerp(envTo.hemiSky, k); cur.hemiGnd.copy(envFrom.hemiGnd).lerp(envTo.hemiGnd, k); cur.hemiI = lerp(envFrom.hemiI, envTo.hemiI, k);
         cur.star = lerp(envFrom.star, envTo.star, k); cur.discA.copy(envFrom.discA).lerp(envTo.discA, k); cur.discB.copy(envFrom.discB).lerp(envTo.discB, k); cur.discI = lerp(envFrom.discI, envTo.discI, k);
         cur.amb.copy(envFrom.amb).lerp(envTo.amb, k); cur.ambI = lerp(envFrom.ambI, envTo.ambI, k);
@@ -715,6 +757,7 @@
         const sd = cur.sunDir; const R = 60;
         lights.sun.position.set(playerPos.x + sd.x * R, playerPos.y + sd.y * R + 6, playerPos.z + sd.z * R);
         lights.sun.target.position.set(playerPos.x, playerPos.y, playerPos.z);
+        if (lights.rim) { lights.rim.position.set(playerPos.x - sd.x * 46, playerPos.y + 22, playerPos.z - sd.z * 46); lights.rim.target.position.set(playerPos.x, playerPos.y + 1.0, playerPos.z); }
       }
       // 폭풍 입자 회전
       storm.rotation.y = t * 0.012;
@@ -760,7 +803,7 @@
       return { emit, update };
     })();
 
-    return { DUNE, SITES, WORLD_R, tex, sky, terrain, lights, camp, fire, merch, stall, flags, seals, crystals, steles, colliders, interact, storm, fx, update, setTime, ENV, cur, campY };
+    return { DUNE, SITES, WORLD_R, tex, sky, terrain, lights, camp, fire, merch, stall, flags, seals, crystals, steles, colliders, camBlockers, interact, storm, fx, update, setTime, ENV, cur, campY };
   }
 
   global.KW = { DUNE, SITES, WORLD_R, ENV, rawH: raw, buildWorld, tex, initTextures };

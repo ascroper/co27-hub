@@ -10,46 +10,45 @@
     karin: {
       key: 'karin', name: '카린', title: '모래칼날 유목민', en: 'KARIN', style: 'saber',
       weapon: '곡도 「사르」', skill: '바람 베기', skillKey: 'wind',
-      trait: '회피에 드는 기력이 적다', traitShort: '민첩한 회피',
-      intro: '사구의 길을 몸으로 외운 젊은 길잡이. 가벼운 곡도로 세 번을 잇달아 베고, 바람을 등에 업어 순식간에 빠져나간다.',
+      trait: '회피에 드는 기력이 적어요', traitShort: '민첩한 회피',
+      intro: '사구의 길을 발끝으로 외운 젊은 길잡이예요. 가벼운 곡도로 세 번을 잇달아 베고, 바람을 등에 업어 순식간에 빠져나가지요.',
       hp: 100, atk: 15, speed: 6.7, energyRegen: 8.5, dodgeCost: 14, range: 2.75, arc: 1.9, combo: [1.0, 1.0, 1.55], crit: 0.08, dmgTake: 1.0,
-      cloak: 0xa9552a, cloth: 0xc9965c, trim: 0x2c8380, metal: 0xc89a50, skin: 0xb98058, eye: 0x2a1a10, sash: 0x2c8380, hood: 0xa9552a,
+      cloak: 0xa9552a, cloth: 0xc9965c, trim: 0x2c8380, metal: 0xc89a50, skin: 0xb98058, eye: 0xffcf7a, sash: 0x2c8380, hood: 0xa9552a,
       statBars: [3, 3, 5, 4], // 체력·공격·속도·기력
     },
     tarek: {
       key: 'tarek', name: '타렉', title: '붉은창 순찰자', en: 'TAREK', style: 'spear',
       weapon: '긴 사막 창 「하람」', skill: '관통 찌르기', skillKey: 'pierce',
-      trait: '공격 사거리와 치명타가 길다', traitShort: '긴 사거리·치명타',
-      intro: '국경 순찰대에서 홀로 살아남은 창병. 닿지 않을 적은 없다는 말처럼, 한 자루 붉은 창으로 길고 곧게 꿰뚫는다.',
+      trait: '공격 사거리가 길고, 치명타가 잘 터져요', traitShort: '긴 사거리·치명타',
+      intro: '국경 순찰대에서 홀로 살아남은 창병이에요. 닿지 못할 적은 없다는 말처럼, 붉은 창 한 자루로 길고 곧게 꿰뚫지요.',
       hp: 108, atk: 18, speed: 6.1, energyRegen: 7.5, dodgeCost: 20, range: 3.5, arc: 1.05, combo: [1.0, 1.15, 1.7], crit: 0.24, dmgTake: 1.0,
-      cloak: 0x8e2b25, cloth: 0x6b4a34, trim: 0xc99a4c, metal: 0xa9adb4, skin: 0xb87f58, eye: 0x2a1410, sash: 0x9a3a26, hood: 0x8e2b25,
+      cloak: 0x7c211c, cloth: 0x6b4a34, trim: 0xc99a4c, metal: 0xa9adb4, skin: 0xb87f58, eye: 0xffd27a, sash: 0x9a3a26, hood: 0x7c211c,
       statBars: [3, 5, 3, 4],
     },
     sera: {
       key: 'sera', name: '세라', title: '태양석 기술사', en: 'SERA', style: 'dual',
       weapon: '쌍단검 「이자」', skill: '솔라 볼트', skillKey: 'bolt',
-      trait: '솔라라이트를 모으는 기력이 빠르다', traitShort: '빠른 기력 회복',
-      intro: '버려진 유적에서 태양석의 울림을 읽는 기술사. 두 자루 단검과 등 뒤의 태양석 코어로 빛의 화살을 쏜다.',
+      trait: '솔라라이트를 모으는 기력 회복이 빨라요', traitShort: '빠른 기력 회복',
+      intro: '버려진 유적에서 태양석의 울림을 읽는 기술사예요. 두 자루 단검과 등 뒤의 태양석 고리로 빛의 화살을 쏘아 보내지요.',
       hp: 88, atk: 13, speed: 6.5, energyRegen: 14, dodgeCost: 17, range: 2.3, arc: 1.95, combo: [1.0, 0.9, 1.45], crit: 0.12, dmgTake: 1.0,
-      cloak: 0xe4dccb, cloth: 0x1f5560, trim: 0x2a9a92, metal: 0xd2d8de, skin: 0xd0a07a, eye: 0x1f6f7a, sash: 0x2a9a92, hood: 0xe4dccb,
+      cloak: 0xe4dccb, cloth: 0x1f5560, trim: 0x2a9a92, metal: 0xd2d8de, skin: 0xd0a07a, eye: 0x9ff5ec, sash: 0x2a9a92, hood: 0xe4dccb,
       statBars: [2, 3, 5, 5],
     },
     doran: {
       key: 'doran', name: '도란', title: '침묵의 파수꾼', en: 'DORAN', style: 'great',
       weapon: '톱날 대검 「묵언」', skill: '회전 베기', skillKey: 'spin',
-      trait: '체력이 높고 받는 피해가 적다', traitShort: '높은 체력·피해 감소',
-      intro: '한때 유적을 지키던 문지기의 후예. 말을 잃은 대신 어깨에 얹은 톱날 대검으로, 다가오는 모든 것을 밀어낸다.',
+      trait: '체력이 높고, 받는 피해가 적어요', traitShort: '높은 체력·피해 감소',
+      intro: '한때 유적을 지키던 문지기의 후예예요. 말을 잃은 대신 어깨에 얹은 톱날 대검으로, 다가오는 모든 것을 밀어내지요.',
       hp: 142, atk: 19, speed: 5.6, energyRegen: 7.5, dodgeCost: 24, range: 3.0, arc: 2.35, combo: [1.1, 1.1, 1.85], crit: 0.1, dmgTake: 0.8,
-      cloak: 0x2c2824, cloth: 0x3a3632, trim: 0xd0a048, metal: 0x6f6658, skin: 0x9a6e4c, eye: 0xd0a048, sash: 0xd0a048, hood: 0x2c2824,
+      cloak: 0x2c2824, cloth: 0x3a3632, trim: 0xd0a048, metal: 0x6f6658, skin: 0x9a6e4c, eye: 0xffc45a, sash: 0xd0a048, hood: 0x2c2824,
       statBars: [5, 5, 2, 3],
     },
   };
   const ORDER = ['karin', 'tarek', 'sera', 'doran'];
 
-  function mat(opt) { return new T.MeshLambertMaterial(Object.assign({ color: 0xffffff }, opt)); }
+  function mat(opt) { return new T.MeshPhongMaterial(Object.assign({ color: 0xffffff, shininess: 14, specular: 0x2c2620 }, opt)); }
   function mk(geo, m, x, y, z) { const o = new T.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); return o; }
   function sharp(root) { root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } }); }
-  function soft(root) { root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); }
 
   /* ───────── 무기 형상 ───────── */
   function scimitarBlade(len, width, thick, mBlade, mBrass, mLeather) {
@@ -114,16 +113,29 @@
     return g;
   }
 
-  /* ───────── 주인공 리그 ───────── */
+  /* ───────── 주인공 리그 — 7등신 · 4인 4색 실루엣 ───────── */
+  // 기준 골격(카린=1.00): 키 약 1.80m, 머리 약 0.25m → 7.2등신
+  const PROP = {
+    karin: { H: 1.00, shoulderW: 0.172, chestR: 0.148, waistR: 0.098, hipR: 0.122, hipX: 0.072, thighR: 0.070, shinR: 0.052, upperR: 0.048, foreR: 0.040, headR: 0.104 },
+    tarek: { H: 1.12, shoulderW: 0.200, chestR: 0.170, waistR: 0.112, hipR: 0.130, hipX: 0.080, thighR: 0.078, shinR: 0.058, upperR: 0.054, foreR: 0.045, headR: 0.106 },
+    sera:  { H: 0.97, shoulderW: 0.152, chestR: 0.132, waistR: 0.088, hipR: 0.114, hipX: 0.066, thighR: 0.064, shinR: 0.048, upperR: 0.042, foreR: 0.036, headR: 0.100 },
+    doran: { H: 1.08, shoulderW: 0.262, chestR: 0.214, waistR: 0.158, hipR: 0.164, hipX: 0.098, thighR: 0.096, shinR: 0.076, upperR: 0.072, foreR: 0.062, headR: 0.108 },
+  };
+
   function buildHero(kind) {
-    const def = HEROES[kind] || HEROES.karin, tex = global.KW.tex;
+    const def = HEROES[kind] || HEROES.karin;
+    const tex = global.KW.tex;
     const g = new T.Group();
+    const P = PROP[kind] || PROP.karin;
+    const isK = kind === 'karin', isT = kind === 'tarek', isS = kind === 'sera', isD = kind === 'doran';
+
     const mats = {
       cloth: mat({ map: tex.cloth, color: def.cloth }),
       cloak: mat({ map: tex.cloth, color: def.cloak, side: T.DoubleSide }),
       trim: mat({ map: tex.cloth, color: def.trim, side: T.DoubleSide }),
-      sash: mat({ map: tex.cloth, color: def.sash }),
-      metal: mat({ map: (kind === 'sera' || kind === 'doran') ? tex.steel : tex.brass, color: def.metal }),
+      sash: mat({ map: tex.cloth, color: def.sash, side: T.DoubleSide }),
+      metal: mat({ map: (isS || isD) ? tex.steel : tex.brass, color: def.metal }),
+      steel: mat({ map: tex.steel, color: isD ? 0x7d7970 : 0xb8bcc2 }),
       brass: mat({ map: tex.brass, color: 0xd6a652 }),
       leather: mat({ map: tex.wood, color: 0x5f4228 }),
       dark: mat({ color: 0x231810 }),
@@ -131,346 +143,521 @@
       eye: new T.MeshBasicMaterial({ color: def.eye }),
       blade: new T.MeshPhongMaterial({ color: 0x9fb0c0, specular: 0x7f8f9f, shininess: 46 }),
       glow: new T.MeshBasicMaterial({ color: 0x7ff0e2 }),
+      goldGlow: new T.MeshBasicMaterial({ color: 0xffd478 }),
     };
-    const isHeavy = kind === 'doran', isLancer = kind === 'tarek', isSera = kind === 'sera';
-    const bulk = isHeavy ? 1.16 : (isLancer ? 1.06 : (isSera ? 0.94 : 1.0));
 
-    // ── 골반 ──
-    const hips = new T.Group(); hips.position.set(0, 0.92, 0); g.add(hips);
-    hips.add(mk(new T.CylinderGeometry(0.175 * bulk, 0.165 * bulk, 0.22, 12), mats.cloth, 0, 0.03, 0));
-    // 허리띠 + 버클 + 주머니
-    const belt = mk(new T.TorusGeometry(0.182 * bulk, 0.036, 6, 16), mats.leather, 0, 0.12, 0); belt.rotation.x = Math.PI / 2; belt.scale.y = 1.0; hips.add(belt);
-    hips.add(mk(new T.BoxGeometry(0.1, 0.09, 0.05), mats.brass, 0, 0.12, 0.185 * bulk));
-    const pouch = mk(new T.BoxGeometry(0.11, 0.13, 0.08), mats.leather, -0.2 * bulk, 0.03, 0.05); pouch.rotation.z = 0.1; hips.add(pouch);
-    const pouch2 = mk(new T.BoxGeometry(0.09, 0.11, 0.07), mats.leather, 0.19 * bulk, 0.02, -0.06); hips.add(pouch2);
-    // 앞/옆 천 자락 (허리띠 아래로 늘어진 튜닉)
-    const skirtF = mk(new T.PlaneGeometry(0.26, 0.46, 3, 4), mats.trim, 0.02, -0.13, 0.17 * bulk); skirtF.rotation.x = 0.06; hips.add(skirtF);
-    const skirtB = mk(new T.PlaneGeometry(0.3, 0.5, 3, 4), mats.cloth, 0, -0.15, -0.17 * bulk); skirtB.rotation.x = -0.08; hips.add(skirtB);
-    const skirtL = mk(new T.PlaneGeometry(0.2, 0.42, 2, 3), mats.cloth, -0.19 * bulk, -0.1, 0); skirtL.rotation.y = Math.PI / 2; skirtL.rotation.z = -0.12; hips.add(skirtL);
-    const skirtR = mk(new T.PlaneGeometry(0.2, 0.42, 2, 3), mats.cloth, 0.19 * bulk, -0.1, 0); skirtR.rotation.y = -Math.PI / 2; skirtR.rotation.z = 0.12; hips.add(skirtR);
-    // 허리 사시(띠) 끝자락
-    const sashTail = mk(new T.PlaneGeometry(0.1, 0.5, 2, 4), mats.sash, 0.205 * bulk, -0.18, 0.12); sashTail.rotation.z = -0.1; hips.add(sashTail);
+    /* ── 골반 ── */
+    const hips = new T.Group(); hips.position.set(0, 0.98, 0); g.add(hips);
+    const pelvis = mk(new T.CylinderGeometry(P.hipR * 0.96, P.hipR * 1.02, 0.17, 12), mats.cloth, 0, -0.01, 0); pelvis.scale.z = 0.74; hips.add(pelvis);
+    // 허리띠
+    const belt = mk(new T.TorusGeometry(P.waistR + 0.008, 0.022, 5, 16), mats.leather, 0, 0.085, 0); belt.rotation.x = Math.PI / 2; belt.scale.y = 0.8; hips.add(belt);
+    hips.add(mk(new T.BoxGeometry(0.075, 0.062, 0.035), mats.brass, 0, 0.085, P.waistR * 0.82));
 
-    // ── 다리 ──
+    /* ── 다리 (허벅지 0.43 + 정강이 0.42 + 발목 0.11) ── */
     function leg(side) {
-      const lg = new T.Group(); lg.position.set(side * 0.105 * bulk, -0.02, 0); hips.add(lg);
-      lg.add(mk(new T.CylinderGeometry(0.098 * bulk, 0.08 * bulk, 0.46, 10), mats.cloth, 0, -0.22, 0));
-      // 허벅지 가죽 끈
-      const strap = mk(new T.TorusGeometry(0.093 * bulk, 0.018, 5, 10), mats.leather, 0, -0.3, 0); strap.rotation.x = Math.PI / 2; lg.add(strap);
-      const kn = new T.Group(); kn.position.set(0, -0.44, 0); lg.add(kn);
-      // 무릎 가리개
-      kn.add(mk(new T.SphereGeometry(0.072 * bulk, 8, 6), mats.metal, 0, 0.0, 0.05));
-      kn.add(mk(new T.CylinderGeometry(0.074 * bulk, 0.06 * bulk, 0.4, 10), mats.cloth, 0, -0.2, 0));
-      // 정강이 버팀대
-      kn.add(mk(new T.BoxGeometry(0.085 * bulk, 0.3, 0.045), mats.leather, 0, -0.2, 0.066));
-      const ft = new T.Group(); ft.position.set(0, -0.4, 0); kn.add(ft);
-      // 부츠 (발목 + 발)
-      ft.add(mk(new T.CylinderGeometry(0.08 * bulk, 0.086 * bulk, 0.17, 10), mats.leather, 0, 0.0, 0));
-      const cuff = mk(new T.TorusGeometry(0.082 * bulk, 0.022, 5, 10), mats.brass, 0, 0.075, 0); cuff.rotation.x = Math.PI / 2; ft.add(cuff);
-      const toe = mk(new T.BoxGeometry(0.135 * bulk, 0.1, 0.3), mats.leather, 0, -0.085, 0.058); ft.add(toe);
-      const toeCap = mk(new T.SphereGeometry(0.07, 8, 6), mats.brass, 0, -0.085, 0.18); toeCap.scale.set(1.0, 0.72, 0.9); ft.add(toeCap);
+      const lg = new T.Group(); lg.position.set(side * P.hipX, -0.02, 0); hips.add(lg);
+      lg.add(mk(new T.SphereGeometry(P.thighR * 1.02, 8, 6), mats.cloth, 0, 0, 0));
+      lg.add(mk(new T.CylinderGeometry(P.thighR, P.thighR * 0.78, 0.43, 10), mats.cloth, 0, -0.215, 0));
+      const kn = new T.Group(); kn.position.set(0, -0.43, 0); lg.add(kn);
+      const kr = P.shinR * 1.12;
+      kn.add(mk(new T.SphereGeometry(kr, 8, 6), isD || isT ? mats.metal : mats.leather, 0, 0.005, 0.012));
+      kn.add(mk(new T.CylinderGeometry(kr * 0.94, P.shinR, 0.42, 10), mats.cloth, 0, -0.21, 0));
+      if (isD) kn.add(mk(new T.BoxGeometry(P.shinR * 1.5, 0.32, 0.05), mats.steel, 0, -0.2, P.shinR * 0.86));
+      else if (isT) kn.add(mk(new T.BoxGeometry(P.shinR * 1.5, 0.3, 0.04), mats.leather, 0, -0.2, P.shinR * 0.9));
+      else kn.add(mk(new T.BoxGeometry(P.shinR * 0.9, 0.26, 0.03), mats.leather, 0, -0.21, P.shinR * 0.92));
+      const ft = new T.Group(); ft.position.set(0, -0.42, 0); kn.add(ft);
+      // 발목 부츠 + 발
+      ft.add(mk(new T.CylinderGeometry(P.shinR * 0.86, P.shinR * 1.0, 0.15, 9), mats.leather, 0, -0.01, 0));
+      const cuff = mk(new T.TorusGeometry(P.shinR * 0.92, 0.016, 5, 10), mats.brass, 0, 0.055, 0); cuff.rotation.x = Math.PI / 2; ft.add(cuff);
+      const foot = mk(new T.BoxGeometry(P.shinR * 1.45, 0.075, 0.235), mats.leather, 0, -0.072, 0.055); ft.add(foot);
+      const toe = mk(new T.SphereGeometry(P.shinR * 0.78, 8, 6), mats.brass, 0, -0.07, 0.158); toe.scale.set(1.0, 0.62, 0.82); ft.add(toe);
       return { lg, kn, ft };
     }
     const L = leg(-1), Rr = leg(1);
 
-    // ── 몸통 ──
-    const torso = new T.Group(); torso.position.set(0, 0.1, 0); hips.add(torso);
-    torso.add(mk(new T.CylinderGeometry(0.205 * bulk, 0.175 * bulk, 0.34, 12), mats.cloth, 0, 0.12, 0));
-    // 가슴 흉갑/조끼
-    const chest = new T.Group(); chest.position.set(0, 0.2, 0); torso.add(chest);
-    chest.add(mk(new T.CylinderGeometry(0.235 * bulk, 0.19 * bulk, 0.34, 12), isSera ? mats.cloth : mats.metal, 0, 0.15, 0));
-    if (!isSera) {
-      chest.add(mk(new T.BoxGeometry(0.2 * bulk, 0.22, 0.05), mats.brass, 0, 0.17, 0.2 * bulk));
-      chest.add(mk(new T.TorusGeometry(0.2 * bulk, 0.022, 5, 14), mats.brass, 0, 0.045, 0.0).rotateX ? chest.children[chest.children.length - 1] : new T.Group());
+    /* ── 몸통 (허리 → 가슴 역삼각형) ── */
+    const torso = new T.Group(); torso.position.set(0, 0.10, 0); hips.add(torso);
+    const waistMesh = mk(new T.CylinderGeometry(P.waistR * 1.03, P.hipR * 0.94, 0.15, 12), mats.cloth, 0, 0.035, 0); waistMesh.scale.z = 0.72; torso.add(waistMesh);
+    const chest = new T.Group(); chest.position.set(0, 0.13, 0); torso.add(chest);
+    const chestMesh = mk(new T.CylinderGeometry(P.chestR, P.waistR * 1.06, 0.30, 12), (isS || isK) ? mats.cloth : mats.metal, 0, 0.15, 0); chestMesh.scale.z = 0.74; chest.add(chestMesh);
+    // 가슴 장식/흉갑
+    if (isK) {
+      chest.add(mk(new T.BoxGeometry(P.chestR * 0.9, 0.15, 0.03), mats.leather, 0, 0.16, P.chestR * 0.68));
+      const knot = mk(new T.OctahedronGeometry(0.048, 0), mats.brass, 0, 0.16, P.chestR * 0.76); knot.scale.z = 0.6; chest.add(knot);
+    } else if (isT) {
+      chest.add(mk(new T.BoxGeometry(P.chestR * 1.05, 0.2, 0.045), mats.brass, 0, 0.19, P.chestR * 0.7));
+      const crest = mk(new T.CylinderGeometry(0.05, 0.05, 0.03, 8), mats.brass, 0, 0.19, P.chestR * 0.78); crest.rotation.x = Math.PI / 2; chest.add(crest);
+    } else if (isS) {
+      // 가슴 십자 끈 + 태양석
+      chest.add(mk(new T.PlaneGeometry(0.055, 0.36, 1, 2), mats.trim, 0, 0.15, P.chestR * 0.76));
+      chest.add(mk(new T.PlaneGeometry(0.24, 0.04), mats.trim, 0, 0.2, P.chestR * 0.765));
+      const gem = mk(new T.OctahedronGeometry(0.05, 0), mats.glow, 0, 0.2, P.chestR * 0.82); gem.scale.z = 0.55; chest.add(gem);
     } else {
-      // 세라: 가슴 십자 끈 + 태양석 장식
-      const s1 = mk(new T.PlaneGeometry(0.07, 0.42, 1, 2), mats.trim, 0, 0.14, 0.225 * bulk); chest.add(s1);
-      const s2 = mk(new T.PlaneGeometry(0.3, 0.06), mats.trim, 0, 0.2, 0.228 * bulk); chest.add(s2);
-      const gem = mk(new T.OctahedronGeometry(0.06, 0), mats.glow, 0, 0.2, 0.245 * bulk); chest.add(gem);
+      // 도란: 두꺼운 가슴갑주 2겹 + 황동 문장
+      const plate = mk(new T.BoxGeometry(P.chestR * 1.2, 0.24, 0.09), mats.steel, 0, 0.19, P.chestR * 0.62); chest.add(plate);
+      chest.add(mk(new T.BoxGeometry(P.chestR * 0.5, 0.12, 0.035), mats.brass, 0, 0.2, P.chestR * 0.62 + 0.062));
+      const gorget = mk(new T.CylinderGeometry(P.chestR * 0.66, P.chestR * 0.9, 0.11, 10, 1, true), mats.steel, 0, 0.31, 0); gorget.material.side = T.DoubleSide; chest.add(gorget);
     }
-    // 어깨 망토 걸이 (쇄골 장식)
-    chest.add(mk(new T.TorusGeometry(0.16 * bulk, 0.035, 6, 14), mats.trim, 0, 0.33, 0.02).rotateX ? chest.children[chest.children.length - 1] : new T.Group());
-    // 목
-    chest.add(mk(new T.CylinderGeometry(0.068 * bulk, 0.078 * bulk, 0.12, 10), mats.skin, 0, 0.38, 0));
+    // 목 (길게 — 7등신의 핵심)
+    chest.add(mk(new T.CylinderGeometry(0.047, 0.058, 0.135, 10), mats.skin, 0, 0.355, 0));
+    if (isK || isS) { const collar = mk(new T.TorusGeometry(0.062, 0.026, 6, 12), mats.sash, 0, 0.305, 0); collar.rotation.x = Math.PI / 2; chest.add(collar); }
 
-    // ── 어깨 견갑 ──
-    const padSize = isHeavy ? 1.35 : (isLancer ? 1.2 : (isSera ? 0.8 : 0.95));
+    /* ── 어깨 견갑 ── */
     for (const sd of [-1, 1]) {
-      const pad = mk(new T.SphereGeometry(0.13 * bulk * padSize, 10, 8), isHeavy || isLancer ? mats.metal : mats.leather, sd * 0.275 * bulk, 0.3, 0);
-      pad.scale.set(1.15, 0.72, 1.15); chest.add(pad);
-      const rim = mk(new T.TorusGeometry(0.132 * bulk * padSize, 0.026, 5, 12), mats.brass, sd * 0.275 * bulk, 0.255, 0); rim.rotation.x = Math.PI / 2 + 0.25 * sd; chest.add(rim);
-    }
-    if (isHeavy) { // 도란: 이중 견판 + 목덜미
-      for (const sd of [-1, 1]) { const p2 = mk(new T.SphereGeometry(0.11, 8, 6), mats.brass, sd * 0.3, 0.2, 0); p2.scale.set(1.0, 0.6, 1.1); chest.add(p2); }
-      const collar = mk(new T.CylinderGeometry(0.2, 0.25, 0.2, 12, 1, true), mats.metal, 0, 0.38, -0.02); collar.material.side = T.DoubleSide; chest.add(collar);
+      const sx = sd * P.shoulderW;
+      if (isD) {
+        const p1 = mk(new T.SphereGeometry(0.135, 10, 8), mats.steel, sd * (P.shoulderW + 0.012), 0.262, 0); p1.scale.set(1.25, 0.72, 1.2); chest.add(p1);
+        const p2 = mk(new T.SphereGeometry(0.115, 8, 6), mats.metal, sd * (P.shoulderW + 0.045), 0.2, 0); p2.scale.set(1.05, 0.62, 1.1); chest.add(p2);
+        const rim = mk(new T.TorusGeometry(0.135, 0.022, 5, 12), mats.brass, sd * (P.shoulderW + 0.012), 0.225, 0); rim.rotation.x = Math.PI / 2 + 0.3 * sd; rim.scale.y = 1.1; chest.add(rim);
+        // 철제 뿔 (어깨 위로 솟은 곡선)
+        const horn = mk(new T.ConeGeometry(0.04, 0.3, 6), mats.metal, sd * (P.shoulderW + 0.09), 0.375, -0.02); horn.rotation.z = -sd * 0.55; horn.rotation.x = -0.35; chest.add(horn);
+      } else if (isT) {
+        const p = mk(new T.SphereGeometry(0.1, 10, 8), mats.metal, sx, 0.262, 0); p.scale.set(1.2, 0.72, 1.15); chest.add(p);
+        const rim = mk(new T.TorusGeometry(0.098, 0.018, 5, 12), mats.brass, sx, 0.232, 0); rim.rotation.x = Math.PI / 2 + 0.28 * sd; chest.add(rim);
+      } else if (isK) {
+        const p = mk(new T.SphereGeometry(0.072, 8, 6), mats.leather, sx + sd * 0.006, 0.258, 0); p.scale.set(1.15, 0.7, 1.1); chest.add(p);
+        const rim = mk(new T.TorusGeometry(0.07, 0.013, 5, 10), mats.brass, sx + sd * 0.006, 0.243, 0); rim.rotation.x = Math.PI / 2 + 0.3 * sd; chest.add(rim);
+      } else {
+        // 세라: 천을 감은 어깨 매듭
+        const p = mk(new T.SphereGeometry(0.06, 8, 6), mats.trim, sx + sd * 0.004, 0.252, 0); p.scale.set(1.2, 0.72, 1.1); chest.add(p);
+      }
     }
 
-    // ── 팔 ──
+    /* ── 팔 (위팔 0.28 + 팔꿈치 0.26 + 손) ── */
     function arm(side) {
-      const sh = new T.Group(); sh.position.set(side * 0.275 * bulk, 0.285, 0); chest.add(sh);
-      sh.add(mk(new T.SphereGeometry(0.078 * bulk, 8, 6), mats.cloth, 0, 0, 0));
-      sh.add(mk(new T.CylinderGeometry(0.068 * bulk, 0.06 * bulk, 0.3, 10), mats.cloth, 0, -0.15, 0));
-      // 위팔 감개
-      const band = mk(new T.TorusGeometry(0.066 * bulk, 0.02, 5, 10), mats.trim, 0, -0.1, 0); band.rotation.x = Math.PI / 2; sh.add(band);
-      const el = new T.Group(); el.position.set(0, -0.3, 0); sh.add(el);
-      el.add(mk(new T.SphereGeometry(0.062 * bulk, 8, 6), mats.leather, 0, 0, 0));
-      el.add(mk(new T.CylinderGeometry(0.06 * bulk, 0.05 * bulk, 0.27, 10), mats.leather, 0, -0.135, 0));
-      // 팔목 토시 (금속 + 황동)
-      el.add(mk(new T.CylinderGeometry(0.064 * bulk, 0.058 * bulk, 0.13, 10), mats.metal, 0, -0.225, 0));
-      const cuff = mk(new T.TorusGeometry(0.062 * bulk, 0.02, 5, 10), mats.brass, 0, -0.17, 0); cuff.rotation.x = Math.PI / 2; el.add(cuff);
-      const hand = new T.Group(); hand.position.set(0, -0.285, 0); el.add(hand);
-      hand.add(mk(new T.SphereGeometry(0.062 * bulk, 8, 6), mats.skin, 0, -0.01, 0));
-      hand.add(mk(new T.BoxGeometry(0.085, 0.09, 0.09), mats.leather, 0, -0.015, 0.01));
+      const sh = new T.Group(); sh.position.set(side * (P.shoulderW + 0.01), 0.235, 0); chest.add(sh);
+      sh.add(mk(new T.SphereGeometry(P.upperR * 1.06, 8, 6), mats.cloth, 0, 0, 0));
+      sh.add(mk(new T.CylinderGeometry(P.upperR, P.upperR * 0.84, 0.27, 9), mats.cloth, 0, -0.135, 0));
+      if (isK || isT) { const band = mk(new T.TorusGeometry(P.upperR * 0.95, 0.013, 5, 10), mats.trim, 0, -0.15, 0); band.rotation.x = Math.PI / 2; sh.add(band); }
+      const el = new T.Group(); el.position.set(0, -0.28, 0); sh.add(el);
+      el.add(mk(new T.SphereGeometry(P.foreR * 1.18, 8, 6), isD || isT ? mats.metal : mats.leather, 0, 0, 0));
+      el.add(mk(new T.CylinderGeometry(P.foreR * 1.02, P.foreR * 0.8, 0.25, 9), isD ? mats.steel : mats.leather, 0, -0.125, 0));
+      // 팔목 토시
+      el.add(mk(new T.CylinderGeometry(P.foreR * 0.94, P.foreR * 0.86, 0.11, 9), mats.metal, 0, -0.2, 0));
+      const hand = new T.Group(); hand.position.set(0, -0.262, 0); el.add(hand);
+      hand.add(mk(new T.SphereGeometry(0.04, 8, 6), mats.skin, 0, -0.01, 0));
+      hand.add(mk(new T.BoxGeometry(0.062, 0.07, 0.062), mats.leather, 0, -0.012, 0.008));
       return { sh, el, hand };
     }
     const AL = arm(-1), AR = arm(1);
-    AL.sh.rotation.z = -0.1; AR.sh.rotation.z = 0.1;
 
-    // ── 머리 ──
-    const head = new T.Group(); head.position.set(0, 0.46, 0); chest.add(head);
-    const hd = mk(new T.SphereGeometry(0.155, 14, 12), mats.skin, 0, 0.02, 0.008); hd.scale.set(0.95, 1.06, 0.98); head.add(hd);
-    //下颌/턱 가림 스카프
-    const scarf = mk(new T.CylinderGeometry(0.152, 0.17, 0.125, 14, 1, true), mats.trim, 0, -0.055, 0.006); scarf.material.side = T.DoubleSide; head.add(scarf);
-    const scarfKnot = mk(new T.SphereGeometry(0.06, 8, 6), mats.trim, -0.1, -0.09, -0.1); head.add(scarfKnot);
-    // 두건 (머리 윗부분 + 뒤로 흐르는 자락)
-    const hood = mk(new T.SphereGeometry(0.168, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), mats.cloak, 0, 0.025, -0.014); head.add(hood);
-    const hoodBack = mk(new T.SphereGeometry(0.176, 12, 10, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.36), mats.cloak, 0, 0.02, -0.03); head.add(hoodBack);
-    const hoodBrim = mk(new T.TorusGeometry(0.154, 0.024, 6, 16), mats.trim, 0, 0.066, 0.004); hoodBrim.rotation.x = Math.PI / 2 - 0.24; head.add(hoodBrim);
-    if (isLancer) { // 타렉: 투구 볏
-      const crest = mk(new T.BoxGeometry(0.035, 0.2, 0.3), mats.brass, 0, 0.2, -0.03); head.add(crest);
-      const crest2 = mk(new T.ConeGeometry(0.06, 0.24, 4), mats.trim, 0, 0.2, -0.2); crest2.rotation.x = -1.2; head.add(crest2);
-    }
-    if (isSera) { // 세라: 이마 머리띠 + 태양석
-      const band = mk(new T.TorusGeometry(0.16, 0.026, 5, 16), mats.trim, 0, 0.085, 0); band.rotation.x = Math.PI / 2 - 0.1; head.add(band);
-      head.add(mk(new T.OctahedronGeometry(0.045, 0), mats.glow, 0, 0.115, 0.155));
-    }
-    if (isHeavy) { // 도란: 투구 면갑
-      const mask = mk(new T.BoxGeometry(0.22, 0.15, 0.1), mats.metal, 0, 0.03, 0.105); head.add(mask);
-      const slit = mk(new T.BoxGeometry(0.17, 0.026, 0.02), mats.eye, 0, 0.045, 0.16); head.add(slit);
-    }
-    // 눈 (얼굴이 보이는 캐릭터)
-    if (!isHeavy) {
+    /* ── 머리 (얼굴 가림 + 4인 4색 투구/두건) ── */
+    const head = new T.Group(); head.position.set(0, 0.415, 0.008); chest.add(head);
+    const hr = P.headR;
+    const skull = mk(new T.SphereGeometry(hr, 14, 12), isD ? mats.steel : mats.dark, 0, 0.03, 0.004); skull.scale.set(0.92, 1.06, 0.96); head.add(skull);
+    // 턱·목덜미 가리개
+    const neckWrap = mk(new T.CylinderGeometry(hr * 0.8, hr * 0.92, 0.1, 12, 1, true), mats.sash, 0, -0.055, 0); neckWrap.material.side = T.DoubleSide; head.add(neckWrap);
+
+    if (isK) {
+      // 카린: 뾰족한 유목민 두건 + 얼굴 천 + 가는 호박빛 눈매
+      const hood = mk(new T.SphereGeometry(hr * 1.14, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), mats.cloak, 0, 0.032, -0.016); head.add(hood);
+      const peak = mk(new T.ConeGeometry(hr * 0.7, 0.22, 9), mats.cloak, 0, 0.145, -0.115); peak.rotation.x = -1.18; peak.scale.z = 1.25; head.add(peak);
+      const hoodBack = mk(new T.SphereGeometry(hr * 1.2, 12, 8, 0, Math.PI * 2, Math.PI * 0.34, Math.PI * 0.34), mats.cloak, 0, 0.02, -0.035); hoodBack.scale.z = 1.1; head.add(hoodBack);
+      const brim = mk(new T.TorusGeometry(hr * 1.02, 0.018, 6, 16), mats.trim, 0, 0.058, 0.002); brim.rotation.x = Math.PI / 2 - 0.22; head.add(brim);
+      // 얼굴 아래 천 마스크
+      const mask = mk(new T.SphereGeometry(hr * 0.93, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.36), mats.sash, 0, 0.028, 0.006); mask.scale.set(0.92, 1.05, 0.98); head.add(mask);
+      // 눈매: 가늘게 그은 두 줄기
       for (const sd of [-1, 1]) {
-        const eye = mk(new T.SphereGeometry(0.021, 6, 5), mats.eye, sd * 0.052, 0.032, 0.143); eye.scale.set(1.25, 0.8, 0.5); head.add(eye);
-        const brow = mk(new T.BoxGeometry(0.06, 0.014, 0.02), mats.dark, sd * 0.052, 0.067, 0.142); brow.rotation.z = -sd * 0.16; head.add(brow);
+        const eye = mk(new T.BoxGeometry(0.042, 0.011, 0.012), mats.eye, sd * 0.04, 0.052, hr * 0.9); eye.rotation.z = -sd * 0.22; eye.rotation.y = sd * 0.25; head.add(eye);
       }
+    } else if (isT) {
+      // 타렉: 넓은 챙 사막 삿갓 + 감은 터번 + 높은 깃장식
+      const turban = mk(new T.SphereGeometry(hr * 1.12, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), mats.cloak, 0, 0.045, -0.01); head.add(turban);
+      const wrap = mk(new T.TorusGeometry(hr * 1.04, 0.03, 6, 16), mats.metal, 0, 0.068, 0); wrap.rotation.x = Math.PI / 2 - 0.08; head.add(wrap);
+      const brimHat = mk(new T.ConeGeometry(hr * 2.35, 0.09, 20, 1, true), mats.cloth, 0, 0.105, 0); brimHat.material.side = T.DoubleSide; head.add(brimHat);
+      const brimRim = mk(new T.TorusGeometry(hr * 2.33, 0.012, 5, 24), mats.brass, 0, 0.058, 0); brimRim.rotation.x = Math.PI / 2; head.add(brimRim);
+      const crown = mk(new T.ConeGeometry(hr * 0.72, 0.2, 10), mats.cloak, 0, 0.21, 0); head.add(crown);
+      // 높은 붉은 깃
+      const plume = mk(new T.ConeGeometry(0.032, 0.34, 6), mats.trim, 0, 0.36, -0.05); plume.rotation.x = -0.42; head.add(plume);
+      const plume2 = mk(new T.PlaneGeometry(0.06, 0.3, 1, 3), mats.trim, 0, 0.3, -0.14); plume2.rotation.x = -0.9; plume2.material.side = T.DoubleSide; head.add(plume2);
+      // 얼굴 천 + 눈매
+      const veil = mk(new T.SphereGeometry(hr * 0.9, 12, 8, 0, Math.PI * 2, Math.PI * 0.46, Math.PI * 0.42), mats.sash, 0, 0.028, 0.006); veil.scale.set(0.9, 1.04, 0.96); head.add(veil);
+      for (const sd of [-1, 1]) {
+        const eye = mk(new T.BoxGeometry(0.04, 0.011, 0.012), mats.eye, sd * 0.04, 0.046, hr * 0.87); eye.rotation.z = -sd * 0.2; head.add(eye);
+      }
+      // 목덜미 수건
+      const scarf = mk(new T.ConeGeometry(hr * 1.25, 0.2, 12, 1, true), mats.cloak, 0, -0.12, -0.02); scarf.rotation.x = Math.PI; scarf.material.side = T.DoubleSide; head.add(scarf);
+    } else if (isS) {
+      // 세라: 길게 뾰족한 신관 베일 + 이마 황금 고리 + 반투명 얼굴 베일
+      const veilTop = mk(new T.ConeGeometry(hr * 1.12, 0.26, 14), mats.cloak, 0, 0.132, -0.05); veilTop.rotation.x = -0.46; head.add(veilTop);
+      const veilCap = mk(new T.SphereGeometry(hr * 1.08, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mats.cloak, 0, 0.03, -0.01); head.add(veilCap);
+      const circlet = mk(new T.TorusGeometry(hr * 0.94, 0.02, 6, 18), mats.brass, 0, 0.07, 0.006); circlet.rotation.x = Math.PI / 2 - 0.12; head.add(circlet);
+      const gem = mk(new T.OctahedronGeometry(0.028, 0), mats.glow, 0, 0.092, hr * 0.9); head.add(gem);
+      const faceVeil = mk(new T.SphereGeometry(hr * 0.9, 12, 8, -0.9, 1.8, Math.PI * 0.42, Math.PI * 0.5), mats.trim, 0, 0.026, 0.008); faceVeil.material = mat({ map: tex.cloth, color: 0x9fe6de, side: T.DoubleSide, transparent: true, opacity: 0.42 }); head.add(faceVeil);
+      for (const sd of [-1, 1]) {
+        const eye = mk(new T.BoxGeometry(0.036, 0.011, 0.012), mats.eye, sd * 0.038, 0.048, hr * 0.86); eye.rotation.z = -sd * 0.28; head.add(eye);
+      }
+    } else {
+      // 도란: 좁은 가로 슬릿 중갑 투구 + 황동 관 + 등 뒤 뿔
+      const helmDome = mk(new T.SphereGeometry(hr * 1.16, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.steel, 0, 0.034, 0); helmDome.scale.set(0.9, 1.08, 1.02); head.add(helmDome);
+      const cheek = mk(new T.BoxGeometry(hr * 1.62, 0.135, hr * 1.5), mats.steel, 0, -0.018, 0.006); head.add(cheek);
+      const brow = mk(new T.BoxGeometry(hr * 1.9, 0.045, hr * 1.2), mats.metal, 0, 0.07, 0.03); head.add(brow);
+      const slit = mk(new T.BoxGeometry(hr * 1.26, 0.022, 0.02), mats.eye, 0, 0.038, hr * 0.82); head.add(slit);
+      const ridge = mk(new T.BoxGeometry(0.03, 0.06, hr * 2.1), mats.brass, 0, 0.128, -0.01); head.add(ridge);
+      for (const sd of [-1, 1]) { const h = mk(new T.ConeGeometry(0.032, 0.2, 6), mats.brass, sd * hr * 0.96, 0.1, -0.01); h.rotation.z = -sd * 1.15; head.add(h); }
     }
-    // 스카프 자락 (바람에 날림)
-    const scarfTail = new T.Mesh(new T.PlaneGeometry(0.14, 0.55, 3, 6), mats.trim); scarfTail.material.side = T.DoubleSide;
-    const scarfBase = scarfTail.geometry.attributes.position.array.slice();
-    scarfTail.position.set(-0.1, -0.07, -0.14); head.add(scarfTail);
 
-    // ── 망토 ──
-    const cloakG = new T.Group(); cloakG.position.set(0, 0.285, -0.165); chest.add(cloakG);
-    // 어깨를 덮는 짧은 망토깃
-    const mantle = mk(new T.CylinderGeometry(0.135 * bulk, 0.33 * bulk, 0.16, 12, 1, true), mats.cloak, 0, 0.3, -0.035); mantle.scale.z = 0.82; chest.add(mantle);
-    const mantleTrim = mk(new T.TorusGeometry(0.325 * bulk, 0.02, 5, 16), mats.trim, 0, 0.222, -0.035); mantleTrim.rotation.x = Math.PI / 2; mantleTrim.scale.y = 0.82; chest.add(mantleTrim);
-    const cloakGeo = new T.PlaneGeometry(0.66, 0.95, 10, 12); cloakGeo.translate(0, -0.475, 0);
-    { const cp = cloakGeo.attributes.position; for (let i = 0; i < cp.count; i++) { const bx = cp.getX(i), by = cp.getY(i), t = -by / 0.95; cp.setX(i, bx * (0.72 + 0.52 * t)); cp.setZ(i, -Math.pow(Math.abs(bx) / 0.33, 2) * 0.17); } cloakGeo.computeVertexNormals(); }
-    const cloakMesh = new T.Mesh(cloakGeo, mats.cloak); cloakG.add(cloakMesh);
-    const cloakBase = cloakGeo.attributes.position.array.slice();
-    // 망토 여밈 고리 (양어깨)
-    for (const sd of [-1, 1]) { const cl = mk(new T.TorusGeometry(0.05, 0.018, 5, 10), mats.brass, sd * 0.2 * bulk, 0.31, 0.15); cl.rotation.y = sd * 0.7; chest.add(cl); }
-    const capeTrim = mk(new T.BoxGeometry(0.66, 0.05, 0.02), mats.trim, 0, 0.31, -0.19); chest.add(capeTrim);
-
-    // ── 무기 ──
-    let weaponR = null, weaponL = null, core = null, coreHalo = null, coreRing = null;
-    if (def.style === 'saber') { weaponR = scimitarBlade(0.98, 0.2, 0.03, mats.blade, mats.brass, mats.leather); AR.hand.add(weaponR); weaponR.rotation.x = -0.25; }
-    else if (def.style === 'spear') { weaponR = spear(mats.blade, mats.brass, mats.leather, mats.trim); AR.hand.add(weaponR); weaponR.rotation.x = -0.2; weaponR.position.y = -0.32; }
-    else if (def.style === 'dual') {
-      weaponR = scimitarBlade(0.56, 0.14, 0.026, mats.blade, mats.brass, mats.leather); AR.hand.add(weaponR); weaponR.rotation.x = -0.25;
-      weaponL = scimitarBlade(0.56, 0.14, 0.026, mats.blade, mats.brass, mats.leather); AL.hand.add(weaponL); weaponL.rotation.x = -0.25; weaponL.scale.x = -1;
-      // 등 뒤 태양석 코어
-      core = new T.Group(); core.position.set(0, 0.24, -0.26); chest.add(core);
-      core.add(mk(new T.OctahedronGeometry(0.15, 0), mats.glow, 0, 0, 0));
-      coreRing = mk(new T.TorusGeometry(0.24, 0.022, 5, 16), mats.brass, 0, 0, 0); core.add(coreRing);
-      const r2 = mk(new T.TorusGeometry(0.2, 0.016, 5, 16), mats.brass, 0, 0, 0); r2.rotation.x = Math.PI / 2; core.add(r2);
-      coreHalo = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0x6fe8dc, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false }));
-      coreHalo.scale.set(1.4, 1.4, 1); core.add(coreHalo);
+    /* ── 등·허리 장식(4인 4색) ── */
+    const extras = {};
+    if (isK) {
+      // 비대칭 사선 스카프 (오른쪽 어깨 → 왼쪽 허리) + 오른쪽으로 길게 흩날리는 자락
+      const band = mk(new T.BoxGeometry(P.chestR * 1.72, 0.075, 0.028), mats.sash, 0, 0.13, P.chestR * 0.72); band.rotation.z = 0.62; band.rotation.x = -0.05; chest.add(band);
+      const knot = mk(new T.SphereGeometry(0.05, 8, 6), mats.sash, -P.chestR * 0.78, 0.005, P.chestR * 0.6); chest.add(knot);
+      const tail = new T.Mesh(new T.PlaneGeometry(0.16, 0.82, 3, 8), mats.sash); tail.material.side = T.DoubleSide;
+      tail.geometry.translate(0, -0.41, 0);
+      tail.position.set(P.chestR * 0.86, 0.2, -0.05); tail.rotation.z = -0.16; tail.rotation.x = 0.25; chest.add(tail);
+      extras.scarf = tail; extras.scarfBase = tail.geometry.attributes.position.array.slice();
+      // 허리 주름 치마포 (비대칭)
+      const wrapF = mk(new T.PlaneGeometry(0.2, 0.36, 2, 4), mats.cloth, 0.035, -0.14, P.hipR * 0.8); wrapF.rotation.x = 0.05; hips.add(wrapF);
+      const wrapL = mk(new T.PlaneGeometry(0.24, 0.5, 3, 5), mats.trim, -P.hipR * 0.82, -0.2, 0.02); wrapL.rotation.y = Math.PI / 2; wrapL.rotation.z = 0.06; hips.add(wrapL);
+      const wrapB = mk(new T.PlaneGeometry(0.3, 0.46, 3, 5), mats.cloth, -0.02, -0.17, -P.hipR * 0.8); wrapB.rotation.x = -0.1; hips.add(wrapB);
+      extras.skirt = [wrapL, wrapB, wrapF];
+      // 가느다란 숄더 스트랩
+      const strap = mk(new T.BoxGeometry(0.03, 0.3, 0.02), mats.leather, P.chestR * 0.5, 0.16, -P.chestR * 0.68); chest.add(strap);
+    } else if (isT) {
+      // 무릎 아래까지 갈라진 붉은 코트 자락 4갈래
+      const tails = [];
+      const mkTail = (x, z, ry, w, len, rx) => { const t = new T.Mesh(new T.PlaneGeometry(w, len, 3, 7), mats.cloak); t.geometry.translate(0, -len / 2, 0); t.material.side = T.DoubleSide; t.position.set(x, -0.02, z); t.rotation.y = ry; t.rotation.x = rx; hips.add(t); tails.push(t); return t; };
+      mkTail(-0.085, -P.hipR * 0.88, Math.PI, 0.19, 0.66, -0.1); mkTail(0.085, -P.hipR * 0.88, Math.PI, 0.19, 0.62, -0.12);
+      mkTail(-0.085, P.hipR * 0.82, 0, 0.16, 0.6, 0.04); mkTail(0.085, P.hipR * 0.82, 0, 0.16, 0.55, 0.06);
+      mkTail(-P.hipR * 0.9, 0, -Math.PI / 2, 0.2, 0.58, 0.02); mkTail(P.hipR * 0.9, 0, Math.PI / 2, 0.2, 0.58, 0.02);
+      extras.coat = tails;
+      const belt2 = mk(new T.BoxGeometry(0.1, 0.16, 0.035), mats.brass, 0.02, -0.03, P.hipR * 0.85); hips.add(belt2);
+    } else if (isS) {
+      // 등 뒤에서 천천히 회전하는 황금 태양석 고리 + 반투명 청록 숄
+      const ring = new T.Group(); ring.position.set(0, 0.2, -0.27); chest.add(ring);
+      const r1 = mk(new T.TorusGeometry(0.3, 0.02, 6, 26), mats.brass, 0, 0, 0); ring.add(r1);
+      const r2 = mk(new T.TorusGeometry(0.22, 0.013, 5, 22), mats.brass, 0, 0, 0); ring.add(r2);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; const sp = mk(new T.BoxGeometry(0.085, 0.014, 0.012), mats.brass, Math.cos(a) * 0.26, Math.sin(a) * 0.26, 0); ring.add(sp); }
+      const sun = mk(new T.OctahedronGeometry(0.095, 0), mats.goldGlow, 0, 0, 0); ring.add(sun);
+      const halo = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xffd884, transparent: true, opacity: 0.72, blending: T.AdditiveBlending, depthWrite: false })); halo.scale.set(1.1, 1.1, 1); ring.add(halo);
+      extras.sunRing = ring; extras.sunHalo = halo;
+      // 반투명 청록 숄 (어깨를 덮고 등으로 흐름)
+      const shawlMat = mat({ map: tex.cloth, color: 0x2a9a92, side: T.DoubleSide, transparent: true, opacity: 0.5 });
+      const sh1 = new T.Mesh(new T.PlaneGeometry(0.46, 0.72, 6, 8), shawlMat); sh1.geometry.translate(0, -0.36, 0);
+      { const p = sh1.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const bx = p.getX(i), by = p.getY(i), t = -by / 0.72; p.setX(i, bx * (0.72 + 0.5 * t)); p.setZ(i, -t * 0.1 - Math.pow(Math.abs(bx) / 0.23, 2) * 0.09); } p.needsUpdate = true; sh1.geometry.computeVertexNormals(); }
+      sh1.position.set(0, 0.29, -0.1); sh1.rotation.x = 0.24; chest.add(sh1);
+      extras.shawl = sh1; extras.shawlBase = sh1.geometry.attributes.position.array.slice();
+      // 한 손에 떠 있는 발광 태양석 구체
+      const orb = new T.Group(); orb.position.set(0, -0.075, 0.03); AL.hand.add(orb);
+      const orbCore = mk(new T.OctahedronGeometry(0.05, 0), mats.glow, 0, 0, 0); orb.add(orbCore);
+      const orbHalo = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0x7ff0e2, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false })); orbHalo.scale.set(0.62, 0.62, 1); orb.add(orbHalo);
+      extras.orb = orb; extras.orbCore = orbCore; extras.orbHalo = orbHalo;
+      // 허리 쌍단검 칼집 (교차)
+      const sc1 = mk(new T.BoxGeometry(0.035, 0.3, 0.022), mats.leather, -P.hipR * 0.82, 0.0, -0.02); sc1.rotation.z = 0.5; hips.add(sc1);
+      const sc2 = mk(new T.BoxGeometry(0.035, 0.3, 0.022), mats.leather, P.hipR * 0.82, 0.0, -0.02); sc2.rotation.z = -0.5; hips.add(sc2);
+      // 허리 나뉜 치맛자락
+      const skB = mk(new T.PlaneGeometry(0.28, 0.5, 3, 5), mats.cloth, 0, -0.19, -P.hipR * 0.82); skB.rotation.x = -0.08; hips.add(skB);
+      const skL = mk(new T.PlaneGeometry(0.2, 0.44, 2, 4), mats.cloak, -P.hipR * 0.84, -0.16, 0); skL.rotation.y = Math.PI / 2; hips.add(skL);
+      const skR = mk(new T.PlaneGeometry(0.2, 0.44, 2, 4), mats.cloak, P.hipR * 0.84, -0.16, 0); skR.rotation.y = -Math.PI / 2; hips.add(skR);
+      extras.skirt = [skB, skL, skR];
+    } else {
+      // 도란: 묵직한 철제 뿔 망토 · 사슬 · 허리 갑주판
+      const cape = new T.Mesh(new T.PlaneGeometry(0.62, 0.78, 8, 9), mats.cloak);
+      cape.geometry.translate(0, -0.39, 0);
+      { const p = cape.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const bx = p.getX(i), by = p.getY(i), t = -by / 0.78; p.setX(i, bx * (0.86 + 0.34 * t)); p.setZ(i, -Math.pow(Math.abs(bx) / 0.31, 2) * 0.12 - t * 0.05); } p.needsUpdate = true; cape.geometry.computeVertexNormals(); }
+      cape.material.side = T.DoubleSide;
+      const capeG = new T.Group(); capeG.position.set(0, 0.28, -P.chestR * 0.72); chest.add(capeG); capeG.add(cape);
+      extras.cape = cape; extras.capeG = capeG; extras.capeBase = cape.geometry.attributes.position.array.slice();
+      // 사슬 2줄 (가슴 대각선 + 허리)
+      for (const s of [[0.5, 0.12, P.chestR * 0.76, 0.05], [-0.45, 0.16, P.chestR * 0.78, -0.04]]) {
+        for (let i = 0; i < 7; i++) { const a = i / 7 * 3.14 + 0.2; const link = mk(new T.TorusGeometry(0.024, 0.008, 5, 8), mats.steel, -0.14 + i * 0.045, s[1] + Math.sin(a) * 0.02, P.chestR * 0.74); link.rotation.y = Math.PI / 2; link.rotation.x = i % 2 ? 0.8 : 0; chest.add(link); }
+      }
+      // 허리 갑주판 (tassets)
+      for (const sd of [-1, 0, 1]) {
+        const tl = mk(new T.BoxGeometry(sd === 0 ? 0.16 : 0.13, 0.3, 0.035), mats.steel, sd * P.hipR * 0.72, -0.15, sd === 0 ? P.hipR * 0.86 : sd * 0.03);
+        if (sd !== 0) tl.rotation.y = sd * 0.7; else tl.rotation.x = 0.08; hips.add(tl);
+      }
+      const beltD = mk(new T.BoxGeometry(0.16, 0.1, 0.05), mats.brass, 0, 0.07, P.hipR * 0.82); hips.add(beltD);
     }
-    else if (def.style === 'great') { weaponR = sawGreatsword(mats.blade, mats.brass, mats.leather, mats.dark); AR.hand.add(weaponR); weaponR.rotation.x = -1.0; weaponR.position.y = -0.12; weaponR.scale.set(0.98, 0.98, 0.98); }
 
-    // 발밑 그림자 (그래픽 품질 낮음에서도 접지감)
-    const blob = mk(new T.CircleGeometry(0.62, 16), new T.MeshBasicMaterial({ color: 0x1a0e05, transparent: true, opacity: 0.34, depthWrite: false }), 0, 0.03, 0);
+    /* ── 무기 ── */
+    let weaponR = null, weaponL = null;
+    const W = { x: 0, y: 0, z: 0 };
+    if (def.style === 'saber') {
+      weaponR = scimitarBlade(0.94, 0.19, 0.028, mats.blade, mats.brass, mats.leather);
+      AR.hand.add(weaponR); W.x = -0.5; W.y = 0; W.z = -0.3;
+    } else if (def.style === 'spear') {
+      weaponR = spear(mats.blade, mats.brass, mats.leather, mats.trim);
+      weaponR.scale.setScalar(0.66);
+      AR.hand.add(weaponR);
+      weaponR.position.y = -0.48;
+      weaponR.rotation.x = Math.PI;
+      W.x = Math.PI; W.y = 0; W.z = 0;
+    } else if (def.style === 'dual') {
+      weaponR = scimitarBlade(0.42, 0.105, 0.022, mats.blade, mats.brass, mats.leather);
+      AR.hand.add(weaponR); weaponR.rotation.x = -0.5; weaponR.rotation.z = -0.25;
+      weaponL = scimitarBlade(0.42, 0.105, 0.022, mats.blade, mats.brass, mats.leather);
+      AL.hand.add(weaponL); weaponL.rotation.x = -0.45; weaponL.rotation.z = 0.25; weaponL.scale.x = -1;
+    } else if (def.style === 'great') {
+      weaponR = sawGreatsword(mats.blade, mats.brass, mats.leather, mats.dark);
+      AR.hand.add(weaponR);
+      weaponR.scale.setScalar(1.0);
+      W.x = 0.05; W.y = 0; W.z = 0;
+    }
+
+    // 발밑 그림자
+    const blob = mk(new T.CircleGeometry(isD ? 0.62 : 0.52, 16), new T.MeshBasicMaterial({ color: 0x1a0e05, transparent: true, opacity: 0.34, depthWrite: false }), 0, 0.03, 0);
     blob.rotation.x = -Math.PI / 2; blob.castShadow = false; g.add(blob);
-    sharp(g); blob.castShadow = false; if (coreHalo) coreHalo.castShadow = false;
 
-    const rig = { hips, torso, chest, head, legL: L.lg, kneeL: L.kn, footL: L.ft, legR: Rr.lg, kneeR: Rr.kn, footR: Rr.ft, armL: AL.sh, elbowL: AL.el, handL: AL.hand, armR: AR.sh, elbowR: AR.el, handR: AR.hand, cloakG, cloakMesh, cloakGeo, cloakBase, scarfTail, scarfBase, weaponR, weaponL, core, coreRing, coreHalo, blob, skirtF, skirtB, sashTail };
-    // 기준 자세 저장
-    const base = { armLz: -0.1, armRz: 0.1, cloakRot: 0, hipsY: 0.92 };
+    // 전체 키 배율
+    g.scale.setScalar(P.H);
+    sharp(g); blob.castShadow = false;
+    if (extras.sunHalo) extras.sunHalo.castShadow = false;
+    if (extras.orbHalo) extras.orbHalo.castShadow = false;
 
-    function setCloakColor(hex) { mats.cloak.color.setHex(hex); mats.trim.color.setHex(hex); }
+    const rig = { hips, torso, chest, head, legL: L.lg, kneeL: L.kn, footL: L.ft, legR: Rr.lg, kneeR: Rr.kn, footR: Rr.ft, armL: AL.sh, elbowL: AL.el, handL: AL.hand, armR: AR.sh, elbowR: AR.el, handR: AR.hand, weaponR, weaponL, extras, blob };
+    const base = { hipsY: 0.98 };
 
-    /* st: { move(0..1), phase, attack:{k,combo,style}|null, skill:{k,type}|null, dodge(k|null), hurt(0..1), cast(0..1), dead(bool), air(0) } */
+    function setCloakColor(hex) { mats.cloak.color.setHex(hex); }
+
+    // ── 4인 4색 대기 자세 ──
+    const IDLE = isK ? {
+      armRx: -0.22, armRz: 0.34, elR: -0.62, armLx: 0.18, armLz: -0.42, elL: -0.72,
+      torsoY: -0.16, torsoZ: 0.035, torsoX: 0.03, headY: 0.18,
+      legLx: -0.14, legLz: -0.05, legRx: 0.12, legRz: 0.1, kneeL: 0.22, kneeR: 0.06, hy: 0.962, hz: -0.015,
+      wX: -0.5, wZ: -0.34, wY: 0.1,
+    } : isT ? {
+      armRx: 0.06, armRz: 0.16, elR: -0.2, armLx: 0.1, armLz: -0.14, elL: -0.3,
+      torsoY: 0.08, torsoZ: 0, torsoX: 0.02, headY: -0.08,
+      legLx: -0.06, legLz: -0.07, legRx: 0.07, legRz: 0.07, kneeL: 0.02, kneeR: 0.05, hy: 0.985, hz: 0,
+      wX: Math.PI, wZ: 0, wY: 0,
+    } : isS ? {
+      armRx: -0.3, armRz: 0.42, elR: -0.85, armLx: -0.55, armLz: -0.26, elL: -1.25,
+      torsoY: 0.1, torsoZ: -0.03, torsoX: 0.02, headY: -0.1,
+      legLx: -0.08, legLz: -0.05, legRx: 0.09, legRz: 0.1, kneeL: 0.16, kneeR: 0.03, hy: 0.97, hz: 0,
+      wX: -0.45, wZ: -0.22, wY: 0,
+    } : {
+      armRx: -0.5, armRz: 0.3, elR: -0.55, armLx: -0.3, armLz: -0.24, elL: -0.62,
+      torsoY: 0.04, torsoZ: 0, torsoX: 0.05, headY: -0.04,
+      legLx: -0.06, legLz: -0.11, legRx: 0.06, legRz: 0.11, kneeL: 0.06, kneeR: 0.06, hy: 0.985, hz: 0,
+      wX: 0.34, wZ: 0.06, wY: 0,
+    };
+
+    /* st: { move(0..1), phase, attack:{k,combo}|null, skill:{k,type}|null, dodge(k|null), hurt(0..1), dead(bool) } */
     function animate(dt, t, st) {
       st = st || {};
       const k = st;
       const br = Math.sin(t * 1.9);
       const move = clamp(k.move || 0, 0, 1), ph = k.phase || 0;
-      // ── 기저(호흡·이동) ──
-      let hx = 0, hz = 0, hy = base.hipsY + Math.abs(Math.sin(ph)) * 0.045 * move - 0.035 * move + br * 0.004;
-      let torsoX = 0.06 * move, torsoY = -Math.sin(ph) * 0.16 * move, torsoZ = 0;
-      let armLx = -Math.sin(ph) * 0.6 * move + 0.02, armRx = Math.sin(ph) * 0.5 * move + 0.02;
-      let armLz = base.armLz - 0.08 * move, armRz = base.armRz + 0.08 * move;
-      let elL = -0.18 - 0.35 * move - Math.max(0, -Math.sin(ph)) * 0.2 * move, elR = -0.2 - 0.3 * move;
-      let armLx2 = 0, armRx2 = 0, armLz2 = 0, armRz2 = 0;
-      let legLx = Math.sin(ph) * 0.74 * move, legRx = -Math.sin(ph) * 0.74 * move;
-      let kneeL = Math.max(0, -Math.cos(ph)) * 1.05 * move, kneeR = Math.max(0, Math.cos(ph)) * 1.05 * move;
-      let headX = 0.03 * Math.sin(t * 0.9), headY = -torsoY * 0.6;
-      let cloakLift = 0.14 + 0.34 * move;
-      const w0 = def.style === 'spear' ? -1.35 : (def.style === 'great' ? -1.0 : (def.style === 'dual' ? -0.35 : -0.66));
-      let weaponRotX = w0;
-      let weaponRotZ = 0;
-      const idLean = def.style === 'spear' ? -0.1 : 0;
+
+      // ── 기저: 대기 자세 + 호흡 ──
+      let hy = IDLE.hy + br * 0.004 - (isD ? 0 : 0.006);
+      let hz = IDLE.hz;
+      let torsoX = IDLE.torsoX, torsoY = IDLE.torsoY + Math.sin(t * 0.6 + 1) * 0.02, torsoZ = IDLE.torsoZ;
+      let headX = 0.03 * Math.sin(t * 0.9), headY = IDLE.headY + Math.sin(t * 0.55) * 0.05;
+      let armLx = IDLE.armLx, armRx = IDLE.armRx, armLz = IDLE.armLz, armRz = IDLE.armRz;
+      let elL = IDLE.elL, elR = IDLE.elR;
+      let legLx = IDLE.legLx, legRx = IDLE.legRx, legLz = IDLE.legLz, legRz = IDLE.legRz;
+      let kneeL = IDLE.kneeL, kneeR = IDLE.kneeR;
+      let wX = IDLE.wX, wZ = IDLE.wZ;
+
+      // ── 걷기: 대기 자세에서 중립 보행 자세로 블렌드 ──
+      if (move > 0.001) {
+        const sw = Math.sin(ph);
+        torsoX = lerp(torsoX, 0.08, move); torsoY = lerp(torsoY, -sw * 0.14, move); torsoZ = lerp(torsoZ, 0, move);
+        armLx = lerp(armLx, -sw * 0.55, move); armRx = lerp(armRx, sw * 0.45, move);
+        armLz = lerp(armLz, isD ? -0.22 : -0.1, move); armRz = lerp(armRz, isD ? 0.22 : 0.1, move);
+        elL = lerp(elL, -0.3 - Math.max(0, -sw) * 0.2, move); elR = lerp(elR, -0.35, move);
+        legLx = lerp(legLx, sw * 0.62, move); legRx = lerp(legRx, -sw * 0.62, move);
+        legLz = lerp(legLz, -0.03, move); legRz = lerp(legRz, 0.03, move);
+        kneeL = lerp(kneeL, Math.max(0, -Math.cos(ph)) * 0.95, move); kneeR = lerp(kneeR, Math.max(0, Math.cos(ph)) * 0.95, move);
+        hy = lerp(hy, base.hipsY + Math.abs(Math.sin(ph)) * 0.035 * move - 0.02 * move + 0.005, move);
+        hz = lerp(hz, 0, move);
+        wX = lerp(wX, isT ? Math.PI * 0.88 : (isD ? 0.18 : (isS ? -0.35 : -0.42)), move);
+        wZ = lerp(wZ, 0, move);
+      }
+      let cloakLift = 0.16 + 0.4 * move;
+      let coatSway = 0.12 + 0.3 * move;
+      // ── 공중 · 달리기 · 착지 ──
+      const airK = clamp(k.air || 0, 0, 1), sprK = clamp(k.sprint || 0, 0, 1), landK = clamp(k.landing || 0, 0, 1);
+      if (airK > 0.01) {
+        legLx = lerp(legLx, -0.55, airK); legRx = lerp(legRx, 0.42, airK);
+        kneeL = lerp(kneeL, 1.05, airK); kneeR = lerp(kneeR, 0.55, airK);
+        armLz -= 0.24 * airK; armRz += 0.24 * airK; torsoX += 0.12 * airK;
+        cloakLift += 0.28 * airK; coatSway += 0.3 * airK;
+      }
+      if (sprK > 0.01) { torsoX += 0.1 * sprK; armLx *= 1 + 0.14 * sprK; armRx *= 1 + 0.14 * sprK; cloakLift += 0.18 * sprK; coatSway += 0.2 * sprK; }
+      if (landK > 0.01) { hy -= 0.09 * landK; torsoX += 0.16 * landK; kneeL += 0.42 * landK; kneeR += 0.42 * landK; }
 
       // ── 피격 경직 ──
-      if (k.hurt > 0) { torsoX -= 0.28 * k.hurt; headX -= 0.2 * k.hurt; armLz -= 0.5 * k.hurt; armRz += 0.5 * k.hurt; }
+      if (k.hurt > 0) { torsoX -= 0.3 * k.hurt; headX -= 0.18 * k.hurt; armLz -= 0.35 * k.hurt; armRz += 0.35 * k.hurt; }
 
       // ── 회피 대시 ──
       if (k.dodge != null && k.dodge >= 0) {
-        const d = Math.sin(Math.min(1, k.dodge) * Math.PI);
-        torsoX += 0.62 * d; hz = 0; hy -= 0.12 * d; headX += 0.25 * d;
-        armLx += 1.0 * d; armRx += 1.0 * d; armLz -= 0.35 * d; armRz += 0.35 * d;
-        legLx = -0.85 * d + legLx * (1 - d); legRx = 0.7 * d + legRx * (1 - d); kneeL += 0.9 * d; kneeR += 0.5 * d;
-        cloakLift += 0.55 * d;
+        const d = Math.sin(clamp(k.dodge, 0, 1) * Math.PI);
+        torsoX += 0.6 * d; hy -= 0.11 * d; headX += 0.22 * d;
+        armLx += 0.9 * d; armRx += 0.9 * d; armLz -= 0.3 * d; armRz += 0.3 * d;
+        legLx = lerp(legLx, -0.9 * d, 1); legRx = lerp(legRx, 0.75 * d, 1);
+        kneeL += 0.85 * d; kneeR += 0.45 * d; cloakLift += 0.5 * d; coatSway += 0.5 * d;
       }
 
       // ── 공격 (무기별 3연격) ──
       if (k.attack) {
         const kk = clamp(k.attack.k, 0, 1), cb = k.attack.combo % 3;
         const wind = 0.3, strike = 0.56;
-        // 0..wind: 준비, wind..strike: 베기, strike..1: 되돌아옴
         const up = ease(clamp(kk / wind, 0, 1)), down = ease(clamp((kk - wind) / (strike - wind), 0, 1)), rec = ease(clamp((kk - strike) / (1 - strike), 0, 1));
         const blendIn = up * (1 - rec), blendOut = down * (1 - rec);
         if (def.style === 'saber') {
-          if (cb === 0) { // 우→좌 가로 베기
-            torsoY += 0.62 * blendIn - 0.78 * blendOut;
-            armRx += -2.35 * blendIn - 0.85 * blendOut; armRz += 0.45 * blendIn - 1.5 * blendOut; elR += -0.45 * blendIn - 0.1 * blendOut;
-            armLz += -0.35 * blendOut; armLx += -0.3 * blendOut;
-            weaponRotX = lerp(weaponRotX, w0 + 0.15 - 0.8 * blendOut, Math.max(blendIn, blendOut));
-          } else if (cb === 1) { // 좌→우 역베기
-            torsoY += -0.7 * blendIn + 0.82 * blendOut;
-            armRx += -2.1 * blendIn - 0.9 * blendOut; armRz += -0.75 * blendIn + 0.75 * blendOut; elR += -0.6 * blendIn - 0.05 * blendOut;
-            armLz += 0.3 * blendIn; armLz += -0.2 * blendOut;
-            weaponRotX = lerp(weaponRotX, w0 + 0.2 - 0.9 * blendOut, Math.max(blendIn, blendOut));
-          } else { // 내려찍기
-            torsoX += -0.26 * blendIn + 0.42 * blendOut;
-            armRx += -2.9 * blendIn - 0.35 * blendOut; armRz += 0.3 * blendIn - 0.15 * blendOut; elR += -0.3 * blendIn + 0.25 * blendOut;
-            armLx += -2.6 * blendIn - 0.4 * blendOut; armLz += 0.5 * blendIn; elL += -0.6 * blendIn;
-            weaponRotX = lerp(weaponRotX, w0 + 0.55 - 0.6 * blendOut, Math.max(blendIn, blendOut));
+          if (cb === 0) {
+            torsoY += 0.66 * blendIn - 0.86 * blendOut;
+            armRx += -2.45 * blendIn - 0.95 * blendOut; armRz += 0.4 * blendIn - 1.55 * blendOut; elR += -0.4 * blendIn - 0.05 * blendOut;
+            armLz += -0.3 * blendOut; armLx += -0.28 * blendOut;
+            wX = lerp(wX, wX + 0.15 - 0.8 * blendOut, Math.max(blendIn, blendOut)); wZ = lerp(wZ, -0.1, Math.max(blendIn, blendOut));
+          } else if (cb === 1) {
+            torsoY += -0.72 * blendIn + 0.86 * blendOut;
+            armRx += -2.15 * blendIn - 0.95 * blendOut; armRz += -0.7 * blendIn + 0.8 * blendOut; elR += -0.55 * blendIn;
+            armLz += 0.28 * blendIn - 0.2 * blendOut;
+            wX = lerp(wX, wX + 0.2 - 0.9 * blendOut, Math.max(blendIn, blendOut)); wZ = lerp(wZ, 0.1, Math.max(blendIn, blendOut));
+          } else {
+            torsoX += -0.28 * blendIn + 0.44 * blendOut;
+            armRx += -2.95 * blendIn - 0.4 * blendOut; armRz += 0.25 * blendIn - 0.15 * blendOut; elR += -0.28 * blendIn + 0.22 * blendOut;
+            armLx += -2.55 * blendIn - 0.4 * blendOut; armLz += 0.45 * blendIn; elL += -0.55 * blendIn;
+            wX = lerp(wX, wX + 0.6 - 0.65 * blendOut, Math.max(blendIn, blendOut)); wZ = lerp(wZ, 0, Math.max(blendIn, blendOut));
           }
           hy -= 0.05 * blendOut;
         } else if (def.style === 'spear') {
-          if (cb === 2) { // 강한 올려찌르기
-            torsoX += -0.24 * blendIn + 0.34 * blendOut; torsoY += 0.5 * blendIn - 0.46 * blendOut;
-            armRx += -1.15 * blendIn - 1.3 * blendOut; armRz += 0.25 * blendOut; elR += -0.75 * blendIn + 0.7 * blendOut;
-            armLx += -1.5 * blendIn - 1.35 * blendOut; armLz += 0.55 * blendIn; elL += -0.7;
-            weaponRotX = lerp(w0, -1.62, Math.max(blendIn, blendOut));
-          } else { // 찌르기
-            torsoX += -0.2 * blendIn + 0.3 * blendOut; torsoY += (cb === 0 ? 1 : -1) * 0.42 * blendIn + (cb === 0 ? -0.5 : 0.5) * blendOut;
-            armRx += -0.62 * blendIn - 1.42 * blendOut; elR += -0.95 * blendIn + 0.86 * blendOut; armRz += 0.15 * blendOut;
-            armLx += -1.35 * blendIn - 1.3 * blendOut; armLz += 0.5 * blendIn; elL += -0.6;
-            weaponRotX = lerp(w0, -1.68, Math.max(blendIn, blendOut));
-            hy -= 0.07 * blendOut;
+          // 수직으로 선 창을 앞으로 찌르는 모션
+          if (cb === 2) {
+            torsoX += -0.24 * blendIn + 0.36 * blendOut; torsoY += 0.55 * blendIn - 0.5 * blendOut;
+            armRx += -0.7 * blendIn - 1.2 * blendOut; elR += -0.55 * blendIn + 0.55 * blendOut;
+            armLx += -1.0 * blendIn - 1.3 * blendOut; armLz += 0.45 * blendIn; elL += -0.6;
+            wX = lerp(wX, Math.PI * 1.5 - 0.05, Math.max(blendIn, blendOut));
+            hy -= 0.05 * blendOut;
+          } else {
+            torsoX += -0.2 * blendIn + 0.32 * blendOut; torsoY += (cb === 0 ? 1 : -1) * 0.42 * blendIn + (cb === 0 ? -0.5 : 0.5) * blendOut;
+            armRx += -0.45 * blendIn - 1.3 * blendOut; elR += -0.7 * blendIn + 0.66 * blendOut; armRz += 0.1 * blendOut;
+            armLx += -0.9 * blendIn - 1.25 * blendOut; armLz += 0.42 * blendIn; elL += -0.55;
+            wX = lerp(wX, Math.PI * 1.5 - 0.06, Math.max(blendIn, blendOut));
+            hy -= 0.06 * blendOut;
           }
         } else if (def.style === 'dual') {
           if (cb === 0) {
-            torsoY += 0.5 * blendIn - 0.62 * blendOut;
-            armRx += -2.2 * blendIn - 0.85 * blendOut; armRz += 0.4 * blendIn - 1.3 * blendOut; elR += -0.5 * blendIn;
-            armLx += 0.45 * blendIn - 0.35 * blendOut;
+            torsoY += 0.5 * blendIn - 0.64 * blendOut;
+            armRx += -2.2 * blendIn - 0.85 * blendOut; armRz += 0.4 * blendIn - 1.3 * blendOut; elR += -0.45 * blendIn;
+            armLx += 0.4 * blendIn - 0.35 * blendOut;
           } else if (cb === 1) {
-            torsoY += -0.5 * blendIn + 0.62 * blendOut;
-            armLx += -2.2 * blendIn - 0.85 * blendOut; armLz += -0.4 * blendIn + 1.3 * blendOut; elL += -0.5 * blendIn;
-            armRx += 0.45 * blendIn - 0.35 * blendOut;
+            torsoY += -0.5 * blendIn + 0.64 * blendOut;
+            armLx += -2.2 * blendIn - 0.85 * blendOut; armLz += -0.4 * blendIn + 1.3 * blendOut; elL += -0.45 * blendIn;
+            armRx += 0.4 * blendIn - 0.35 * blendOut;
           } else {
-            torsoX += -0.2 * blendIn + 0.34 * blendOut; torsoY += 0.2 * blendIn - 0.25 * blendOut;
-            armRx += -2.7 * blendIn - 0.4 * blendOut; armLx += -2.7 * blendIn - 0.4 * blendOut; armRz += 0.35 * blendIn - 0.5 * blendIn * blendOut; armLz += -0.35 * blendIn + 0.5 * blendIn * blendOut; elR += -0.4 * blendIn; elL += -0.4 * blendIn;
-            hy -= 0.08 * blendOut;
+            torsoX += -0.2 * blendIn + 0.36 * blendOut; torsoY += 0.2 * blendIn - 0.26 * blendOut;
+            armRx += -2.7 * blendIn - 0.4 * blendOut; armLx += -2.7 * blendIn - 0.4 * blendOut; armRz += 0.35 * blendIn; armLz += -0.35 * blendIn; elR += -0.35 * blendIn; elL += -0.35 * blendIn;
+            hy -= 0.07 * blendOut;
           }
         } else { // great
-          if (cb === 2) { // 위에서 내려 베기
+          if (cb === 2) {
             torsoX += -0.32 * blendIn + 0.5 * blendOut; torsoY += 0.25 * blendIn - 0.3 * blendOut;
-            armRx += -2.85 * blendIn - 0.45 * blendOut; armLx += -2.6 * blendIn - 0.5 * blendOut; armRz += 0.28 * blendIn; armLz += -0.28 * blendIn; elR += -0.3 * blendIn + 0.2 * blendOut; elL += -0.4 * blendIn;
-            weaponRotX = lerp(w0, w0 + 0.5 - 0.55 * blendOut, Math.max(blendIn, blendOut));
-          } else { // 묵직한 가로 쓸기
+            armRx += -2.85 * blendIn - 0.45 * blendOut; armLx += -2.6 * blendIn - 0.5 * blendOut; armRz += 0.26 * blendIn; armLz += -0.26 * blendIn; elR += -0.25 * blendIn + 0.2 * blendOut; elL += -0.35 * blendIn;
+            wX = lerp(wX, wX + 0.55 - 0.55 * blendOut, Math.max(blendIn, blendOut));
+          } else {
             const dirS = cb === 0 ? 1 : -1;
-            torsoY += dirS * 0.78 * blendIn - dirS * 0.92 * blendOut;
-            armRx += -1.85 * blendIn - 1.0 * blendOut; armRz += dirS * 0.2 * blendIn - dirS * 0.55 * blendOut; elR += -0.35 * blendIn + 0.2 * blendOut;
-            armLx += -1.25 * blendIn - 0.9 * blendOut; armLz += 0.4 * blendIn;
-            weaponRotX = lerp(w0 - 0.4, w0 - 0.52, Math.max(blendIn, blendOut));
-            weaponRotZ = dirS * 0.2 * blendIn;
+            torsoY += dirS * 0.76 * blendIn - dirS * 0.9 * blendOut;
+            armRx += -1.85 * blendIn - 1.0 * blendOut; armRz += dirS * 0.2 * blendIn - dirS * 0.5 * blendOut; elR += -0.32 * blendIn + 0.2 * blendOut;
+            armLx += -1.25 * blendIn - 0.9 * blendOut; armLz += 0.38 * blendIn;
+            wX = lerp(wX, wX - 0.45, Math.max(blendIn, blendOut)); wZ = lerp(wZ, dirS * 0.18 * blendIn, Math.max(blendIn, blendOut));
           }
-          hy -= 0.06 * blendOut;
+          hy -= 0.055 * blendOut;
         }
       }
 
-      // ── 스킬 ──
+      // ── 기술 ──
       if (k.skill && k.skill.k >= 0) {
         const kk = clamp(k.skill.k, 0, 1), type = k.skill.type;
         const up = ease(clamp(kk / 0.32, 0, 1)), dn = ease(clamp((kk - 0.32) / 0.3, 0, 1)), rc = ease(clamp((kk - 0.62) / 0.38, 0, 1));
         const bi = up * (1 - rc), bo = dn * (1 - rc);
         if (type === 'wind') {
           torsoY += 0.85 * bi - 1.05 * bo; armRx += -2.45 * bi - 0.85 * bo; armRz += 0.5 * bi - 1.65 * bo; elR += -0.3 * bi;
-          armLx += -0.6 * bo; armLz += -0.5 * bo; hy -= 0.06 * bo; headY += 0.3 * bi - 0.45 * bo;
-          weaponRotX = lerp(w0, w0 + 0.15 - 0.85 * bo, Math.max(bi, bo));
+          armLx += -0.6 * bo; armLz += -0.45 * bo; hy -= 0.06 * bo; headY += 0.3 * bi - 0.45 * bo;
+          wX = lerp(wX, wX + 0.15 - 0.85 * bo, Math.max(bi, bo));
         } else if (type === 'pierce') {
-          torsoX += -0.26 * bi + 0.42 * bo; armRx += -0.7 * bi - 1.45 * bo; elR += -1.0 * bi + 0.95 * bo; armLx += -1.5 * bi - 1.35 * bo; elL += -0.6;
-          weaponRotX = lerp(w0, -1.68, Math.max(bi, bo)); hz = 0.25 * bo;
+          torsoX += -0.26 * bi + 0.42 * bo; armRx += -0.6 * bi - 1.35 * bo; elR += -0.75 * bi + 0.7 * bo; armLx += -1.0 * bi - 1.3 * bo; elL += -0.55;
+          wX = lerp(wX, Math.PI * 1.5 - 0.02, Math.max(bi, bo)); hz = 0.22 * bo;
         } else if (type === 'bolt') {
-          torsoY += -0.35 * bi + 0.4 * bo; armLx += -1.45 * bi - 1.5 * bo; elL += -0.25 * bo; armLz += 0.35 * bi;
-          armRx += 0.5 * bi - 0.3 * bo; headX += -0.1 * bi;
+          torsoY += -0.35 * bi + 0.4 * bo; armLx += -1.35 * bi - 1.4 * bo; elL += -0.2 * bo; armLz += 0.3 * bi;
+          armRx += 0.45 * bi - 0.3 * bo; headX += -0.1 * bi;
         } else { // spin
           const spin = ease(clamp((kk - 0.18) / 0.55, 0, 1));
-          torsoY += -Math.PI * 2 * spin * 1.0;
-          armRx += -1.5 * (bi + bo); armLx += -1.25 * (bi + bo); armRz += -0.35 * (bi + bo); armLz += 0.3 * (bi + bo); elR += -0.06; elL += -0.08;
-          weaponRotX = lerp(w0, w0 - 0.45, Math.max(bi, bo)); hy -= 0.09 * (bi + bo);
+          torsoY += -Math.PI * 2 * spin;
+          armRx += -1.5 * (bi + bo); armLx += -1.25 * (bi + bo); armRz += -0.32 * (bi + bo); armLz += 0.28 * (bi + bo);
+          wX = lerp(wX, wX - 0.4, Math.max(bi, bo)); hy -= 0.08 * (bi + bo);
         }
-        cloakLift += 0.4 * bo;
+        cloakLift += 0.4 * bo; coatSway += 0.5 * bo;
       }
 
-      // ── 쓰러짐 ──
-      if (k.dead) { torsoX = 0.9; }
+      if (k.dead) { torsoX = 0.9; hy -= 0.3; }
 
       // ── 적용 ──
       hips.position.y = hy; hips.position.z = hz;
       torso.rotation.set(torsoX, torsoY, torsoZ);
-      chest.position.y = 0.2 + br * 0.006; chest.scale.y = 1 + br * 0.012;
-      head.rotation.set(headX + Math.sin(t * 1.3) * 0.02, headY, 0);
-      rig.legL.rotation.x = legLx; rig.legR.rotation.x = legRx; rig.kneeL.rotation.x = kneeL; rig.kneeR.rotation.x = kneeR; rig.footL.rotation.x = -kneeL * 0.4 - legLx * 0.25; rig.footR.rotation.x = -kneeR * 0.4 - legRx * 0.25;
-      rig.armL.rotation.set(armLx + armLx2, 0, armLz + armLz2); rig.armR.rotation.set(armRx + armRx2, 0, armRz + armRz2);
+      chest.position.y = 0.13 + br * 0.005;
+      chest.scale.y = 1 + br * 0.01;
+      head.rotation.set(headX, headY, 0);
+      rig.legL.rotation.set(legLx, 0, legLz); rig.legR.rotation.set(legRx, 0, legRz);
+      rig.kneeL.rotation.x = kneeL; rig.kneeR.rotation.x = kneeR;
+      rig.footL.rotation.x = -kneeL * 0.45 - legLx * 0.25; rig.footR.rotation.x = -kneeR * 0.45 - legRx * 0.25;
+      rig.armL.rotation.set(armLx, 0, armLz); rig.armR.rotation.set(armRx, 0, armRz);
       rig.elbowL.rotation.x = elL; rig.elbowR.rotation.x = elR;
-      if (weaponR) { weaponR.rotation.x = weaponRotX; weaponR.rotation.z = weaponRotZ; }
-      if (weaponL) { weaponL.rotation.x = weaponRotX; }
-      if (core) { core.rotation.y = t * 1.4; core.position.y = 0.24 + Math.sin(t * 2.2) * 0.03; if (coreRing) coreRing.rotation.z = t * 1.1; if (coreHalo) coreHalo.material.opacity = 0.55 + Math.sin(t * 3.2) * 0.18; }
+      if (weaponR) { weaponR.rotation.x = wX; weaponR.rotation.z = wZ; }
+      if (weaponL) { weaponL.rotation.x = wX * 0.8 - 0.1; }
 
-      // 망토 물결 (정점 셰이더 대신 CPU)
-      cloakG.rotation.x = cloakLift;
-      const cp = cloakGeo.attributes.position, cb = rig.cloakBase;
-      const wind = 0.55 + 0.5 * move + (k.dodge != null && k.dodge >= 0 ? 0.9 * Math.sin(Math.min(1, k.dodge) * Math.PI) : 0);
-      for (let i = 0; i < cp.count; i++) {
-        const bx = cb[i * 3], by = cb[i * 3 + 1], bz = cb[i * 3 + 2], kk = -by / 0.95;
-        const w1 = Math.sin(t * 3.1 + kk * 4.6 + bx * 4.2 + ph * 0.5), w2 = Math.sin(t * 1.6 + bx * 3.0 + 0.8);
-        cp.setX(i, bx * (1 + kk * kk * 0.16));
-        cp.setZ(i, bz - 0.03 - kk * kk * 0.3 * (0.5 + 0.6 * wind) + (w1 * 0.06 + w2 * 0.04) * kk * (0.6 + wind * 0.7));
+      // ── 4인 4색 장식 애니메이션 ──
+      if (extras.scarf) {
+        const sp = extras.scarf.geometry.attributes.position, sb = extras.scarfBase;
+        const wind = 0.5 + 0.55 * move + (k.dodge != null && k.dodge >= 0 ? 0.8 * Math.sin(clamp(k.dodge, 0, 1) * Math.PI) : 0);
+        for (let i = 0; i < sp.count; i++) {
+          const bx = sb[i * 3], by = sb[i * 3 + 1], kk = -by / 0.82;
+          sp.setZ(i, -kk * 0.42 * wind + Math.sin(t * 3.4 + kk * 5.2 + bx * 4) * 0.07 * kk);
+          sp.setX(i, bx + Math.sin(t * 2.3 + kk * 3 + by * 2) * 0.045 * kk + kk * 0.1 * wind);
+        }
+        sp.needsUpdate = true;
       }
-      cp.needsUpdate = true;
-      // 스카프 자락
-      const sp = scarfTail.geometry.attributes.position, sb = rig.scarfBase;
-      for (let i = 0; i < sp.count; i++) {
-        const bx = sb[i * 3], by = sb[i * 3 + 1], kk = (0.275 - by) / 0.55;
-        sp.setZ(i, -kk * 0.3 * (0.5 + 0.5 * wind) + Math.sin(t * 4.2 + kk * 5 + bx * 3) * 0.06 * kk);
-        sp.setX(i, bx + Math.sin(t * 2.6 + kk * 3) * 0.03 * kk);
+      if (extras.coat) {
+        for (let i = 0; i < extras.coat.length; i++) {
+          const c = extras.coat[i];
+          c.rotation.x += (Math.sin(t * 2.6 + i * 1.3) * 0.06 * coatSway - c.rotation.x) * 0.3;
+        }
       }
-      sp.needsUpdate = true;
+      if (extras.sunRing) {
+        extras.sunRing.rotation.z = t * 0.55;
+        extras.sunRing.position.y = 0.2 + Math.sin(t * 1.8) * 0.022;
+        if (extras.sunHalo) extras.sunHalo.material.opacity = 0.55 + Math.sin(t * 3.1) * 0.16;
+      }
+      if (extras.shawl) {
+        const pp = extras.shawl.geometry.attributes.position, pb = extras.shawlBase;
+        const wind = 0.45 + 0.5 * move;
+        for (let i = 0; i < pp.count; i++) {
+          const bx = pb[i * 3], by = pb[i * 3 + 1], kk = -by / 0.72;
+          pp.setZ(i, pb[i * 3 + 2] - kk * kk * 0.22 * wind + Math.sin(t * 2.8 + kk * 4.5 + bx * 3.6) * 0.035 * kk);
+        }
+        pp.needsUpdate = true;
+      }
+      if (extras.orb) {
+        extras.orb.position.y = -0.075 + Math.sin(t * 2.2) * 0.022;
+        extras.orbCore.rotation.y = t * 1.2;
+        if (extras.orbHalo) { extras.orbHalo.material.opacity = 0.7 + Math.sin(t * 3.4) * 0.18; extras.orbHalo.scale.setScalar(0.58 + Math.sin(t * 2.6) * 0.05); }
+      }
+      if (extras.cape) {
+        extras.capeG.rotation.x = cloakLift * 0.6;
+        const cp = extras.cape.geometry.attributes.position, cb = extras.capeBase;
+        const wind = 0.5 + 0.5 * move + (k.dodge != null && k.dodge >= 0 ? 0.8 * Math.sin(clamp(k.dodge, 0, 1) * Math.PI) : 0);
+        for (let i = 0; i < cp.count; i++) {
+          const bx = cb[i * 3], by = cb[i * 3 + 1], kk = -by / 0.78;
+          cp.setZ(i, cb[i * 3 + 2] - kk * kk * 0.18 * (0.5 + 0.6 * wind) + (Math.sin(t * 3.0 + kk * 4.4 + bx * 4) * 0.045 + Math.sin(t * 1.7 + bx * 3) * 0.03) * kk * (0.6 + wind * 0.6));
+        }
+        cp.needsUpdate = true;
+      }
+
       // 피격 섬광
       const fl = clamp(k.hurt || 0, 0, 1);
       mats.cloth.emissive.setRGB(0.55 * fl, 0.12 * fl, 0.02 * fl);
       mats.metal.emissive.setRGB(0.55 * fl, 0.12 * fl, 0.02 * fl);
+      mats.steel.emissive.setRGB(0.55 * fl, 0.12 * fl, 0.02 * fl);
       mats.skin.emissive.setRGB(0.5 * fl, 0.1 * fl, 0.02 * fl);
       mats.cloak.emissive.setRGB(0.5 * fl, 0.1 * fl, 0.02 * fl);
     }
     animate(0, 0, { move: 0, phase: 0 });
-    return { kind, def, g, rig, mats, animate, setCloakColor, height: 1.86 };
+    return { kind, def, g, rig, mats, animate, setCloakColor, height: 1.8 * P.H };
   }
 
   /* ───────── 유적 파수꾼: 파수꾼 드론 ───────── */
@@ -502,6 +689,10 @@
       ring2.rotation.z = t * 1.4;
       const wind = st.wind || 0, flash = st.flash || 0;
       coreMat.color.setHSL(0.06 + wind * 0.02, 1, 0.5 + wind * 0.16 + flash * 0.4);
+      // 피격 순간 장갑이 하얗게 번쩍인다
+      mBrass.emissive.setRGB(0.95 * flash, 0.92 * flash, 0.82 * flash);
+      mDark.emissive.setRGB(0.8 * flash, 0.78 * flash, 0.7 * flash);
+      mStone.emissive.setRGB(0.9 * flash, 0.86 * flash, 0.76 * flash);
       halo.material.opacity = 0.45 + wind * 0.4 + Math.sin(t * 4) * 0.08;
       halo.scale.setScalar(2.4 + wind * 1.4 + flash * 1.5);
       blob.position.y = 0.03; blob.scale.setScalar(1 / Math.max(0.5, g.scale.x));
@@ -574,13 +765,75 @@
       mGlow.color.setHSL(0.07, 1, 0.5 + wind * 0.18 + flash * 0.4);
       eyeLight.material.opacity = 0.45 + wind * 0.45 + Math.sin(t * 5) * 0.08;
       eyeLight.scale.setScalar(1.3 + wind * 1.3 + flash * 1.6);
-      mStone.emissive.setRGB(0.5 * flash, 0.12 * flash, 0.02 * flash);
-      mDark.emissive.setRGB(0.5 * flash, 0.12 * flash, 0.02 * flash);
-      mBronze.emissive.setRGB(0.4 * flash, 0.1 * flash, 0.02 * flash);
+      // 피격 순간 흰색 플래시
+      mStone.emissive.setRGB(0.95 * flash, 0.92 * flash, 0.82 * flash);
+      mDark.emissive.setRGB(0.8 * flash, 0.78 * flash, 0.7 * flash);
+      mBronze.emissive.setRGB(0.9 * flash, 0.85 * flash, 0.72 * flash);
     }
     animate(0, 0, {});
     return { kind: 'soldier', g, hips, torso, head, armR, armL, animate, height: 2.0, hitY: 1.2 };
   }
 
-  global.KC = { HEROES, ORDER, buildHero, buildDrone, buildSoldier };
+  /* ───────── 정예 보스: 유적의 거병 — 일반 병사의 2.1배, 붉은 발광 코어, 대형 할버드 ───────── */
+  function buildElite() {
+    const tex = global.KW.tex;
+    const base = buildSoldier();
+    const g = base.g;
+    g.scale.setScalar(2.1);
+    const mCrimson = new T.MeshBasicMaterial({ color: 0xff5a30 });
+    const mGlow = new T.MeshBasicMaterial({ color: 0xff7a3c });
+    const mBrass = mat({ map: tex.brass, color: 0xd0983e });
+    const mIron = mat({ map: tex.steel, color: 0x6f5f52 });
+    const mDark = mat({ map: tex.obsidian, color: 0x3a2a22 });
+    // 일반 병사와 차별화되는 어두운 흑철 + 핏빛 황동 팔레트
+    g.traverse((o) => {
+      if (!o.isMesh || !o.material || !o.material.color) return;
+      const hx = o.material.color.getHex();
+      if (hx === 0xb89a70) o.material.color.setHex(0x6d6055);
+      else if (hx === 0x7c6a54) o.material.color.setHex(0x3c2c26);
+      else if (hx === 0x9a7440) o.material.color.setHex(0xa8572a);
+    });
+    // 붉은 발광 코어 (가슴 중앙) + 후광
+    const coreG = new T.Group(); coreG.position.set(0, 0.34, 0.3); base.torso.add(coreG);
+    const core = mk(new T.OctahedronGeometry(0.15, 0), mCrimson, 0, 0, 0); coreG.add(core);
+    const coreRing = mk(new T.TorusGeometry(0.24, 0.03, 6, 18), mBrass, 0, 0, -0.02); coreG.add(coreRing);
+    const coreHalo = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xff6a3a, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false })); coreHalo.scale.set(2.2, 2.2, 1); coreG.add(coreHalo);
+    // 뿔 달린 왕관 투구
+    const crown = mk(new T.TorusGeometry(0.21, 0.035, 6, 12), mBrass, 0, 0.2, 0); crown.rotation.x = Math.PI / 2; base.head.add(crown);
+    for (const sd of [-1, 1]) {
+      const horn = mk(new T.ConeGeometry(0.06, 0.46, 7), mBrass, sd * 0.23, 0.42, 0); horn.rotation.z = -sd * 0.72; horn.rotation.x = -0.25; base.head.add(horn);
+      const horn2 = mk(new T.ConeGeometry(0.035, 0.24, 6), mBrass, sd * 0.15, 0.5, -0.02); horn2.rotation.z = -sd * 0.4; base.head.add(horn2);
+    }
+    // 어깨 가시 견갑
+    for (const sd of [-1, 1]) {
+      const pauld = mk(new T.SphereGeometry(0.3, 10, 8), mIron, sd * 0.46, 0.58, 0); pauld.scale.set(1.15, 0.8, 1.15); base.torso.add(pauld);
+      for (let i = 0; i < 3; i++) { const sp = mk(new T.ConeGeometry(0.05, 0.2 + i * 0.04, 6), mBrass, sd * (0.44 + i * 0.08), 0.76 - i * 0.02, -0.06 + i * 0.07); sp.rotation.z = -sd * 0.35; base.torso.add(sp); }
+    }
+    // 대형 할버드 (갈고리 도끼 + 긴 창날) — 오른팔 무기 자리에 덧붙임
+    const hg = new T.Group(); hg.position.set(0, -0.62, 0.04); base.armR.add(hg);
+    hg.add(mk(new T.CylinderGeometry(0.04, 0.048, 2.7, 7), mDark, 0, -0.35, 0));
+    hg.add(mk(new T.CylinderGeometry(0.055, 0.055, 0.16, 8), mBrass, 0, 0.96, 0));
+    const bladeS = new T.Shape(); bladeS.moveTo(0, 0); bladeS.quadraticCurveTo(0.46, -0.16, 0.62, -0.5); bladeS.lineTo(0.28, -0.72); bladeS.lineTo(0, -0.46); bladeS.lineTo(0, 0);
+    const bladeG = new T.ExtrudeGeometry(bladeS, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.018, bevelSegments: 1, steps: 1, curveSegments: 8 }); bladeG.translate(0, 0, -0.035);
+    const bigBlade = new T.Mesh(bladeG, mIron); bigBlade.position.set(0.04, 0.5, 0); hg.add(bigBlade);
+    const backSpike = mk(new T.ConeGeometry(0.09, 0.42, 6), mBrass, -0.16, 0.42, 0); backSpike.rotation.z = Math.PI / 2; hg.add(backSpike);
+    const tip = mk(new T.ConeGeometry(0.07, 0.52, 6), mIron, 0, 1.38, 0); hg.add(tip);
+    const rune = mk(new T.BoxGeometry(0.05, 0.5, 0.085), mGlow, 0.2, 0.02, 0); hg.add(rune);
+    // 등 뒤 붉은 망토
+    const cape = mk(new T.PlaneGeometry(0.72, 1.05, 4, 4), mat({ map: tex.cloth, color: 0x6e1f1a, side: T.DoubleSide }), 0, 0.2, -0.32); cape.rotation.x = -0.18; base.torso.add(cape);
+
+    function animate(dt, t, st) {
+      base.animate(dt, t, st);
+      coreG.rotation.y = t * 1.3; coreG.position.y = 0.34 + Math.sin(t * 2.6) * 0.02;
+      coreRing.rotation.z = t * 0.9;
+      coreHalo.material.opacity = 0.6 + Math.sin(t * 4.2) * 0.18;
+      const w = (st && st.wind) || 0, f = (st && st.flash) || 0;
+      mCrimson.color.setHSL(0.045, 1, 0.52 + w * 0.16 + f * 0.35);
+      coreHalo.scale.setScalar(2.1 + w * 0.9 + f * 1.0);
+    }
+    animate(0, 0, {});
+    return { kind: 'elite', g, animate, height: 4.3, hitY: 2.5 };
+  }
+
+  global.KC = { HEROES, ORDER, buildHero, buildDrone, buildSoldier, buildElite };
 })(window);
