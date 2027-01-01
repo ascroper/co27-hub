@@ -410,6 +410,7 @@
     const base = { hipsY: 0.98 };
 
     function setCloakColor(hex) { mats.cloak.color.setHex(hex); }
+    function setBladeColor(hex, emissive) { mats.blade.color.setHex(hex); mats.blade.emissive.setHex(emissive || 0x000000); }
 
     // ── 4인 4색 대기 자세 ──
     const IDLE = isK ? {
@@ -657,7 +658,7 @@
       mats.cloak.emissive.setRGB(0.5 * fl, 0.1 * fl, 0.02 * fl);
     }
     animate(0, 0, { move: 0, phase: 0 });
-    return { kind, def, g, rig, mats, animate, setCloakColor, height: 1.8 * P.H };
+    return { kind, def, g, rig, mats, animate, setCloakColor, setBladeColor, height: 1.8 * P.H };
   }
 
   /* ───────── 유적 파수꾼: 파수꾼 드론 ───────── */
@@ -835,5 +836,181 @@
     return { kind: 'elite', g, animate, height: 4.3, hitY: 2.5 };
   }
 
-  global.KC = { HEROES, ORDER, buildHero, buildDrone, buildSoldier, buildElite };
+  /* ───────── 전초기지 퀘스트 NPC 3인 — 멀티 파츠 모델 ───────── */
+  function npcBase(tex) {
+    return {
+      skin: mat({ color: 0xb9815a }), dark: mat({ color: 0x241810 }),
+      brass: mat({ map: tex.brass, color: 0xd2a24e }), wood: mat({ map: tex.wood, color: 0x9a7448 }),
+      steel: mat({ map: tex.steel, color: 0x8f939a }), leather: mat({ map: tex.wood, color: 0x5c3c22 }),
+    };
+  }
+  function npcFinish(g, H) {
+    const blob = mk(new T.CircleGeometry(0.55, 16), new T.MeshBasicMaterial({ color: 0x1a0e05, transparent: true, opacity: 0.32, depthWrite: false }), 0, 0.03, 0);
+    blob.rotation.x = -Math.PI / 2; g.add(blob);
+    sharp(g); blob.castShadow = false;
+    g.scale.setScalar(H / 1.72);
+    return blob;
+  }
+  function npcLegs(g, m, x, z, bootM) {
+    for (const s of [-1, 1]) {
+      g.add(mk(new T.CylinderGeometry(0.075, 0.06, 0.72, 8), m, s * x, 0.42, z));
+      const bt = mk(new T.BoxGeometry(0.15, 0.1, 0.28), bootM || m, s * x, 0.07, z + 0.05); g.add(bt);
+    }
+  }
+
+  function buildNpc(kind) {
+    const tex = global.KW.tex;
+    const M = npcBase(tex);
+    if (kind === 'muna') {
+      /* ── 대장장이 무나: 가죽 앞치마 · 맨팔 · 이마의 황동 고글 · 손망치 ── */
+      const g = new T.Group(), G0 = new T.Group(); g.add(G0);
+      const skinM = mat({ color: 0x9a6844 }), apron = mat({ map: tex.cloth, color: 0x5a3a24 }), tunic = mat({ map: tex.cloth, color: 0xa9642a }), pants = mat({ map: tex.cloth, color: 0x3a3028 });
+      npcLegs(g, pants, 0.11, 0, M.leather);
+      const torso = new T.Group(); torso.position.y = 0.98; G0.add(torso);
+      torso.add(mk(new T.CylinderGeometry(0.24, 0.2, 0.62, 10), tunic, 0, 0.3, 0));
+      torso.add(mk(new T.BoxGeometry(0.36, 0.66, 0.05), apron, 0, 0.12, 0.2));
+      torso.add(mk(new T.BoxGeometry(0.3, 0.14, 0.06), M.leather, 0, 0.5, 0.19));
+      torso.add(mk(new T.TorusGeometry(0.215, 0.03, 5, 14), M.leather, 0, 0.2, 0));
+      // 팔: 소매 걷은 민소매 + 가죽 장갑
+      const armR = new T.Group(); armR.position.set(0.28, 0.52, 0); torso.add(armR);
+      armR.add(mk(new T.SphereGeometry(0.12, 8, 6), skinM, 0, 0, 0));
+      armR.add(mk(new T.CylinderGeometry(0.085, 0.075, 0.32, 8), skinM, 0, -0.18, 0.02));
+      const foreR = new T.Group(); foreR.position.y = -0.34; armR.add(foreR);
+      foreR.add(mk(new T.CylinderGeometry(0.075, 0.065, 0.3, 8), skinM, 0, -0.14, 0));
+      foreR.add(mk(new T.CylinderGeometry(0.08, 0.075, 0.16, 8), M.leather, 0, -0.28, 0));
+      foreR.add(mk(new T.SphereGeometry(0.07, 8, 6), M.leather, 0, -0.4, 0));
+      // 손망치
+      const ham = new T.Group(); ham.position.set(0, -0.42, 0); foreR.add(ham);
+      ham.add(mk(new T.CylinderGeometry(0.022, 0.025, 0.42, 7), M.wood, 0, -0.2, 0));
+      ham.add(mk(new T.BoxGeometry(0.13, 0.11, 0.24), M.steel, 0, -0.42, 0));
+      armR.rotation.x = 0.15; armR.rotation.z = 0.2; foreR.rotation.x = -0.5;
+      const armL = new T.Group(); armL.position.set(-0.28, 0.52, 0); torso.add(armL);
+      armL.add(mk(new T.SphereGeometry(0.12, 8, 6), skinM, 0, 0, 0));
+      armL.add(mk(new T.CylinderGeometry(0.085, 0.075, 0.32, 8), skinM, 0, -0.18, 0.02));
+      const foreL = new T.Group(); foreL.position.y = -0.34; armL.add(foreL);
+      foreL.add(mk(new T.CylinderGeometry(0.075, 0.065, 0.3, 8), skinM, 0, -0.14, 0));
+      foreL.add(mk(new T.CylinderGeometry(0.08, 0.075, 0.16, 8), M.leather, 0, -0.28, 0));
+      armL.rotation.x = -0.5; armL.rotation.z = -0.16; foreL.rotation.x = -0.9;
+      // 머리: 짧은 검은 머리 · 두꺼운 눈썹 · 이마에 걸친 황동 고글
+      const head = new T.Group(); head.position.y = 0.7; torso.add(head);
+      head.add(mk(new T.CylinderGeometry(0.1, 0.12, 0.14, 8), skinM, 0, -0.06, 0));
+      head.add(mk(new T.SphereGeometry(0.155, 12, 10), M.skin, 0, 0.06, 0));
+      const hair = mk(new T.SphereGeometry(0.162, 10, 8, 0, 6.283, 0, 1.45), mat({ color: 0x1f1712 }), 0, 0.09, -0.01); head.add(hair);
+      for (const s of [-1, 1]) {
+        head.add(mk(new T.SphereGeometry(0.018, 6, 5), M.dark, s * 0.055, 0.07, 0.142));
+        const lens = mk(new T.TorusGeometry(0.045, 0.013, 5, 12), M.brass, s * 0.055, 0.185, 0.115); lens.rotation.x = 0.5; head.add(lens);
+      }
+      head.add(mk(new T.BoxGeometry(0.2, 0.022, 0.03), M.leather, 0, 0.19, 0.02));
+      head.add(mk(new T.BoxGeometry(0.07, 0.028, 0.03), mat({ color: 0x2a1c12 }), 0, 0.135, 0.14));
+      // 왼 어깨에 두른 작업 수건
+      const rag = mk(new T.PlaneGeometry(0.26, 0.5, 2, 3), mat({ map: tex.cloth, color: 0xc8b48c, side: T.DoubleSide }), -0.2, 0.36, 0.16); rag.rotation.z = 0.2; rag.rotation.x = -0.2; torso.add(rag);
+      const blob = npcFinish(g, 1.76);
+      function animate(dt, t, st) {
+        const tap = Math.pow(Math.max(0, Math.sin(t * 1.4)), 8);
+        G0.position.y = Math.sin(t * 1.5) * 0.008;
+        torso.rotation.y = Math.sin(t * 0.5) * 0.06;
+        head.rotation.y = Math.sin(t * 0.45 + 0.6) * 0.2; head.rotation.x = 0.05 + Math.sin(t * 0.8) * 0.03;
+        armR.rotation.x = 0.15 - tap * 0.55; foreR.rotation.x = -0.5 - tap * 0.45;
+        armL.rotation.x = -0.5 + Math.sin(t * 1.1) * 0.04;
+      }
+      animate(0, 0, {});
+      return { kind: 'npc', id: 'muna', g, npcParts: { head, torso, armR, armL }, animate, height: 1.76, hitY: 1.15, markY: 2.32 };
+    }
+    if (kind === 'yasin') {
+      /* ── 기록관 야신: 남색 도포 · 원형 안경 · 두루마리 · 등에 멘 서책 가방 ── */
+      const g = new T.Group(), G0 = new T.Group(); g.add(G0);
+      const robe = mat({ map: tex.cloth, color: 0x33507a }), robeD = mat({ map: tex.cloth, color: 0x243a5c }), trim = mat({ map: tex.cloth, color: 0x3aa39c }), cream = mat({ map: tex.cloth, color: 0xe4d6b6 });
+      G0.add(mk(new T.CylinderGeometry(0.22, 0.42, 1.36, 12), robe, 0, 0.72, 0));
+      G0.add(mk(new T.CylinderGeometry(0.36, 0.43, 0.16, 12), trim, 0, 0.14, 0));
+      const belt = mk(new T.TorusGeometry(0.235, 0.03, 5, 16), cream, 0, 1.06, 0); belt.rotation.x = Math.PI / 2; G0.add(belt);
+      const sash = mk(new T.PlaneGeometry(0.16, 0.72, 2, 4), trim, 0.09, 0.68, 0.31); sash.rotation.x = -0.08; G0.add(sash);
+      const torso = new T.Group(); torso.position.y = 1.08; G0.add(torso);
+      torso.add(mk(new T.CylinderGeometry(0.19, 0.22, 0.46, 10), robeD, 0, 0.14, 0));
+      const collar = mk(new T.TorusGeometry(0.14, 0.035, 6, 14), cream, 0, 0.34, 0.02); collar.rotation.x = Math.PI / 2 - 0.2; torso.add(collar);
+      // 등에 멘 서책 가방 + 꽂힌 두루마리 3개
+      torso.add(mk(new T.BoxGeometry(0.34, 0.42, 0.16), M.leather, 0, 0.12, -0.26));
+      for (let i = 0; i < 3; i++) { const sc = mk(new T.CylinderGeometry(0.035, 0.035, 0.42, 7), i % 2 ? cream : mat({ map: tex.cloth, color: 0xc8a86a }), -0.1 + i * 0.1, 0.42, -0.28 + (i % 2) * 0.04); sc.rotation.z = (i - 1) * 0.22; torso.add(sc); }
+      // 왼팔: 두루마리를 펼쳐 든 자세
+      const armL = new T.Group(); armL.position.set(-0.22, 0.38, 0); torso.add(armL);
+      armL.add(mk(new T.CylinderGeometry(0.075, 0.09, 0.4, 8), robeD, 0, -0.18, 0.03));
+      armL.rotation.x = -1.05; armL.rotation.z = -0.25;
+      const scroll = new T.Group(); scroll.position.set(0, 0, 0.42); armL.add(scroll);
+      scroll.add(mk(new T.CylinderGeometry(0.03, 0.03, 0.3, 7), M.brass, -0.17, 0, 0)); scroll.add(mk(new T.CylinderGeometry(0.03, 0.03, 0.3, 7), M.brass, 0.17, 0, 0));
+      const paper = mk(new T.PlaneGeometry(0.34, 0.24, 4, 2), mat({ map: tex.cloth, color: 0xf0e2c2, side: T.DoubleSide }), 0, 0, 0); scroll.add(paper);
+      // 오른팔: 깃펜을 쥔 채 옆에 내린 자세
+      const armR = new T.Group(); armR.position.set(0.22, 0.38, 0); torso.add(armR);
+      armR.add(mk(new T.CylinderGeometry(0.075, 0.09, 0.4, 8), robeD, 0, -0.18, 0.03));
+      armR.add(mk(new T.SphereGeometry(0.055, 8, 6), M.skin, 0, -0.4, 0.05));
+      const quill = mk(new T.ConeGeometry(0.03, 0.34, 5), mat({ color: 0xf0ead8 }), 0, -0.52, 0.12); quill.rotation.x = 2.6; armR.add(quill);
+      armR.rotation.x = -0.25; armR.rotation.z = 0.14;
+      // 머리: 남색 터번 + 크림 띠 + 원형 안경 + 짧은 수염
+      const head = new T.Group(); head.position.y = 0.4; torso.add(head);
+      head.add(mk(new T.SphereGeometry(0.148, 12, 10), M.skin, 0, 0.03, 0));
+      const turban = mk(new T.SphereGeometry(0.175, 10, 8, 0, 6.283, 0, 1.5), robe, 0, 0.075, -0.01); turban.scale.y = 1.12; head.add(turban);
+      const band = mk(new T.TorusGeometry(0.165, 0.032, 6, 16), cream, 0, 0.075, 0); band.rotation.x = Math.PI / 2; head.add(band);
+      head.add(mk(new T.SphereGeometry(0.055, 8, 6), trim, 0.02, 0.24, 0));
+      for (const s of [-1, 1]) { const lens = mk(new T.TorusGeometry(0.042, 0.008, 5, 12), M.brass, s * 0.056, 0.03, 0.145); head.add(lens); head.add(mk(new T.SphereGeometry(0.014, 6, 5), M.dark, s * 0.056, 0.03, 0.142)); }
+      head.add(mk(new T.BoxGeometry(0.05, 0.01, 0.012), M.brass, 0, 0.035, 0.152));
+      const beard = mk(new T.ConeGeometry(0.075, 0.2, 8), mat({ color: 0x3a2e26 }), 0, -0.14, 0.07); beard.rotation.x = Math.PI; head.add(beard);
+      const blob = npcFinish(g, 1.72);
+      function animate(dt, t, st) {
+        G0.position.y = Math.sin(t * 1.35) * 0.006;
+        torso.rotation.x = 0.06 + Math.sin(t * 0.9) * 0.02;
+        head.rotation.x = 0.2 + Math.sin(t * 0.7) * 0.04; head.rotation.y = Math.sin(t * 0.4) * 0.12;
+        scroll.rotation.z = Math.sin(t * 1.2) * 0.05; scroll.position.y = 0.02 + Math.sin(t * 1.25) * 0.012;
+        armR.rotation.x = -0.25 + Math.sin(t * 2.1) * 0.07;
+      }
+      animate(0, 0, {});
+      return { kind: 'npc', id: 'yasin', g, npcParts: { head, torso, armL, armR, scroll }, animate, height: 1.72, hitY: 1.2, markY: 2.3 };
+    }
+    /* ── 장로 할림: 크림 도포 · 진홍 숄 · 긴 흰 수염 · 황동 고리 지팡이 ── */
+    const g = new T.Group(), G0 = new T.Group(); g.add(G0);
+    const robe = mat({ map: tex.cloth, color: 0xe2d2ae }), shawl = mat({ map: tex.cloth, color: 0x9a3522, side: T.DoubleSide }), trim = mat({ map: tex.cloth, color: 0x2f7d78 });
+    G0.add(mk(new T.CylinderGeometry(0.2, 0.4, 1.34, 12), robe, 0, 0.71, 0));
+    G0.add(mk(new T.CylinderGeometry(0.34, 0.41, 0.14, 12), trim, 0, 0.13, 0));
+    const shawlMesh = mk(new T.ConeGeometry(0.42, 0.6, 12, 1, true), shawl, 0, 1.24, 0); G0.add(shawlMesh);
+    const belt = mk(new T.TorusGeometry(0.22, 0.028, 5, 16), M.leather, 0, 1.0, 0); belt.rotation.x = Math.PI / 2; G0.add(belt);
+    const torso = new T.Group(); torso.position.y = 1.06; G0.add(torso);
+    torso.add(mk(new T.CylinderGeometry(0.18, 0.21, 0.44, 10), robe, 0, 0.12, 0));
+    // 지팡이 든 오른팔
+    const armR = new T.Group(); armR.position.set(0.22, 0.36, 0); torso.add(armR);
+    armR.add(mk(new T.CylinderGeometry(0.07, 0.085, 0.38, 8), robe, 0, -0.17, 0.04));
+    armR.add(mk(new T.SphereGeometry(0.055, 8, 6), M.skin, 0, -0.38, 0.08));
+    armR.rotation.x = -0.72; armR.rotation.z = 0.1;
+    const staff = new T.Group(); staff.position.set(0, -0.38, 0.09); armR.add(staff);
+    staff.add(mk(new T.CylinderGeometry(0.024, 0.03, 1.95, 7), M.wood, 0, -0.62, 0));
+    const ring = mk(new T.TorusGeometry(0.085, 0.02, 6, 14), M.brass, 0, 0.38, 0); staff.add(ring);
+    staff.add(mk(new T.OctahedronGeometry(0.05, 0), new T.MeshBasicMaterial({ color: 0xffd68a }), 0, 0.38, 0));
+    const sl = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xffc46a, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false })); sl.position.set(0, 0.38, 0); sl.scale.set(0.7, 0.7, 1); staff.add(sl); sl.castShadow = false;
+    // 왼팔: 허리 뒤로 단정히 모은 자세
+    const armL = new T.Group(); armL.position.set(-0.22, 0.36, 0); torso.add(armL);
+    armL.add(mk(new T.CylinderGeometry(0.07, 0.085, 0.38, 8), robe, 0, -0.17, 0.04));
+    armL.rotation.x = -0.3; armL.rotation.z = -0.24;
+    // 머리: 크림 두건 + 황동 띠 + 눈썹 + 긴 흰 수염
+    const head = new T.Group(); head.position.y = 0.38; torso.add(head);
+    head.add(mk(new T.SphereGeometry(0.148, 12, 10), M.skin, 0, 0.03, 0));
+    const wrap = mk(new T.SphereGeometry(0.172, 10, 8, 0, 6.283, 0, 1.55), creamM(tex), 0, 0.07, -0.01); wrap.scale.y = 1.1; head.add(wrap);
+    const wband = mk(new T.TorusGeometry(0.162, 0.022, 5, 16), M.brass, 0, 0.075, 0); wband.rotation.x = Math.PI / 2; head.add(wband);
+    head.add(mk(new T.SphereGeometry(0.05, 8, 6), creamM(tex), 0, 0.245, 0));
+    for (const s of [-1, 1]) {
+      head.add(mk(new T.BoxGeometry(0.07, 0.02, 0.02), mat({ color: 0xece6da }), s * 0.06, 0.085, 0.142));
+      head.add(mk(new T.SphereGeometry(0.016, 6, 5), M.dark, s * 0.058, 0.045, 0.145));
+    }
+    const beard = mk(new T.ConeGeometry(0.115, 0.46, 9), mat({ color: 0xeae4d8 }), 0, -0.25, 0.1); beard.rotation.x = Math.PI - 0.12; head.add(beard);
+    const stache = mk(new T.CylinderGeometry(0.05, 0.085, 0.11, 8), mat({ color: 0xeae4d8 }), 0, -0.07, 0.13); stache.rotation.x = 0.2; head.add(stache);
+    const blob = npcFinish(g, 1.7);
+    function animate(dt, t, st) {
+      G0.position.y = Math.sin(t * 1.25) * 0.006;
+      torso.rotation.x = 0.1 + Math.sin(t * 0.9) * 0.02;
+      head.rotation.y = Math.sin(t * 0.42) * 0.22; head.rotation.x = 0.03 + Math.sin(t * 0.75) * 0.03;
+      shawlMesh.rotation.y = Math.sin(t * 0.8) * 0.05;
+      staff.rotation.z = Math.sin(t * 0.9) * 0.015;
+      sl.material.opacity = 0.4 + Math.sin(t * 2.4) * 0.14;
+    }
+    animate(0, 0, {});
+    return { kind: 'npc', id: 'elder', g, npcParts: { head, torso, armR, armL }, animate, height: 1.7, hitY: 1.25, markY: 2.34 };
+  }
+  function creamM(tex) { return mat({ map: tex.cloth, color: 0xe8dcc0 }); }
+
+  global.KC = { HEROES, ORDER, buildHero, buildDrone, buildSoldier, buildElite, buildNpc };
 })(window);

@@ -497,6 +497,78 @@
     return { g, halo, light, mats: [m1, m2] };
   }
 
+  /* ───────── 대장간 화덕 · 모루 · 기록관의 서안 (v2.0) ───────── */
+  function buildForge() {
+    const g = new T.Group();
+    const stone = M({ map: tex.stoneDark, color: 0x8a7760 }), stone2 = M({ map: tex.stone, color: 0xa08a6a });
+    // 돌 화덕 몸체 + 굴뚝
+    g.add(mesh(new T.BoxGeometry(1.35, 0.95, 1.05), stone, 0, 0.47, 0));
+    g.add(mesh(new T.BoxGeometry(1.5, 0.16, 1.2), stone2, 0, 0.97, 0));
+    g.add(mesh(new T.BoxGeometry(0.52, 1.5, 0.46), stone, -0.32, 1.65, -0.22));
+    g.add(mesh(new T.BoxGeometry(0.64, 0.14, 0.58), stone2, -0.32, 2.44, -0.22));
+    // 아궁이 입 + 숯불 + 불꽃 스프라이트
+    const mouth = mesh(new T.BoxGeometry(0.62, 0.44, 0.06), M({ color: 0x1a0e08 }), 0.1, 0.42, 0.53); g.add(mouth);
+    const coal = mesh(new T.BoxGeometry(0.56, 0.16, 0.1), new T.MeshBasicMaterial({ color: 0xff6a1c }), 0.1, 0.28, 0.55); g.add(coal);
+    const flames = [];
+    for (let i = 0; i < 2; i++) {
+      const s = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: i ? 0xff8a28 : 0xffd060, transparent: true, opacity: 0.85 - i * 0.15, blending: T.AdditiveBlending, depthWrite: false }));
+      s.position.set(0.1 + (i - 0.5) * 0.12, 0.52 + i * 0.06, 0.6); s.scale.set(0.85 - i * 0.14, 1.05 - i * 0.14, 1); g.add(s); flames.push(s);
+    }
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xff9a3c, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false })); halo.position.set(0.1, 0.55, 0.5); halo.scale.set(2.4, 2.4, 1); g.add(halo);
+    const light = new T.PointLight(0xff8a3a, 1.5, 11, 2); light.position.set(0.1, 0.75, 0.75); g.add(light);
+    // 풀무(가죽 주머니 + 나무 손잡이)
+    const bel = new T.Group(); bel.position.set(-0.95, 0.55, 0.35); g.add(bel);
+    const bag = mesh(new T.SphereGeometry(0.26, 10, 8), M({ map: tex.cloth, color: 0x6a4526 }), 0, 0, 0); bag.scale.set(0.8, 0.62, 1.25); bel.add(bag);
+    const bput = mesh(new T.CylinderGeometry(0.03, 0.045, 0.9, 6), M({ map: tex.steel, color: 0x5a5650 }), 0.34, 0.1, 0.25); bput.rotation.z = 1.15; bput.rotation.y = -0.5; bel.add(bput);
+    bel.add(mesh(new T.CylinderGeometry(0.03, 0.035, 0.44, 6), M({ map: tex.wood, color: 0x8a6a44 }), 0, 0.26, -0.32));
+    bel.rotation.y = 0.35;
+    setShadow(g, true, true); flames.forEach((f) => { f.castShadow = false; }); halo.castShadow = false; light.castShadow = false;
+    return { g, flames, halo, light, coal };
+  }
+  function buildAnvil() {
+    const g = new T.Group();
+    const stump = M({ map: tex.wood, color: 0x6f5234 });
+    g.add(mesh(new T.CylinderGeometry(0.3, 0.34, 0.46, 10), stump, 0, 0.23, 0));
+    const iron = new T.MeshPhongMaterial({ map: tex.steel, color: 0x4c4a48, shininess: 40, specular: 0x8a8a8a });
+    g.add(mesh(new T.BoxGeometry(0.32, 0.12, 0.3), iron, 0, 0.52, 0));
+    g.add(mesh(new T.BoxGeometry(0.72, 0.16, 0.26), iron, 0, 0.66, 0));
+    const horn = mesh(new T.ConeGeometry(0.11, 0.36, 8), iron, 0.5, 0.66, 0); horn.rotation.z = -Math.PI / 2; g.add(horn);
+    g.add(mesh(new T.BoxGeometry(0.28, 0.1, 0.24), iron, 0, 0.79, 0));
+    // 담금질 물통
+    const tub = mesh(new T.CylinderGeometry(0.24, 0.2, 0.3, 10), M({ map: tex.wood, color: 0x5a4128 }), -0.62, 0.15, 0.2); g.add(tub);
+    const water = mesh(new T.CircleGeometry(0.2, 12), new T.MeshPhongMaterial({ color: 0x3f8f96, shininess: 90, specular: 0xbfeae6 }), -0.62, 0.285, 0.2); water.rotation.x = -Math.PI / 2; g.add(water);
+    // 무기 거치대 (완성된 칼 두 자루)
+    const rack = new T.Group(); rack.position.set(0.35, 0, -0.5); rack.rotation.y = 0.5; g.add(rack);
+    const wood = M({ map: tex.wood, color: 0x8a6a44 });
+    for (const sx of [-0.34, 0.34]) rack.add(mesh(new T.CylinderGeometry(0.03, 0.035, 1.05, 6), wood, sx, 0.52, 0));
+    rack.add(mesh(new T.CylinderGeometry(0.025, 0.025, 0.8, 6), wood, 0, 0.92, 0));
+    for (const sx of [-0.12, 0.14]) { const bl = mesh(new T.BoxGeometry(0.075, 0.72, 0.016), new T.MeshPhongMaterial({ color: 0xb8bcc2, shininess: 50, specular: 0x8090a0 }), sx, 0.62, 0.02); bl.rotation.z = sx * 0.5; rack.add(bl); rack.add(mesh(new T.BoxGeometry(0.16, 0.03, 0.04), M({ map: tex.brass, color: 0xd2a24e }), sx, 0.27, 0.02)); }
+    setShadow(g, true, true); water.castShadow = false;
+    return { g };
+  }
+  function buildStudy() {
+    const g = new T.Group();
+    const wood = M({ map: tex.wood, color: 0x8a6a44 });
+    // 낮은 서안 + 두루마리 · 먹물병 · 등롱
+    g.add(mesh(new T.BoxGeometry(1.15, 0.07, 0.58), wood, 0, 0.36, 0));
+    for (const sx of [-0.48, 0.48]) for (const sz of [-0.2, 0.2]) g.add(mesh(new T.BoxGeometry(0.07, 0.34, 0.07), wood, sx, 0.17, sz));
+    const paper = new T.MeshLambertMaterial({ map: tex.cloth, color: 0xf2e6c8, side: T.DoubleSide });
+    const open = mesh(new T.PlaneGeometry(0.62, 0.4, 3, 2), paper, -0.12, 0.405, 0.02); open.rotation.x = -Math.PI / 2; g.add(open);
+    for (let i = 0; i < 3; i++) { const sc = mesh(new T.CylinderGeometry(0.04, 0.04, 0.44, 7), i % 2 ? paper : M({ map: tex.cloth, color: 0xd8bc84 }), 0.36, 0.43, -0.14 + i * 0.12); sc.rotation.x = Math.PI / 2; g.add(sc); }
+    const ink = mesh(new T.CylinderGeometry(0.055, 0.065, 0.1, 8), M({ map: tex.obsidian, color: 0x2c2a2a }), -0.48, 0.45, -0.16); g.add(ink);
+    const lampG = new T.Group(); lampG.position.set(0.48, 0.4, -0.2); g.add(lampG);
+    lampG.add(mesh(new T.CylinderGeometry(0.02, 0.03, 0.34, 6), M({ map: tex.brass, color: 0xc79a4c }), 0, 0.17, 0));
+    lampG.add(mesh(new T.SphereGeometry(0.11, 8, 6), new T.MeshBasicMaterial({ color: 0xffd68a }), 0, 0.4, 0));
+    const ls = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xffc46a, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false })); ls.position.set(0, 0.4, 0); ls.scale.set(1.2, 1.2, 1); lampG.add(ls);
+    // 스크롤 꽂이 선반
+    const shelf = new T.Group(); shelf.position.set(-0.86, 0, -0.06); shelf.rotation.y = 0.25; g.add(shelf);
+    shelf.add(mesh(new T.BoxGeometry(0.5, 0.05, 0.34), wood, 0, 0.62, 0)); shelf.add(mesh(new T.BoxGeometry(0.5, 0.05, 0.34), wood, 0, 0.98, 0));
+    for (const sx of [-0.21, 0.21]) shelf.add(mesh(new T.BoxGeometry(0.05, 1.0, 0.05), wood, sx, 0.5, 0));
+    for (let i = 0; i < 4; i++) shelf.add(mesh(new T.CylinderGeometry(0.04, 0.04, 0.32, 7), i % 2 ? paper : M({ map: tex.cloth, color: 0xc8a86a }), -0.15 + i * 0.1, 0.85, 0));
+    setShadow(g, true, true); ls.castShadow = false;
+    return { g, lamp: lampG };
+  }
+
   /* ───────── 월드 조립 ───────── */
   function buildWorld(scene) {
     initTextures();
@@ -604,6 +676,58 @@
     updateList.push((dt, t) => { markG.position.y = 2.42 + Math.sin(t * 1.8) * 0.08; markD.rotation.y = t * 1.1; markRing.rotation.z = t * 0.8; markGlow.material.opacity = 0.42 + Math.sin(t * 2.4) * 0.14; });
     interact.push({ id: 'shop', kind: 'shop', x: 6.9, z: 4.6, r: 3.4, label: '행상인과 거래하기', data: merch });
     updateList.push((dt, t) => { merch.head.rotation.y = Math.sin(t * 0.7) * 0.22; merch.head.position.y = 1.62 + Math.sin(t * 1.9) * 0.012; merch.pendant.rotation.y = t * 1.2; });
+
+    /* ── v2.0 · 퀘스트 NPC 3인 + 새 천막/소품 ── */
+    const npcs = {};
+    function placeNpc(id, kind, x, z, ry, label) {
+      const obj = KC.buildNpc(kind);
+      const wy = h(x, z) - campY;
+      obj.g.position.set(x, wy, z); obj.g.rotation.y = ry; camp.add(obj.g);
+      colliders.push({ x, z, r: 0.5 }); CB(x, z, 0.45, wy + campY - 0.2, wy + campY + 2.1);
+      npcs[id] = { id, x, z, y: wy + campY, markY: obj.markY, obj };
+      updateList.push((dt, t) => obj.animate(dt, t, {}));
+      if (label) interact.push({ id: 'npc_' + id, kind: 'npc', npc: id, x, z, r: 3.1, label, data: obj });
+      return obj;
+    }
+    // 1) 장로 할림 — 모닥불 곁
+    placeNpc('elder', 'elder', -2.9, 0.9, 0.98, '장로 할림과 이야기하기');
+    {
+      const rug = mesh(new T.PlaneGeometry(2.9, 2.0, 6, 4), M({ map: tex.cloth, color: 0x8a3a2a, side: T.DoubleSide }), -2.6, 0.045, 1.3); rug.rotation.x = -Math.PI / 2; rug.rotation.z = 0.18; camp.add(rug);
+      const rug2 = mesh(new T.PlaneGeometry(2.0, 1.2, 4, 3), M({ map: tex.cloth, color: 0x2f6a66, side: T.DoubleSide }), -2.6, 0.055, 1.3); rug2.rotation.x = -Math.PI / 2; rug2.rotation.z = 0.18; camp.add(rug2);
+      const cush = mesh(new T.CylinderGeometry(0.36, 0.4, 0.16, 10), M({ map: tex.cloth, color: 0xc8a05a }), -3.45, 0.1, 1.9); camp.add(cush);
+      // 작은 황동 화로 등롱
+      const lampBase = mesh(new T.CylinderGeometry(0.1, 0.16, 0.5, 8), M({ map: tex.obsidian, color: 0x4a4038 }), -4.3, 0.25, -0.3); camp.add(lampBase);
+      const lampGlow = mesh(new T.SphereGeometry(0.11, 8, 6), new T.MeshBasicMaterial({ color: 0xffd27a }), -4.3, 0.58, -0.3); camp.add(lampGlow);
+      const lgs = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xffb44a, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false })); lgs.position.set(-4.3, 0.58, -0.3); lgs.scale.set(1.3, 1.3, 1); camp.add(lgs);
+      updateList.push((dt, t) => { lgs.material.opacity = 0.45 + Math.sin(t * 3.1) * 0.14; });
+      colliders.push({ x: -4.3, z: -0.3, r: 0.25 });
+    }
+    // 2) 대장장이 무나 — 화덕·모루 천막 (캠프 남서쪽)
+    const forgeTent = buildTent(0x4a3528, 0xd06a2a);
+    forgeTent.g.position.set(-10.2, h(-10.2, 9.6) - campY, 9.6); forgeTent.g.rotation.y = 2.2; camp.add(forgeTent.g); flags.push(forgeTent.flag);
+    colliders.push({ x: -10.2, z: 9.6, r: 2.6 });
+    { const gy = h(-10.2, 9.6); CB(-10.2, 9.6, 2.5, gy - 0.2, gy + 1.25); CB(-10.2, 9.6, 2.0, gy + 1.25, gy + 2.45); CB(-10.2, 9.6, 1.2, gy + 2.45, gy + 4.0); CB(-10.2, 9.6, 0.55, gy + 4.0, gy + 4.6); }
+    const forge = buildForge(); forge.g.position.set(-8.1, h(-8.1, 7.2) - campY, 7.2); forge.g.rotation.y = 2.25; camp.add(forge.g);
+    colliders.push({ x: -8.1, z: 7.2, r: 0.95 }); { const fy = h(-8.1, 7.2); CB(-8.1, 7.2, 0.9, fy - 0.2, fy + 1.1); CB(-8.4, 7.5, 0.4, fy + 1.1, fy + 2.5); }
+    updateList.push((dt, t) => {
+      for (let i = 0; i < forge.flames.length; i++) { const k = 1 + Math.sin(t * (7.5 + i * 2.1)) * 0.16; forge.flames[i].scale.set((0.85 - i * 0.14) * k, (1.05 - i * 0.14) * (0.9 + 0.2 * Math.sin(t * 8.4 + i)), 1); }
+      forge.light.intensity = 1.5 + Math.sin(t * 10.5) * 0.25; forge.halo.material.opacity = 0.42 + Math.sin(t * 4.6) * 0.08;
+      forge.coal.material.color.setHSL(0.045 + Math.sin(t * 4.4) * 0.01, 1, 0.45 + Math.sin(t * 12) * 0.06);
+    });
+    const anvil = buildAnvil(); anvil.g.position.set(-4.9, h(-4.9, 7.6) - campY, 7.6); anvil.g.rotation.y = -0.5; camp.add(anvil.g);
+    colliders.push({ x: -4.9, z: 7.6, r: 0.62 }); { const ay = h(-4.9, 7.6); CB(-4.9, 7.6, 0.55, ay - 0.2, ay + 1.1); }
+    placeNpc('muna', 'muna', -6.2, 7.8, 2.25, '대장장이 무나와 이야기하기');
+    // 3) 기록관 야신 — 오아시스 물가 천막 (캠프 동쪽)
+    const scribeTent = buildTent(0x2a4a6a, 0x3aa39c);
+    scribeTent.g.position.set(17.6, h(17.6, -1.4) - campY, -1.4); scribeTent.g.rotation.y = -2.55; camp.add(scribeTent.g); flags.push(scribeTent.flag);
+    colliders.push({ x: 17.6, z: -1.4, r: 2.6 });
+    { const gy = h(17.6, -1.4); CB(17.6, -1.4, 2.5, gy - 0.2, gy + 1.25); CB(17.6, -1.4, 2.0, gy + 1.25, gy + 2.45); CB(17.6, -1.4, 1.2, gy + 2.45, gy + 4.0); CB(17.6, -1.4, 0.55, gy + 4.0, gy + 4.6); }
+    const study = buildStudy(); study.g.position.set(15.4, h(15.4, -3.7) - campY, -3.7); study.g.rotation.y = -1.35; camp.add(study.g);
+    colliders.push({ x: 15.4, z: -3.7, r: 0.7 }); { const sy = h(15.4, -3.7); CB(15.4, -3.7, 0.62, sy - 0.2, sy + 1.15); }
+    placeNpc('yasin', 'yasin', 14.4, -2.2, -1.42, '기록관 야신과 이야기하기');
+    // 물가 돌계단 (기록관 자리 옆 작은 포구)
+    { const steps = new T.Group(); steps.position.set(13.2, h(13.2, -5.2) - campY, -5.2); steps.rotation.y = -0.75; camp.add(steps);
+      for (let i = 0; i < 3; i++) steps.add(mesh(new T.BoxGeometry(1.4 - i * 0.2, 0.16, 0.5), M({ map: tex.stoneLight, color: 0xcdb792 }), 0, 0.08 + i * 0.0, i * 0.46)); }
 
     /* ── 깃발 펄럭임 ── */
     updateList.push((dt, t) => { for (const f of flags) { f.rotation.y = Math.sin(t * 2.3 + f.id) * 0.35; f.rotation.z = Math.sin(t * 3.1) * 0.08; } });
@@ -803,7 +927,7 @@
       return { emit, update };
     })();
 
-    return { DUNE, SITES, WORLD_R, tex, sky, terrain, lights, camp, fire, merch, stall, flags, seals, crystals, steles, colliders, camBlockers, interact, storm, fx, update, setTime, ENV, cur, campY };
+    return { DUNE, SITES, WORLD_R, tex, sky, terrain, lights, camp, fire, merch, stall, flags, seals, crystals, steles, colliders, camBlockers, interact, storm, fx, update, setTime, ENV, cur, campY, npcs };
   }
 
   global.KW = { DUNE, SITES, WORLD_R, ENV, rawH: raw, buildWorld, tex, initTextures };

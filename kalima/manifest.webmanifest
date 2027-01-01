@@ -1,7 +1,7 @@
 {
   "name": "칼리마 — 두 태양 아래의 순례",
   "short_name": "칼리마",
-  "description": "광활한 3D 사구를 걷는 사막 오픈월드 RPG 1단계",
+  "description": "광활한 3D 사구를 걷는 사막 오픈월드 RPG — 판화 스토리와 퀘스트, 대장간, 스킬트리",
   "lang": "ko",
   "start_url": "./index.html",
   "scope": "./",

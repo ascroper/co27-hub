@@ -88,6 +88,15 @@
     // 이전 풀이 남아 있는 덱 정지
     switching = true; setTimeout(() => { switching = false; }, 80);
   }
+  function playStory(on, backPool) {
+    if (!unlocked) return;
+    if (on) {
+      if (current.pool === 'ruins' && current.idx === 0 && decks[active] && !decks[active].paused) return;
+      current.pool = 'ruins'; crossTo('ruins', 0); switching = true; setTimeout(() => { switching = false; }, 80);
+    } else if (backPool) {
+      current.pool = null; setPool(backPool);
+    }
+  }
   function startOst() {
     if (!unlocked) return;
     if (!current.pool) current.pool = 'dunes';
@@ -197,5 +206,5 @@
     };
   }
   initTracks();
-  global.KA = { POOLS, ALL, unlock, setPool, setSettings, sfx, setAmbience, state, toggleOstPause, startOst, startAmbience, _settings: settings };
+  global.KA = { POOLS, ALL, unlock, setPool, setSettings, sfx, setAmbience, state, toggleOstPause, startOst, startAmbience, playStory, _settings: settings };
 })(window);
