@@ -55,7 +55,7 @@
 
   function coverZ() { return Math.max(M.vpW / W, M.vpH / H); }
   function containZ() { return Math.min(M.vpW / W, M.vpH / H) * 0.985; }
-  function minZ() { return Math.min(containZ(), coverZ()) * 0.94; }
+  function minZ() { var portrait = M.vpW < M.vpH * 0.95; return portrait ? coverZ() * 1.05 : Math.min(containZ(), coverZ()) * 0.94; }
   function maxZ() { return Math.max(coverZ() * 2.3, 1.75); }
 
   /* ───────── 핀 ───────── */
@@ -271,7 +271,7 @@
   }
   /* 아주 낮은 가로 화면(844×390 등)에서는 덮기 영역의 위쪽 여유를 20px 더 준다:
      상단 바에 가리지 않고 북쪽 영토(화산의 심장·북관) 핀까지 화면에 들어오게 하려는 것. 지도 위 가장자리는 화면 밖이라 빈틈은 보이지 않는다. */
-  function ySlack() { return (M.vpW >= M.vpH * 0.95) ? 110 : 0; }
+  function ySlack() { return (M.vpW >= M.vpH * 0.95) ? 110 : 170; }
   function clampView() {
     var sw = W * M.view.z, sh = H * M.view.z, vr = visRect();
     var portrait = M.vpW < M.vpH * 0.95;
@@ -559,10 +559,12 @@
     var z, x, y;
     var vr = visRect();
     if (portrait) {
-      z = Math.min(coverZ(), Math.max(coverZ() * 0.5, M.vpW / 560));
-      z = Math.max(minZ(), Math.min(maxZ(), z));
-      x = (vr.x0 + vr.x1) / 2 - 960 * z;
-      y = vr.y0 + ((vr.y1 - vr.y0) - H * z) / 2;
+      // v2.1 — 세로 화면: 지도가 화면 밖까지 꽉 차고(아래쪽 빈 띠 없음), 북관·적관성 등 동부 화산 핀이 상단 바 아래로 온다
+      z = Math.max(minZ(), Math.min(maxZ(), coverZ() * 1.18));
+      var tbP = document.getElementById('topbar');
+      var thP = (tbP && getComputedStyle(tbP).display !== 'none') ? tbP.offsetHeight : 0;
+      x = (vr.x0 + vr.x1) / 2 - 985 * z;
+      y = (thP + 100) - 195 * z;
     } else {
       z = coverZ();
       x = (vr.x0 + vr.x1) / 2 - W * z / 2;

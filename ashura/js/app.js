@@ -189,7 +189,7 @@
   /* ───────── 연대기 (1.0 옛 기록) ───────── */
   function openLegacyChronicle(stateObj) {
     var list = stateObj.chronicle || [];
-    var html = '<p class="m-note">1.0 이야기 연대기의 옛 기록이다. 영토와 자원은 2.0 대전략에 이어진다.</p>';
+    var html = '<p class="m-note">1.0 이야기 연대기의 옛 기록이다. 영토와 자원은 지금의 대전략으로 이어진다.</p>';
     if (!list.length) html += '<div class="chron-empty">남은 기록이 없다.</div>';
     else html = html + list.slice().reverse().map(function (c) {
       return '<div class="chron-item"><div class="chron-head">' + esc(c.act || '') + ' · ' + esc(c.chapter || '') + ' — ' + esc(c.title || '') + '</div>' +
@@ -305,7 +305,7 @@
       '</div>';
     html += '<div class="set-sec"><div class="set-head">기록</div>' +
       '<div class="set-row"><div class="set-lab">연대기 내려받기<small>지금까지의 명령을 문서로 적어 둔다</small></div><button type="button" class="link-btn" id="setExport">내보내기</button></div>' +
-      '<div class="set-row"><div class="set-lab">기록 지우기<small>2.0 대전략 세이브와 연대기를 지운다</small></div><button type="button" class="link-btn" id="setReset" style="color:#8e2a1e">기록 지우기</button></div>' +
+      '<div class="set-row"><div class="set-lab">기록 지우기<small>대전략 세이브와 연대기를 지운다</small></div><button type="button" class="link-btn" id="setReset" style="color:#8e2a1e">기록 지우기</button></div>' +
       '</div>';
     openModal({ name: 'settings', title: '설정', body: html, onOpen: function () {
       $('setBgmOn').addEventListener('click', function () { AU.setBgmOn(!AU.state().settings.bgmOn); openSettings(); updateSoundButton(); });
@@ -320,7 +320,7 @@
       });
       $('setReset').addEventListener('click', function () {
         openConfirm({
-          title: '기록을 지울 것인가', text: '2.0 대전략의 세이브와 연대기가 모두 사라진다. 되돌릴 수 없다.', okLabel: '지운다', cancelLabel: '지우지 않는다', onOk: function () {
+          title: '기록을 지울 것인가', text: '대전략 세이브와 연대기가 모두 사라진다. 되돌릴 수 없다.', okLabel: '지운다', cancelLabel: '지우지 않는다', onOk: function () {
             clearSaveV2();
             if (window.AshuraStrategy) window.AshuraStrategy.stop();
             showToast('기록을 지웠다');

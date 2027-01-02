@@ -58,7 +58,9 @@
     alliance: '<circle cx="9" cy="12" r="5.2"/><circle cx="15" cy="12" r="5.2"/>',
     tower: '<path d="M9 20.6V9.4h6v11.2"/><path d="M7.4 9.4L12 4l4.6 5.4"/><path d="M10.4 12.8h3.2M10.4 16.2h3.2"/><path d="M6.4 20.6h11.2"/>',
     target: '<circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/>',
-    tent: '<path d="M3 20L12 5l9 15z"/><path d="M12 5v15M9.2 20l2.8-5 2.8 5"/><path d="M12 2.2v2.8"/>'
+    tent: '<path d="M3 20L12 5l9 15z"/><path d="M12 5v15M9.2 20l2.8-5 2.8 5"/><path d="M12 2.2v2.8"/>',
+    /* v2.1 */
+    plus: '<path d="M12 5.5v13M5.5 12h13"/>'
   };
 
   function ui(name, cls) {

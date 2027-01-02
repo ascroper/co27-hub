@@ -393,3 +393,262 @@ body.mode-ending .ending-card{max-height:calc(100% - 0px)}
 
 /* 모션 줄이기에서도 전장 표식의 깜빡임은 최소화 */
 body.reduced-motion .edge-base,body.reduced-motion .march-path{animation:none}
+
+/* ═══════════════════════════════════════════════════════════════════
+   v2.1 — 버튼 위계 개편
+   ① 주요 결정: 밀랍 인장·도장 (.stamp-btn / 밀랍 인장 턴 종료)
+   ② 보조·취소·건너뛰기: 꾸밈없는 밑줄 글월 (.link-btn / .stamp-btn--brass / .alt-btn)
+   ③ 이전·닫기: 놋쇠 테 원형 메달 (.nav-medal / .ost-cbtn / .modal-close / .pd-close)
+   ④ 선택·비율·건설: 밑줄 탭 (.quick-btn / .ost-tog) · 원형 메달 (.build-medal) · 꾸밈없는 글월 행 (.dip-btn)
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ② 보조 — 도장을 벗은 놋쇠 밑줄 글월 */
+.stamp-btn.stamp-btn--brass{background:none;color:#6a4a1c;clip-path:none;box-shadow:none;border-bottom:1.5px solid rgba(138,90,36,.6);
+  border-radius:0;padding:8px 2px;min-height:44px;letter-spacing:.05em}
+.stamp-btn.stamp-btn--brass:hover{filter:none;color:#8e2a1e;border-bottom-color:#8e2a1e}
+.alt-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 2px;background:none;border:0;
+  border-bottom:1px solid rgba(138,90,36,.55);color:#6a4a1c;font-family:var(--font-display);font-weight:700;font-size:14.5px;letter-spacing:.05em;cursor:pointer}
+.alt-btn:hover{color:#8e2a1e;border-color:#8e2a1e}
+.alt-btn .ic{width:17px;height:17px}
+
+/* ① 주요 인장 — 살짝 도드라진 촛농 도장 */
+.stamp-btn{background:linear-gradient(180deg,#b8402b 0%,#8e2a1e 52%,#671c13 100%);
+  box-shadow:0 4px 14px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,226,180,.42),inset 0 0 0 1px rgba(255,220,170,.3),inset 0 -3px 8px rgba(30,8,4,.45)}
+
+/* ① 턴 종료 — 밀랍 인장 원반 + 글월 */
+.turn-btn{display:flex;align-items:center;gap:10px;min-height:56px;padding:0;background:none;clip-path:none;box-shadow:none;color:#fbeed2}
+.turn-btn:hover{filter:none}
+.turn-btn:active{transform:none}
+.turn-ic{width:56px;height:56px;border-radius:50%;color:#fbeed2;
+  background:radial-gradient(circle at 35% 28%,#d0523a 0%,#9a2e20 48%,#5e1a12 100%);
+  box-shadow:0 4px 14px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,214,160,.5),inset 0 0 0 6px rgba(94,26,18,.55),inset 0 0 0 7px rgba(255,214,160,.22),inset 0 -6px 12px rgba(40,8,4,.5);
+  transition:transform .12s ease,filter .15s ease}
+.turn-btn:hover .turn-ic{filter:brightness(1.14)}
+.turn-btn:active .turn-ic{transform:translateY(1px) scale(.96)}
+.turn-ic .ic{width:25px;height:25px}
+.turn-txt b{font-size:17px;text-shadow:0 2px 6px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.7)}
+.turn-txt small{text-shadow:0 1px 4px rgba(0,0,0,.95);color:rgba(251,238,210,.88)}
+.turn-btn:disabled .turn-ic,.turn-btn.is-busy .turn-ic{filter:grayscale(.6) brightness(.75)}
+
+/* ③ 놋쇠 테두리 원형 메달 (이전·되돌아가기) */
+.nav-medal{width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;flex:0 0 auto;
+  border:1px solid rgba(138,90,36,.6);color:#f0d9a8;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,rgba(122,84,40,.92),rgba(34,22,14,.95) 72%);
+  box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 0 0 2px rgba(14,10,7,.55);transition:border-color .15s,color .15s,transform .1s}
+.nav-medal:hover{border-color:#ffe2a0;color:#fff0cf;filter:brightness(1.12)}
+.nav-medal:active{transform:translateY(1px)}
+.nav-medal .ic{width:19px;height:19px}
+/* 양피지 위의 닫기 메달도 같은 놋쇠 테를 두른다 */
+.modal-close,.pd-close{border:1px solid rgba(138,90,36,.55);color:#3b2f24;
+  background:radial-gradient(circle at 35% 28%,#f5e6c4,#d2b985 72%);box-shadow:0 1px 4px rgba(60,40,20,.28),inset 0 0 0 2px rgba(255,244,220,.5)}
+.modal-close:hover,.pd-close:hover{border-color:#8e2a1e;color:#7a1f14;background:radial-gradient(circle at 35% 28%,#f6d6c6,#d2a794 72%)}
+
+/* ③ 악장 조작 원반 — 놋쇠 테 + 재생 인장 */
+.ost-cbtn{border:1px solid rgba(138,90,36,.55);background:radial-gradient(circle at 35% 30%,#f5e6c4,#d2b985 72%);box-shadow:inset 0 0 0 2px rgba(255,244,220,.4)}
+.ost-cbtn:hover{background:radial-gradient(circle at 35% 30%,#f6d8c8,#d2a794 72%);color:#7a1f14}
+.ost-cbtn.on{background:radial-gradient(circle at 35% 30%,#f6d8c8,#d2a794 72%);border-color:#8e2a1e;color:#8e2a1e}
+.ost-cbtn--main{background:radial-gradient(circle at 35% 28%,#c0523a 0%,#8e2a1e 55%,#5e1a12 100%);color:#fbeed2;border-color:rgba(230,198,132,.65);
+  box-shadow:0 3px 10px rgba(0,0,0,.38),inset 0 0 0 2px rgba(255,220,170,.32)}
+.ost-cbtn--main:hover{background:radial-gradient(circle at 35% 28%,#c95a40 0%,#9a3324 55%,#6a1f15 100%);color:#fff3da}
+
+/* ④ 비율 선택 — 편집 밑줄 탭 (전력 / 반절 / 3할) */
+.mv-quick{display:flex;gap:2px;margin:2px 0 8px;border-bottom:1px solid var(--line-ink-soft)}
+.quick-btn{min-height:44px;min-width:54px;padding:6px 13px 8px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;border-radius:0;
+  background:none;clip-path:none;font-family:var(--font-display);font-weight:700;font-size:13.5px;letter-spacing:.09em;color:var(--ink-3);cursor:pointer;transition:color .15s,border-color .15s}
+.quick-btn:hover{color:var(--ink)}
+.quick-btn.is-on{color:#8e2a1e;border-bottom-color:#8e2a1e}
+
+/* ④ 외교 행동 — 꾸밈없는 글월 행 (상자 없음) */
+.dip-actions{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin-top:4px}
+.dip-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 0 4px;border:0;border-bottom:1px solid transparent;border-radius:0;
+  background:none;clip-path:none;font-size:13px;font-weight:700;color:var(--ink-2);letter-spacing:-.01em;cursor:pointer}
+.dip-btn .ic{width:16px;height:16px;color:#8a5a24}
+.dip-btn small{font-size:10.5px;font-weight:600;color:var(--ink-3);margin-left:1px}
+.dip-btn:hover:not(:disabled){color:#8e2a1e;border-bottom-color:rgba(142,42,30,.6)}
+.dip-btn:hover:not(:disabled) .ic{color:#8e2a1e}
+.dip-btn.is-ok{color:#1c1611;background:none;border-bottom-color:rgba(176,138,74,.9)}
+.dip-btn.is-ok .ic{color:#8e2a1e}
+.dip-btn.is-ok small{color:#5c4630}
+.dip-btn.is-ok:hover:not(:disabled){color:#8e2a1e;border-bottom-color:#8e2a1e}
+.dip-btn--war{color:#8e2a1e}
+.dip-btn--war:not(:disabled){border-bottom-color:rgba(142,42,30,.45)}
+.dip-btn--war:hover:not(:disabled){border-bottom-color:#8e2a1e}
+.dip-btn--envoy{margin-left:auto;color:var(--ink-2);text-decoration:underline;text-decoration-color:rgba(60,40,20,.4);text-underline-offset:3px;border-bottom:0}
+.dip-btn:disabled{opacity:.42;cursor:not-allowed}
+
+/* ④ 영토 건설 — 놋쇠 테 원형 메달 (+) */
+.build-medal{width:44px;height:44px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  color:#fbeed2;border:1px solid rgba(230,198,132,.55);
+  background:radial-gradient(circle at 35% 28%,#c0523a 0%,#8e2a1e 55%,#5e1a12 100%);
+  box-shadow:0 2px 6px rgba(0,0,0,.3),inset 0 0 0 2px rgba(255,220,170,.22);transition:filter .15s,transform .1s}
+.build-medal .ic{width:19px;height:19px}
+.build-medal:hover{filter:brightness(1.15)}
+.build-medal:active{transform:translateY(1px)}
+.build-medal.is-poor{filter:grayscale(.75) opacity(.45);cursor:not-allowed}
+
+/* 정보 조각 — 테두리 상자를 걷어내고 얇은 밑줄만 */
+.gar-chip,.inc-chip,.fchip,.en-stat{padding:2px 1px 3px;border:0;border-bottom:1px solid rgba(60,40,20,.2);background:none;border-radius:0}
+.gar-row,.inc-row,.force-prev,.dip-status{gap:3px 12px}
+.fchip--def{border-bottom-color:rgba(142,42,30,.4);background:none}
+.fchip--tot{margin-left:auto;border-bottom-color:rgba(138,90,36,.6);font-weight:700}
+.cost-chip{padding:1px 1px 2px;border:0;border-bottom:1px solid rgba(60,40,20,.25);background:none;font-size:10.5px}
+.cost-chip.is-lack{color:#a83425;border-bottom-color:rgba(168,52,37,.7);background:none;font-weight:700}
+.dip-st{padding:2px 1px;border:0;border-bottom:1px solid transparent;background:none;font-size:11px}
+.dip-st.is-ally{color:#1d5b41}
+.dip-st.is-war{color:#8e2a1e}
+.dip-st.is-dead{color:#6f665a}
+.dip-st.is-none{color:var(--ink-3);border-bottom-color:rgba(60,40,20,.3)}
+/* 공격 수정치 — 다이아 꼬리표 글월 */
+.mod-row{gap:2px 14px;margin-top:5px}
+.mod-chip{border:0;padding:2px 0 2px 11px;position:relative;font-size:11.5px;background:none !important}
+.mod-chip::before{content:'';position:absolute;left:1px;top:50%;width:4px;height:4px;transform:translateY(-50%) rotate(45deg);background:currentColor;opacity:.65}
+.mod--atk{color:#1d5b41}
+.mod--def{color:#8e2a1e}
+
+/* 승산 — 상자 대신 위아래 두 줄 */
+.wc-box{border:0;border-top:1px solid var(--line-ink);border-bottom:1px solid var(--line-ink);background:none;padding:8px 2px;margin:8px 0 2px}
+/* 사건 목록 — 행 사이 얇은 줄 */
+.ev-list{margin:4px 0 8px;padding:0;list-style:none;border-top:1px solid var(--line-ink-soft)}
+.ev-list li{padding:6px 0 6px 15px;border-bottom:1px solid var(--line-ink-soft);font-size:12.4px;line-height:1.55}
+.ev-list li:last-child{border-bottom:0}
+.ev-list li::before{top:13px}
+
+/* ④ 화산 전술 — 원형 메달 아이콘 · 다이아 꼬리표 요약 */
+.tac-ic{width:44px;height:44px;border-radius:50%;border:1px solid rgba(176,138,74,.6);color:#8e2a1e;
+  background:radial-gradient(circle at 35% 30%,rgba(245,232,202,.92),rgba(214,189,144,.55) 72%);box-shadow:inset 0 0 0 3px rgba(233,215,180,.55)}
+.tac-summary{gap:4px 16px;margin:0 0 6px}
+.tac-pill{display:inline-flex;align-items:center;gap:6px;border:0;padding:2px 0;background:none;font-size:12px;color:var(--ink-2)}
+.tac-pill::before{content:'';width:5px;height:5px;transform:rotate(45deg);background:var(--brass);flex:0 0 auto}
+
+/* ④ 악장 토글 — 밑줄 탭 */
+.ost-toggles{display:flex;flex-wrap:wrap;gap:0 18px;margin:2px 0 8px;border-bottom:1px solid var(--line-ink-soft)}
+.ost-tog{min-height:44px;padding:6px 0;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;
+  font-size:12.5px;font-weight:700;color:var(--ink-3);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.ost-tog .ic{width:16px;height:16px}
+.ost-tog.on{color:#8e2a1e;border-bottom-color:#8e2a1e;background:none}
+.ost-tog:hover{color:var(--ink)}
+.ost-tog.on:hover{color:#8e2a1e}
+
+/* 상단 바 자원·날씨 — 상자 대신 얇은 구분선 */
+.res{background:none;border:0;clip-path:none;border-left:1px solid rgba(214,177,110,.16);border-radius:0;padding:2px 7px}
+.res:first-child{border-left:0}
+.tb-weather{border:0;clip-path:none;background:none;padding:2px 4px}
+.tb-weather.is-ash{border-color:transparent;background:none;color:#ffc9a1;text-shadow:0 0 10px rgba(224,121,61,.65)}
+
+/* ═══════════ 전투 HUD ═══════════ */
+/* 장식 없는 작은 도구: 배속·철수 — 밑줄 글월 / 일시정지는 원형 메달 */
+.bt-tool{min-height:44px;min-width:44px;padding:4px 10px;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  border:0;border-bottom:1px solid rgba(214,177,110,.45);border-radius:0;background:none;clip-path:none;color:var(--cream);
+  font-size:12px;font-weight:700;cursor:pointer;text-shadow:0 1px 4px rgba(0,0,0,.85);transition:color .15s,border-color .15s}
+.bt-tool:hover{color:#ffe9b8;border-bottom-color:#ffe2a0}
+.bt-tool.is-on{background:none;color:#ffe9b8;border-bottom-color:#ffe2a0}
+.bt-tool--medal{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;border:1px solid rgba(214,177,110,.55);
+  background:radial-gradient(circle at 36% 30%,rgba(78,54,30,.86),rgba(18,13,10,.88) 72%);
+  box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 0 0 2px rgba(12,8,6,.5)}
+.bt-tool--medal:hover{background:radial-gradient(circle at 36% 30%,rgba(126,88,44,.92),rgba(30,20,13,.92) 72%);border-color:#ffe2a0}
+.bt-tool--medal.is-on{border-color:#ffe2a0;color:#ffe9b8;background:radial-gradient(circle at 36% 30%,rgba(150,104,48,.95),rgba(48,30,16,.95) 72%);
+  box-shadow:inset 0 0 0 2px rgba(255,226,160,.4),0 0 12px rgba(255,200,110,.4)}
+.bt-tool--retreat{color:#ffc2ae;border-bottom-color:rgba(224,121,61,.55)}
+.bt-tool--retreat:hover{color:#ffe0d2;border-bottom-color:#ff9a72}
+.bt-tool--retreat.is-armed{background:rgba(142,42,30,.82);border-bottom-color:#ff8a62;color:#fff;padding:4px 12px}
+
+/* 부대 선택 — 원형 부대 문장 메달 + 밑줄 (상자 없음) */
+.bt-card{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:58px;min-width:88px;padding:3px 8px 3px 2px;
+  border:0;border-bottom:1px solid rgba(214,177,110,.3);border-radius:0;background:rgba(14,10,8,.4);clip-path:none;color:var(--cream);text-align:left;cursor:pointer;
+  transition:border-color .15s,background .15s}
+.bt-card:hover{border-bottom-color:rgba(230,198,132,.75);background:rgba(40,28,16,.55)}
+.bt-card.is-selected{border-bottom:2px solid #ffe2a0;background:rgba(58,38,20,.68);box-shadow:none}
+.bc-ic{width:36px;height:36px;flex:0 0 auto;display:grid;place-items:center;border-radius:50%;
+  border:1px solid rgba(214,177,110,.55);background:radial-gradient(circle at 35% 30%,rgba(96,66,36,.9),rgba(30,20,13,.92) 72%);color:#f0c78c}
+.bt-card.is-selected .bc-ic{border-color:#ffe2a0;background:radial-gradient(circle at 35% 30%,#8e5a2a,#3a2414 72%);color:#fff0cf;box-shadow:0 0 10px rgba(255,200,110,.45)}
+.bc-ic .ic{width:19px;height:19px}
+
+/* 지휘관 전술 — 놋쇠 테 원형의 원반 */
+.bt-skill{border:1.5px solid rgba(214,177,110,.55);background:radial-gradient(circle at 35% 30%,#4a2c1c,#1d120d 72%);
+  box-shadow:inset 0 0 0 3px rgba(14,10,7,.55),0 2px 8px rgba(0,0,0,.45)}
+.bt-skill:hover{border-color:#ffd98a}
+.bt-skill.is-ready{border-color:#ffd98a}
+.bt-terr{border:0;clip-path:none;padding:2px 4px;background:none}
+
+/* ═══════════ 전장 소식 띠 (부대·체력 바 위를 지나지 않는 상단 전용 자리) ═══════════ */
+.bt-ribbon{position:absolute;left:50%;top:calc(50px + var(--st) + 6px);transform:translateX(-50%);z-index:4;
+  display:flex;flex-direction:column;align-items:center;gap:3px;width:min(94vw,660px);pointer-events:none}
+.bt-banner{position:static;transform:none;width:auto;max-width:100%;padding:5px 26px;opacity:0;transition:opacity .32s ease;
+  display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center;
+  background:linear-gradient(90deg,rgba(12,9,7,0),rgba(12,9,7,.88) 12%,rgba(12,9,7,.88) 88%,rgba(12,9,7,0));
+  border-top:1px solid rgba(214,177,110,.4);border-bottom:1px solid rgba(214,177,110,.4)}
+.bt-banner.show{opacity:1}
+.bt-banner b{display:inline;font-family:var(--font-display);font-weight:700;font-size:clamp(15px,2.35vmin,21px);letter-spacing:.08em;line-height:1.25;color:#f7ebd2;text-shadow:0 1px 4px rgba(0,0,0,.95)}
+.bt-banner small{display:inline;font-family:var(--font-ui);font-size:11px;font-weight:700;letter-spacing:.18em;color:#f0c78c;text-shadow:0 1px 3px #000}
+.bt-note{opacity:0;transition:opacity .3s ease;padding:3px 16px;font-family:var(--font-display);font-weight:700;font-size:clamp(12.5px,1.95vmin,15px);letter-spacing:.06em;line-height:1.3;
+  color:#ffe2a0;background:rgba(12,9,7,.82);border-bottom:1px solid rgba(214,177,110,.34);text-shadow:0 1px 3px rgba(0,0,0,.95);text-align:center}
+.bt-note.show{opacity:1}
+
+/* ═══════════ 좁은 가로 (844×390·812×375) ═══════════ */
+@media (max-height:480px){
+  .turn-btn{min-height:52px;padding:0;gap:8px}
+  .turn-ic{width:50px;height:50px}
+  .turn-ic .ic{width:22px;height:22px}
+  .turn-txt b{font-size:15px}
+  .bld-side{min-width:74px}
+  .bt-banner{padding:4px 20px}
+  .bt-banner b{font-size:15px}
+  .bt-card{min-height:50px;min-width:84px;padding:2px 6px 2px 2px;gap:6px}
+  .bc-ic{width:32px;height:32px}
+  .bt-tool{padding:3px 8px}
+  .bt-tool--medal{padding:0}
+  .quick-btn{min-height:44px;padding:4px 11px 7px}
+  .dip-actions{gap:0 14px}
+  .dip-btn{min-height:44px;padding:4px 0 3px}
+  .ev-art{display:none}
+}
+
+/* ═══════════ 좁은 세로 (390×844) ═══════════ */
+@media (max-aspect-ratio: 1/1) and (max-width: 700px){
+  .bt-tool--medal{padding:0}
+  .dip-btn--envoy{margin-left:0}
+  .res{border-left:1px solid rgba(214,177,110,.14);padding:2px 4px}
+  .res:first-child{border-left:0}
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   v2.1 마감 — 질감·표면·눌림 피드백 (양피지 결, 놋쇠 안쪽 테두리, 촛농 결)
+   ═══════════════════════════════════════════════════════════════════ */
+/* 양피지 낱장 안쪽에 얇은 먹 테와 은은한 그늘을 둘러 판화 같은 깊이를 준다 */
+.sheet>.sheet-in::after{content:'';position:absolute;inset:5px;pointer-events:none;z-index:5;
+  border:1px solid rgba(98,68,32,.2);box-shadow:inset 0 0 46px rgba(96,66,30,.13);
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+/* 상단 바 — 밋밋한 검은 띠 대신 결이 살아 있는 먹빛 판 */
+.topbar{background-image:var(--grain),linear-gradient(180deg,rgba(17,12,9,.97) 0%,rgba(18,13,9,.92) 100%);background-blend-mode:multiply,normal;
+  box-shadow:inset 0 -1px 0 rgba(214,177,110,.22)}
+/* 주요 인장·턴 인장에 촛농 결 */
+.stamp-btn{background-image:var(--grain),linear-gradient(180deg,#b8402b 0%,#8e2a1e 52%,#671c13 100%);background-blend-mode:multiply,normal}
+.stamp-btn:active{transform:translateY(1px)}
+.turn-ic{background-image:var(--grain),radial-gradient(circle at 35% 28%,#d0523a 0%,#9a2e20 48%,#5e1a12 100%);background-blend-mode:multiply,normal}
+/* 전투 HUD 위·아래 띠에 얇은 놋쇠 선 */
+.bt-top{box-shadow:inset 0 -1px 0 rgba(214,177,110,.18)}
+.bt-bottom{box-shadow:inset 0 1px 0 rgba(214,177,110,.16)}
+/* 누를 때 손맛 */
+.dip-btn:active:not(:disabled){transform:translateY(1px)}
+.quick-btn:active{transform:translateY(1px)}
+.bt-tool:active{transform:translateY(1px)}
+.ost-tog:active{transform:translateY(1px)}
+.nav-medal:active{transform:translateY(1px)}
+/* 지휘관 전술 원반에 놋쇠 테 두겹 */
+.bt-skill{background-image:var(--grain),radial-gradient(circle at 35% 30%,#4a2c1c,#1d120d 72%);background-blend-mode:multiply,normal}
+/* 모달 머리 — 제목 아래 가는 놋쇠 실 */
+.modal-head{background-image:linear-gradient(180deg,rgba(255,248,230,.35),rgba(255,248,230,0));box-shadow:0 1px 0 rgba(255,244,220,.5)}
+/* 결말 화면 스크롤 아래 끝 — 붉은 단추가 잘려 보이지 않게 아래를 살짝 흐리게 */
+.ending-body{background:linear-gradient(180deg,rgba(233,215,180,0) 0%,rgba(233,215,180,0) 88%,rgba(214,193,152,.5) 100%)}
+
+/* 전장 안내 띠 — 화면 아래 성문·부대를 가리지 않고 상단 소식 띠 아래에 붙는다 */
+.bt-hint{opacity:0;transition:opacity .25s ease;padding:3px 14px;max-width:100%;font-family:var(--font-ui);font-weight:600;font-size:11.5px;letter-spacing:.01em;line-height:1.35;
+  color:#efe3c8;background:rgba(12,9,7,.74);border-bottom:1px solid rgba(214,177,110,.22);text-shadow:0 1px 2px rgba(0,0,0,.9);text-align:center;word-break:keep-all}
+.bt-hint.show{opacity:1}
+@media (max-height:480px){
+  .bt-hint{font-size:11px;padding:2px 12px}
+  .bt-ribbon{gap:2px}
+}
+
+/* 로딩 화면에도 같은 먹빛 종이 결 */
+.loading{background-image:var(--grain),radial-gradient(85% 75% at 50% 42%,#2c1c12 0%,#140f0b 62%,#090605 100%);background-blend-mode:multiply,normal}

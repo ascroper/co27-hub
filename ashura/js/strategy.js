@@ -442,7 +442,7 @@
     btn.disabled = !!UI.busy;
     btn.classList.toggle('is-busy', !!UI.busy);
     var sub = $('turnSub');
-    if (sub) sub.textContent = UI.busy ? '적군이 움직이는 중' : '턴 ' + (S ? S.turn : 1);
+    if (sub) sub.textContent = UI.busy ? '적군이 움직이고 있다' : '턴 ' + (S ? S.turn : 1);
   }
 
   /* ════════════════════ 영토 낱장 ════════════════════ */
@@ -487,7 +487,7 @@
       if (mine) {
         if (maxed) side = '<span class="bld-done">' + ui('check') + '최고</span>';
         else if (coastalBlock) side = '<span class="bld-no">바닷가에만</span>';
-        else side = '<span class="bld-cost">' + costHtml(cost) + '</span><button type="button" class="bld-btn' + (afford ? '' : ' is-poor') + '" data-build="' + key + '"' + (afford ? '' : ' disabled') + '>' + (key === 'wall' && lv > 0 ? '올리기' : '짓기') + '</button>';
+        else side = '<span class="bld-cost">' + costHtml(cost) + '</span><button type="button" class="build-medal' + (afford ? '' : ' is-poor') + '" data-build="' + key + '" aria-label="' + B.name + (key === 'wall' && lv > 0 ? ' 올리기' : ' 짓기') + '" title="' + B.name + (key === 'wall' && lv > 0 ? ' 올리기' : ' 짓기') + '"' + (afford ? '' : ' disabled') + '>' + ui('plus') + '</button>';
       }
       html += '<div class="bld-row' + (lv ? ' is-built' : '') + '">' +
         '<span class="bld-ic">' + ui(B.icon) + '</span>' +
@@ -527,7 +527,7 @@
           ? '<p class="pd-hint">' + ui('target') + '<span>지도에서 <b>금빛 고리</b>가 켜진 이웃 영토를 누르면 병력을 옮기거나 공격한다.</span></p>'
           : (total(p.g) <= 0
             ? '<p class="pd-hint is-warn">' + ui('hourglass') + '<span>주둔 병력이 없어 움직일 수 없다. 턴이 지나면 증원된다.</span></p>'
-            : '<p class="pd-hint is-dim">' + ui('hourglass') + '<span>이 주둔군은 이번 턴에 이미 움직였다. 다음 턴에 다시 움직인다.</span></p>')) +
+            : '<p class="pd-hint is-dim">' + ui('hourglass') + '<span>이 주둔군은 이번 턴에 이미 한 몫을 했다. 다음 턴에 다시 움직인다.</span></p>')) +
         '<button type="button" class="link-btn pd-deselect" id="pdDeselect">선택 해제</button></div>';
     } else if (owner) {
       html += '<div class="pd-acts"><p class="pd-hint is-dim">' + ui('diplomacy') + '<span>' + esc((HOUSES[owner].ruler || '') + ' · ' + HOUSES[owner].title) + '</span></p></div>';
@@ -557,7 +557,7 @@
       if (portrait) {
         // 세로 화면: 아래 시트에 가리지 않는 위쪽 지도 영역으로 핀을 데려온다
         var top = $('topbar'); var th = (top && getComputedStyle(top).display !== 'none') ? top.offsetHeight : 0;
-        MP.pinToScreen(id, window.innerWidth * 0.5, th + 156);
+        MP.pinToScreen(id, window.innerWidth * 0.5, th + 205);
       } else {
         // 가로 화면: 왼쪽 낱장 바깥 빈 영역 가운데로 핀과 이웃이 들어오게
         MP.focusPin(id, { zoom: 1.0 });
@@ -586,7 +586,7 @@
     if (cost.obsidian) S.obsidian -= cost.obsidian;
     if (cost.intel) S.intel -= cost.intel;
     p.b[key] = lv + 1;
-    var msg = PIN[id].name + '에 ' + B.name + (key === 'wall' ? ' ' + (lv + 1) + '단' : ' 건설');
+    var msg = PIN[id].name + '에서 ' + B.name + (key === 'wall' ? ' ' + (lv + 1) + '단으로 올렸다' : josa(B.name, '을', '를') + ' 지었다');
     S.chronicle.push({ turn: S.turn, title: '건설', text: msg });
     AU.sfx(key === 'wall' ? 'seal' : key === 'forge' ? 'clash' : 'page');
     App.showToast(msg);
@@ -625,8 +625,8 @@
         '<span class="mv-arrow">' + ui('retreat') + '</span>' +
         '<div class="mv-side"><span class="mv-crest">' + crest('harzen') + '</span><div><b>' + PIN[toId].name + '</b><small>받는 곳 · ' + total(tp.g) + '명</small></div></div></div>';
       body += '<div class="mv-slider"><label for="mvRange">보낼 병력 <b>' + fracLabel(frac, max) + '</b></label>' +
-        '<input type="range" id="mvRange" min="10" max="100" step="10" value="' + Math.round(frac * 100) + '">' +
-        '<div class="mv-quick"><button type="button" class="quick-btn" data-f="0.5">반절</button><button type="button" class="quick-btn" data-f="1">전력</button></div></div>';
+        '<input type="range" id="mvRange" min="10" max="100" step="10" value="' + Math.round(frac * 100) + '" aria-label="보낼 병력 비율">' +
+        '<div class="mv-quick">' + quickTabs([['0.5', '반절'], ['1', '전력']], frac) + '</div></div>';
       body += '<div class="force-prev"><span class="fchip">' + ui('spear') + '창병 <b>' + send.spear + '</b></span><span class="fchip">' + ui('bow') + '궁수 <b>' + send.archer + '</b></span><span class="fchip">' + ui('armor') + '중갑 <b>' + send.heavy + '</b></span>' +
         '<span class="fchip fchip--tot">보냄 <b>' + total(send) + '</b>명</span></div>';
       body += '<div class="m-actions"><button type="button" class="stamp-btn" id="mvGo">' + ui('seal') + '이동한다</button>' +
@@ -647,6 +647,12 @@
     }
     render();
   }
+  function quickTabs(defs, frac) {
+    return defs.map(function (d) {
+      var on = Math.abs(frac - parseFloat(d[0])) < 0.001;
+      return '<button type="button" class="quick-btn' + (on ? ' is-on' : '') + '" data-f="' + d[0] + '" aria-pressed="' + on + '">' + d[1] + '</button>';
+    }).join('');
+  }
   function fracLabel(frac, max) {
     return Math.round(frac * 100) + '% (' + Math.max(1, Math.round(max * frac)) + '명)';
   }
@@ -661,7 +667,7 @@
     showMarch(fromId, toId, '#e6c684', { ms: 1200 });
     MP.pulsePin(toId);
     S.chronicle.push({ turn: S.turn, title: '이동', text: PIN[fromId].name + ' → ' + PIN[toId].name + ' ' + total(send) + '명' });
-    App.showToast(PIN[toId].name + '으로 ' + total(send) + '명을 보냈다');
+    App.showToast(PIN[toId].name + josa(PIN[toId].name, '으로', '로') + ' ' + total(send) + '명을 보냈다');
     deselect(); writeSave(); updateHud();
   }
 
@@ -687,7 +693,7 @@
       body += warn;
       body += '<div class="atk-sec"><div class="atk-sec-h">보낼 병력 <b>' + total(send) + '명</b> <small>/ ' + max + '명</small></div>' +
         '<input type="range" id="atkRange" min="10" max="100" step="10" value="' + Math.round(frac * 100) + '" aria-label="보낼 병력 비율">' +
-        '<div class="mv-quick"><button type="button" class="quick-btn" data-f="1">전력</button><button type="button" class="quick-btn" data-f="0.5">반절</button><button type="button" class="quick-btn" data-f="0.3">3할</button></div>' +
+        '<div class="mv-quick">' + quickTabs([['1', '전력'], ['0.5', '반절'], ['0.3', '3할']], frac) + '</div>' +
         '<div class="force-prev"><span class="fchip">' + ui('spear') + '창병 <b>' + send.spear + '</b></span><span class="fchip">' + ui('bow') + '궁수 <b>' + send.archer + '</b></span><span class="fchip">' + ui('armor') + '중갑 <b>' + send.heavy + '</b></span></div></div>';
       var dg = ['spear', 'archer', 'heavy'].map(function (t) {
         var v = tp.g[t] || 0;
@@ -777,13 +783,13 @@
     tp.g = ensureMin(survivors, 5);
     tp.acted = true;
     S.stats.conquered++; S.stats.battlesWon++;
-    var msg = PIN[fromId].name + '에서 ' + PIN[toId].name + ' 공격(' + (mode === 'manual' ? '직접 지휘' : '자동 전투') + ') → 함락, 잔존 ' + total(tp.g) + '명';
+    var msg = PIN[fromId].name + '에서 ' + PIN[toId].name + josa(PIN[toId].name, '을', '를') + ' 쳐들어가 손에 넣었다(' + (mode === 'manual' ? '직접 지휘' : '자동 전투') + '), ' + total(tp.g) + '명이 남았다';
     S.chronicle.push({ turn: S.turn, title: '함락', text: msg });
     MP.setPinOwner(toId, 'harzen');
     MP.pulsePin(toId); stampPin(toId);
     showMarch(fromId, toId, '#e0b45c', { ms: 1300, width: 4 });
     AU.sfx('horn');
-    App.showToast(PIN[toId].name + josa(PIN[toId].name, '이', '가') + ' 함락되었다 — 하르젠의 깃발이 꽂혔다', 2600);
+    App.showToast(PIN[toId].name + josa(PIN[toId].name, '을', '를') + ' 손에 넣었다 — 하르젠의 깃발이 꽂혔다', 2600);
     // 가문 멸망 확인
     if (prevOwner && !hasProvinces(prevOwner)) onHouseFallen(prevOwner, true);
     // 사건 카드
@@ -796,18 +802,18 @@
     fp.g = addForce(fp.g, survivors);
     if (defRem) tp.g = ensureMin(defRem, 1);
     S.stats.battlesLost++;
-    var msg = PIN[toId].name + ' 공격(' + (mode === 'manual' ? '직접 지휘' : '자동 전투') + ') → 격퇴, 귀환 ' + total(survivors) + '명';
+    var msg = PIN[toId].name + josa(PIN[toId].name, '을', '를') + ' 뚫지 못했다(' + (mode === 'manual' ? '직접 지휘' : '자동 전투') + '), ' + total(survivors) + '명이 돌아왔다';
     S.chronicle.push({ turn: S.turn, title: '격퇴', text: msg });
     AU.sfx('ember');
-    App.showToast(PIN[toId].name + josa(PIN[toId].name, '을', '를') + ' 함락하지 못했다 — ' + total(survivors) + '명이 돌아왔다', 2400);
+    App.showToast(PIN[toId].name + josa(PIN[toId].name, '을', '를') + ' 뚫지 못했다 — ' + total(survivors) + '명이 돌아왔다', 2400);
     writeSave(); updateHud(); refreshMarks();
     afterActionCheck();
   }
 
   function onHouseFallen(house, byPlayer) {
     S.flags['fallen_' + house] = true;
-    S.chronicle.push({ turn: S.turn, title: '멸망', text: hSub(house) + ' 지도에서 사라졌다' });
-    App.showToast(hSub(house) + ' 지도에서 사라졌다', 2600);
+    S.chronicle.push({ turn: S.turn, title: '멸망', text: houseName(house) + '의 깃발이 지도에서 사라졌다' });
+    App.showToast(houseName(house) + '의 깃발이 지도에서 사라졌다', 2600);
     if (!S.flags.firstFall) { S.flags.firstFall = true; queueEvent('firstFall', house); }
   }
 
@@ -832,7 +838,7 @@
       if (d.napUntil >= S.turn) st.push('<span class="dip-st">' + ui('scroll') + '불가침 · 턴 ' + d.napUntil + '까지</span>');
       if (d.payUntil >= S.turn) st.push('<span class="dip-st">' + ui('coin') + '조공 중 · 턴 ' + d.payUntil + '까지</span>');
       if (d.war) st.push('<span class="dip-st is-war">' + ui('sword') + '전쟁 중</span>');
-      if (!alive) st.push('<span class="dip-st is-dead">' + ui('lock') + '지도에서 사라짐</span>');
+      if (!alive) st.push('<span class="dip-st is-dead">' + ui('lock') + '깃발이 사라짐</span>');
       var w = Math.abs(rel) / 2, left = rel >= 0 ? 50 : 50 - w;
       html += '<div class="h-row dip-row' + (alive ? '' : ' is-dead') + '" data-house="' + h + '">' +
         '<span class="h-crest">' + crest(h) + '</span>' +
@@ -872,7 +878,7 @@
     adjustRel(h, 5);
     S.chronicle.push({ turn: S.turn, title: '동맹', text: hWith(h) + ' 동맹을 맺었다' });
     AU.sfx('seal');
-    UI.flash = hWith(h) + ' 동맹 — 턴마다 금화 +5, 서로를 공격하지 않는다';
+    UI.flash = hWith(h) + ' 동맹을 맺었다 — 턴마다 금화 +5, 서로는 치지 않는다';
     if (!S.flags.firstAlly) { S.flags.firstAlly = true; queueEvent('firstAlly', h); }
     writeSave(); updateHud();
     openDiplomacy();
@@ -902,7 +908,7 @@
   }
   function confirmWar(h) {
     App.openConfirm({
-      title: '선전포고 — ' + houseName(h), text: hTo(h) + ' 공식으로 전쟁을 선포한다. 동맹과 불가침은 깨지고, 호감은 적대까지 떨어진다. 대신 그 가문을 치는 공격에 명분이 붙어 +12%의 힘이 실린다.',
+      title: '선전포고 — ' + houseName(h), text: hTo(h) + ' 공식으로 선전포고한다. 동맹과 불가침은 깨지고, 호감은 적대까지 떨어진다. 대신 그 가문을 치는 공격에는 명분이 서서 +12%의 힘이 실린다.',
       okLabel: '선전포고한다', cancelLabel: '그만둔다', onOk: function () {
         var d = S.diplo[h]; d.war = true; d.ally = false; d.napUntil = 0; d.payUntil = 0;
         if (relOf(h) > -45) adjustRel(h, -45 - relOf(h));
@@ -929,7 +935,7 @@
       '<div class="stance"><div class="st-bar"><i class="st-fill' + (rel >= 0 ? ' pos' : '') + '" style="left:' + (rel >= 0 ? 50 : 50 + rel / 2).toFixed(1) + '%;width:' + (Math.abs(rel) / 2).toFixed(1) + '%"></i></div>' +
       '<span class="st-label">' + navLabel(rel) + '</span><span class="st-num">' + rel + '</span></div>' +
       '<div class="envoy-meta" style="margin-top:8px">' + esc(H.desc) + '</div>' +
-      '<div class="m-actions"><button type="button" class="link-btn" id="btnEnvoyBack">외교 낱장으로 돌아가기</button></div></div></div>';
+      '<div class="m-actions"><button type="button" class="nav-medal" id="btnEnvoyBack" aria-label="외교로 돌아간다">' + ui('retreat') + '</button></div></div></div>';
     App.openModal({ name: 'envoy', title: '사절의 말', body: html, onOpen: function () {
       $('btnEnvoyBack').addEventListener('click', function () { AU.sfx('page'); openDiplomacy(); });
     } });
@@ -939,14 +945,14 @@
   function openTactics() {
     if (!S || UI.busy) return;
     var damDone = !!S.flags.dam, ashOn = S.weather === 'ashwind';
-    var html = flashHtml() + '<p class="m-note">동부 화산의 지형을 무기로 바꾼다. 둑은 한 번 무너지면 다시 쌓이지 않고, 재바람은 이번 턴 적의 바다 건너기 공격을 약하게 만든다.</p>';
+    var html = flashHtml() + '<p class="m-note">동부 화산의 지형을 무기로 바꾼다. 둑은 한 번 무너지면 다시 쌓이지 않고, 재바람은 이번 턴 적이 바다를 건너올 때의 공격을 약하게 만든다.</p>';
     html += '<div class="tac-summary"><span class="tac-pill">' + (damDone ? '암석 둑 — 무너졌다' : '암석 둑 — 서 있다') + '</span>' +
       '<span class="tac-pill">' + (ashOn ? '재바람이 분다' : '맑은 하늘') + '</span>' +
       '<span class="tac-pill">용암 협곡 → 적관성 길 ' + (damDone ? '끊김' : '열림') + '</span></div>';
     html += '<div class="tac-card" data-tactic="dam"><span class="tac-ic">' + ui('dam') + '</span>' +
       '<div class="tac-main"><div class="tac-name">암석 둑 붕괴</div>' +
       '<div class="tac-desc">화산 위의 오래된 암석 둑을 무너뜨려 용암 협곡에서 적관성으로 가는 남쪽 진군로를 영구히 끊는다. 협곡에서 북관으로 도는 우회로는 남는다. 둑 아래 마을은 물에 잠긴다.</div>' +
-      '<div class="tac-cost">값 — 흑요석 2 · 되돌릴 수 없음</div></div>' +
+      '<div class="tac-cost">대가 — 흑요석 2 · 되돌릴 수 없다</div></div>' +
       '<div class="tac-side">' + (damDone
         ? '<span class="tac-state no">이미 무너졌다</span>'
         : (S.obsidian >= 2
@@ -954,8 +960,8 @@
           : '<span class="tac-state no">흑요석이 모자란다</span>')) + '</div></div>';
     html += '<div class="tac-card" data-tactic="ash"><span class="tac-ic">' + ui('wind') + '</span>' +
       '<div class="tac-main"><div class="tac-name">재바람 부르기</div>' +
-      '<div class="tac-desc">화산의 재를 하늘로 올려 이번 턴 내내 재바람을 몰고 온다. 적이 바다를 건너 공격하면 돛이 흔들려 −22%, 아군의 바다 공격은 상륙 불이익을 받지 않는다. (4턴마다 자연히 부는 재바람과 같은 효과)</div>' +
-      '<div class="tac-cost">값 — 첩보 2</div></div>' +
+      '<div class="tac-desc">화산의 재를 하늘로 올려 이번 턴 내내 재바람이 분다. 적이 바다를 건너오면 돛이 흔들려 −22%, 아군은 바다를 건너도 상륙 불이익을 받지 않는다. (4턴마다 자연히 부는 재바람과 같은 효과)</div>' +
+      '<div class="tac-cost">대가 — 첩보 2</div></div>' +
       '<div class="tac-side">' + (ashOn
         ? '<span class="tac-state no">이미 분다</span>'
         : (S.intel >= 2
@@ -1083,7 +1089,7 @@
     return {
       kicker: '되돌릴 수 없는 선택', title: '둑이 무너진 밤', art: 'karvas',
       paras: ['화산 위의 오래된 암석 둑이 부서지는 소리는 천둥보다 낮았다. 검은 물이 협곡으로 쏟아져 적관성으로 가는 남쪽 길을 통째로 삼켰고, 둑 아래 마을의 불빛도 함께 잦아들었다.',
-        '재바람이 부는 날이면 물 위로 식은 용암이 붉게 식어 가는 것이 보인다. 길은 끊겼다. 다시 이어지지는 않는다.'],
+        '재바람이 부는 날이면 물 위로 식어 가는 용암이 붉게 보인다. 길은 끊겼고, 다시 이어지지 않는다.'],
       bullets: [], btn: '긴 밤을 보낸다'
     };
   }
@@ -1229,7 +1235,7 @@
         '<div class="atk-side"><span class="atk-crest">' + crest(house) + '</span><div><b>' + esc(PIN[fromId].name) + '</b><small>' + esc(houseName(house)) + ' · 침공</small></div></div>' +
         '<span class="atk-vs">' + ui('swordCross') + '</span>' +
         '<div class="atk-side atk-side--def"><span class="atk-crest">' + crest('harzen') + '</span><div><b>' + esc(def.name) + '</b><small>하르젠 가 · 수비</small></div></div></div>';
-      html += '<p class="m-note">' + esc(houseName(house)) + '의 군대가 ' + esc(def.name) + josa(def.name, '으로', '로') + ' 진군한다. 성문을 지킬 것인가, 직접 칼을 잡을 것인가.</p>';
+      html += '<p class="m-note">' + esc(houseName(house)) + '의 군대가 ' + esc(def.name) + josa(def.name, '으로', '로') + ' 밀려온다. 성문을 지킬 것인가, 직접 칼을 잡을 것인가.</p>';
       var ag = ['spear', 'archer', 'heavy'].map(function (t) { var v = send[t] || 0; return '<span class="fchip fchip--def">' + ui(TYPE_ICON[t]) + TYPE_NAME[t] + ' <b>' + (reveal ? v : '약 ' + Math.max(10, Math.round(v / 10) * 10)) + '</b></span>'; }).join('');
       var dg = ['spear', 'archer', 'heavy'].map(function (t) { return '<span class="fchip">' + ui(TYPE_ICON[t]) + TYPE_NAME[t] + ' <b>' + (tp.g[t] || 0) + '</b></span>'; }).join('');
       html += '<div class="atk-sec"><div class="atk-sec-h">적 침공 병력 <b>' + (reveal ? total(send) + '명' : '약 ' + Math.round(total(send) / 10) * 10 + '명') + '</b></div><div class="force-prev">' + ag + '</div>' +
@@ -1268,8 +1274,8 @@
     showMarch(cand.fid, cand.tid, col, { ms: 1500 });
     MP.pulsePin(cand.tid);
     AU.sfx('march');
-    App.showToast(hSub(h) + ' ' + PIN[cand.tid].name + josa(PIN[cand.tid].name, '을', '를') + ' 공격했다', 1900);
-    S.chronicle.push({ turn: S.turn, title: '적군', text: hSub(h) + ' ' + PIN[cand.fid].name + '에서 ' + PIN[cand.tid].name + josa(PIN[cand.tid].name, '을', '를') + ' 공격했다' });
+    App.showToast(hSub(h) + ' ' + PIN[cand.tid].name + josa(PIN[cand.tid].name, '을', '를') + ' 쳐들어왔다', 1900);
+    S.chronicle.push({ turn: S.turn, title: '적군', text: hSub(h) + ' ' + PIN[cand.fid].name + '에서 ' + PIN[cand.tid].name + josa(PIN[cand.tid].name, '을', '를') + ' 쳐들어왔다' });
     await sleep(720);
 
     if (prevOwner === 'harzen') {
@@ -1294,7 +1300,7 @@
     if (outcome.atkWins) {
       tp.owner = h; tp.g = ensureMin(outcome.atkSurv, 5); tp.acted = true;
       S.stats.battlesLost++;
-      S.chronicle.push({ turn: S.turn, title: '수성 패배', text: PIN[toId].name + ' 수비(' + (mode === 'manual' ? '직접 지휘' : '자동 전투') + ') → 함락' });
+      S.chronicle.push({ turn: S.turn, title: '수성 패배', text: PIN[toId].name + ' 수비(' + (mode === 'manual' ? '직접 지휘' : '자동 전투') + ') 끝에 빼앗겼다' });
       MP.setPinOwner(toId, h); MP.pulsePin(toId);
       stampPin(toId);
       showMarch(fromId, toId, houseColor(h), { ms: 1200, width: 4 });
@@ -1446,9 +1452,9 @@
     App.setMode('game');
     MP.setCinematic(false);
     MP.setPinsLocked(false);
-    App.resetMapView();
     applyMapState();
     updateHud();
+    App.resetMapView();
     var dr = $('provDrawer'); if (dr) { dr.classList.add('hidden'); dr.innerHTML = ''; }
     UI.busy = false; UI.selected = null;
     App.requestMood('council');
