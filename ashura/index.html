@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#120e0b">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="아슈라 — 다섯 대륙, 한 줄기 재바람. 살아 있는 2.5D 전쟁 지도 위에서 펼치는 고대 판타지 대전략 이야기.">
+<title>아슈라 — 다섯 대륙, 한 줄기 재바람</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" as="style" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="mode-loading">
+
+<div id="app">
+
+  <!-- ── 2.5D 살아 있는 전쟁 지도 ── -->
+  <div id="mapViewport" class="map-viewport" aria-label="다섯 대륙의 전쟁 지도">
+    <div id="mapTilt" class="map-tilt">
+      <div id="mapWorld" class="map-world">
+        <img id="mapImg" class="map-img" src="assets/world-map.webp" alt="다섯 대륙 지도" draggable="false">
+        <canvas id="fxCanvas" width="1344" height="756" aria-hidden="true"></canvas>
+        <svg id="routeSvg" class="route-svg" viewBox="0 0 1344 756" aria-hidden="true"></svg>
+        <div id="pinLayer" class="pin-layer"></div>
+      </div>
+    </div>
+    <div id="ashOverlay" class="ash-overlay" aria-hidden="true"></div>
+    <div class="map-vignette" aria-hidden="true"></div>
+    <div id="mapCtl" class="map-ctl" aria-label="지도 조작">
+      <button type="button" class="ctl-btn" id="btnZoomIn" data-ic="zoomIn" aria-label="지도 확대"></button>
+      <button type="button" class="ctl-btn" id="btnZoomOut" data-ic="zoomOut" aria-label="지도 축소"></button>
+      <button type="button" class="ctl-btn" id="btnMapFit" data-ic="fit" aria-label="전체 지도 보기"></button>
+    </div>
+  </div>
+
+  <!-- ── 상단 바 ── -->
+  <header id="topbar" class="topbar">
+    <div class="tb-left">
+      <span class="tb-crest" id="tbCrest"></span>
+      <span class="tb-brand">아슈라</span>
+      <span class="tb-chapter" id="tbChapter"></span>
+    </div>
+    <div class="tb-res" id="tbRes"></div>
+    <div class="tb-right">
+      <span class="tb-weather" id="tbWeather"></span>
+      <span class="tb-saved" id="tbSaved" aria-live="polite">기록됨</span>
+      <button type="button" class="tb-btn" id="btnMusic" data-ic="music" aria-label="악장" title="악장"></button>
+      <button type="button" class="tb-btn" id="btnChronicle" data-ic="chronicle" aria-label="연대기" title="연대기"></button>
+      <button type="button" class="tb-btn" id="btnDiplomacy" data-ic="diplomacy" aria-label="외교" title="외교"></button>
+      <button type="button" class="tb-btn" id="btnTactics" data-ic="tactics" aria-label="전술" title="전술"></button>
+      <button type="button" class="tb-btn" id="btnSettings" data-ic="settings" aria-label="설정" title="설정"></button>
+    </div>
+  </header>
+
+  <!-- ── 이야기 패널 ── -->
+  <section id="narrative" class="narrative sheet" aria-live="polite">
+    <div class="sheet-in" id="narrInner"></div>
+  </section>
+
+  <!-- ── 표제 화면 ── -->
+  <div id="titleScreen" class="title-screen" aria-label="표제 화면">
+    <div class="title-scrim" aria-hidden="true"></div>
+    <div class="title-ui">
+      <div class="title-crest" id="titleCrest"></div>
+      <h1 class="title-logo" aria-label="아슈라">아슈라</h1>
+      <div class="title-rule" aria-hidden="true"></div>
+      <nav class="title-menu" id="titleMenu" aria-label="주 메뉴">
+        <button type="button" class="title-item" id="menuContinue" data-menu="continue">
+          <span class="ti-mark" aria-hidden="true"></span><span class="ti-label">이어하기</span><span class="ti-sub" id="menuContinueSub"></span>
+        </button>
+        <button type="button" class="title-item" id="menuNew" data-menu="new">
+          <span class="ti-mark" aria-hidden="true"></span><span class="ti-label">새 연대기</span>
+        </button>
+        <button type="button" class="title-item" id="menuMusic" data-menu="music">
+          <span class="ti-mark" aria-hidden="true"></span><span class="ti-label">악장</span>
+        </button>
+        <button type="button" class="title-item" id="menuRecord" data-menu="record">
+          <span class="ti-mark" aria-hidden="true"></span><span class="ti-label">연대기 기록</span>
+        </button>
+        <button type="button" class="title-item" id="menuSettings" data-menu="settings">
+          <span class="ti-mark" aria-hidden="true"></span><span class="ti-label">설정</span>
+        </button>
+      </nav>
+    </div>
+    <div class="title-mark" id="titleMark">1장 · 동부 화산</div>
+    <button type="button" class="title-sound" id="btnTitleSound" aria-label="소리 켜기/끄기"></button>
+  </div>
+
+  <!-- ── 로딩 ── -->
+  <div id="loading" class="loading" aria-label="불을 지피는 중">
+    <div class="ld-crest" id="ldCrest"></div>
+    <div class="ld-title">아슈라</div>
+    <div class="ld-tip" id="ldTip"></div>
+    <div class="ld-bar"><i id="ldBar"></i></div>
+  </div>
+
+  <!-- ── 결말 화면 ── -->
+  <div id="endingScreen" class="ending-screen hidden" aria-label="결말"></div>
+
+  <!-- ── 모달 ── -->
+  <div id="modalRoot" class="modal-root hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-veil" id="modalVeil"></div>
+    <div class="modal-sheet sheet">
+      <div class="sheet-in" id="modalInner">
+        <header class="modal-head">
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <button type="button" class="modal-close" id="modalClose" data-ic="close" aria-label="닫기"></button>
+        </header>
+        <div class="modal-body" id="modalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="js/icons.js"></script>
+<script src="js/story.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
