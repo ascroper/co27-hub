@@ -78,7 +78,7 @@
       M.pinEls[el.getAttribute('data-pin')] = el;
       el.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        if (M.moved) return;
+        if (M.moved || M.pinsLocked) return;
         M.onPin(el.getAttribute('data-pin'));
       });
     });
@@ -249,15 +249,63 @@
   }
 
   /* ───────── 위치·확대 ───────── */
+  /* .map-tilt가 inset:-5% + scale(1.045)로 한 겹 더 기울어져 있어서, 화면에 실제로 보이는 영역은
+     지도 좌표에서 [0..화면폭]이 아니라 왼쪽으로 2.85% 밀린 95.7% 폭이다.
+     이 보이는 영역을 기준으로 가장자리를 잡아야 어떤 화면 크기에서도 뒤쪽 배경 띠가 새지 않는다. */
+  var TILT_SCALE = 1.045, TILT_INSET = 0.05;
+  function visRect() {
+    var sw = M.vpW, sh = M.vpH, k = 1 / TILT_SCALE, padX = 12, padY = 10;
+    return {
+      x0: sw / 2 - (sw / 2) * k - TILT_INSET * sw - padX,
+      x1: sw / 2 + (sw / 2) * k - TILT_INSET * sw + padX,
+      y0: sh / 2 - (sh / 2) * k - TILT_INSET * sh - padY,
+      y1: sh / 2 + (sh / 2) * k - TILT_INSET * sh + padY
+    };
+  }
+  function edgeMargin(span, view) { return 0.03 * view + 16; }
+  function clampAxis(coord, span, r0, r1, view) {
+    var vr = r1 - r0;
+    if (span <= vr) return r0 + (vr - span) / 2;
+    var m = Math.min(edgeMargin(0, view), (span - vr) / 2);
+    return Math.min(r0 - m, Math.max(r1 - span + m, coord));
+  }
+  /* 아주 낮은 가로 화면(844×390 등)에서는 덮기 영역의 위쪽 여유를 20px 더 준다:
+     상단 바에 가리지 않고 북쪽 영토(화산의 심장·북관) 핀까지 화면에 들어오게 하려는 것. 지도 위 가장자리는 화면 밖이라 빈틈은 보이지 않는다. */
+  function ySlack() { return (M.vpW >= M.vpH * 0.95) ? 110 : 0; }
   function clampView() {
-    var sw = W * M.view.z, sh = H * M.view.z;
-    if (sw <= M.vpW) M.view.x = (M.vpW - sw) / 2;
-    else M.view.x = Math.min(0, Math.max(M.vpW - sw, M.view.x));
-    if (sh <= M.vpH) M.view.y = (M.vpH - sh) / 2;
-    else M.view.y = Math.min(0, Math.max(M.vpH - sh, M.view.y));
+    var sw = W * M.view.z, sh = H * M.view.z, vr = visRect();
+    var portrait = M.vpW < M.vpH * 0.95;
+    M.view.x = clampAxis(M.view.x, sw, vr.x0, vr.x1, M.vpW);
+    if (sh <= vr.y1 - vr.y0) {
+      // 세로 화면에서는 지도 띠가 화면보다 작을 수 있다 — 그때는 위아래로 자유롭게 밀 수 있게(띠가 화면 안에 머무는 선에서)
+      M.view.y = portrait ? Math.max(vr.y0, Math.min(vr.y1 - sh, M.view.y)) : vr.y0 + ((vr.y1 - vr.y0) - sh) / 2;
+    } else {
+      var my = Math.min(edgeMargin(H, M.vpH), (sh - (vr.y1 - vr.y0)) / 2);
+      M.view.y = Math.min(vr.y0 - my + ySlack(), Math.max(vr.y1 - sh + my, M.view.y));
+    }
+  }
+  /* 목표 지점도 같은 규칙으로 미리 다듬는다 — 닿을 수 없는 목표를 두면 카메라가 영원히 ‘움직이는 중’이 된다 */
+  function clampTarget(tv) {
+    var sw = W * tv.z, sh = H * tv.z, vr = visRect();
+    var portrait = M.vpW < M.vpH * 0.95;
+    var out = { x: clampAxis(tv.x, sw, vr.x0, vr.x1, M.vpW), y: tv.y, z: tv.z };
+    if (sh <= vr.y1 - vr.y0) out.y = portrait ? Math.max(vr.y0, Math.min(vr.y1 - sh, tv.y)) : vr.y0 + ((vr.y1 - vr.y0) - sh) / 2;
+    else {
+      var my = Math.min(edgeMargin(H, M.vpH), (sh - (vr.y1 - vr.y0)) / 2);
+      out.y = Math.min(vr.y0 - my + ySlack(), Math.max(vr.y1 - sh + my, tv.y));
+    }
+    return out;
   }
 
+  /* 핀을 화면의 (sx, sy) 쪽으로 데려온다 (확대는 그대로) */
+  function pinToScreen(id, sx, sy) {
+    var p = M.pins[id]; if (!p || M.cinematic) return;
+    M.target = clampTarget({ x: sx - p.x * M.view.z, y: sy - p.y * M.view.z, z: M.view.z });
+  }
+  function clearActive() { setActivePin(null); }
+
   function apply() {
+    if (M.vp && (M.vp.scrollLeft || M.vp.scrollTop)) { M.vp.scrollLeft = 0; M.vp.scrollTop = 0; }
     M.world.style.transform = 'translate3d(' + M.view.x.toFixed(2) + 'px,' + M.view.y.toFixed(2) + 'px,0) scale(' + M.view.z.toFixed(5) + ')';
     M.world.style.setProperty('--iz', (1 / M.view.z).toFixed(5));
   }
@@ -282,8 +330,8 @@
         x = c.cx - p.x * z; y = c.cy - p.y * z;
       }
     }
-    var tv = { x: x, y: y, z: z };
-    if (instant) { M.view.x = x; M.view.y = y; M.view.z = z; clampView(); apply(); M.target = null; }
+    var tv = clampTarget({ x: x, y: y, z: z });
+    if (instant) { M.view.x = tv.x; M.view.y = tv.y; M.view.z = tv.z; clampView(); apply(); M.target = null; }
     else { M.target = tv; }
   }
 
@@ -319,13 +367,23 @@
     clampView(); apply(); M.target = null;
   }
 
+  function cineCam(t) {
+    var cz = Math.max(coverZ() * 1.6, 1.3);
+    var cx = M.vpW * 0.62, cy = M.vpH * 0.5;
+    var px = 985 + Math.sin(t * 0.045) * 18;
+    var py = 300 + Math.cos(t * 0.035) * 10;
+    var vr = visRect();
+    var x = cx - px * cz, y = cy - py * cz;
+    x = clampAxis(x, W * cz, vr.x0, vr.x1, M.vpW);
+    y = clampAxis(y, H * cz, vr.y0, vr.y1, M.vpH);
+    return { z: cz, x: x, y: y };
+  }
+
   function setCinematic(on) {
     M.cinematic = !!on;
     if (on) {
-      var cz = Math.max(coverZ() * 1.44, 1.26);
-      var px = 1075, py = 258;
-      var cx = M.vpW * 0.62, cy = M.vpH * 0.5;
-      M.view.z = cz; M.view.x = cx - px * cz; M.view.y = cy - py * cz;
+      var c = cineCam(M.time);
+      M.view.z = c.z; M.view.x = c.x; M.view.y = c.y;
       clampView(); apply();
       M.target = null;
     } else { M.target = null; }
@@ -334,6 +392,8 @@
   /* ───────── 입력 ───────── */
   function bindInput() {
     var vp = M.vp;
+    // 핀에 초점이 가면 overflow:hidden 상자가 몰래 스크롤되어 지도가 밀린다 — 항상 0으로 되돌린다.
+    vp.addEventListener('scroll', function () { if (vp.scrollLeft || vp.scrollTop) { vp.scrollLeft = 0; vp.scrollTop = 0; } });
     vp.addEventListener('pointerdown', function (ev) {
       if (ev.target.closest && ev.target.closest('.pin, .map-ctl, .narrative, .topbar, .modal, .title-ui')) return;
       if (M.cinematic) return;
@@ -404,14 +464,13 @@
     var t = M.time;
 
     if (M.cinematic) {
-      // 표제 화면: 화산 대륙을 향한 느린 영화식 이동
-      var cz = Math.max(coverZ() * 1.44, 1.26) * (1 + Math.sin(t * 0.05) * 0.022);
-      var px = 1072 + Math.sin(t * 0.045) * 24;
-      var py = 262 + Math.cos(t * 0.035) * 10;
-      var cx = M.vpW * 0.62, cy = M.vpH * 0.5;
+      // 표제 화면: 화산 대륙을 향한 느린 영화식 이동 (어떤 화면 크기에서도 지도가 화면을 꽉 채운다)
+      var cam = cineCam(t);
+      var cz = cam.z * (1 + Math.sin(t * 0.05) * 0.018);
       M.view.z += (cz - M.view.z) * Math.min(1, dt * 2.2);
-      M.view.x += ((cx - px * M.view.z) - M.view.x) * Math.min(1, dt * 2.2);
-      M.view.y += ((cy - py * M.view.z) - M.view.y) * Math.min(1, dt * 2.2);
+      var kx = Math.min(1, dt * 2.2);
+      M.view.x += (cam.x - M.view.x) * kx;
+      M.view.y += (cam.y - M.view.y) * kx;
       clampView();
     } else if (M.target) {
       var k = Math.min(1, dt * 5.5);
@@ -457,6 +516,80 @@
     requestAnimationFrame(frame);
   }
 
+  /* ───────── v2.0 대전략 표식 ───────── */
+  function setPinOwner(id, owner) {
+    var el = M.pinEls[id]; var p = M.pins[id]; if (!el || !p) return;
+    p.owner = owner || null;
+    var crestEl = el.querySelector('.pin-crest');
+    if (crestEl) crestEl.innerHTML = ICONS.crest(owner || 'landmark');
+    el.classList.toggle('pin--landmark', !owner);
+    el.classList.toggle('pin--major', p.type === 'capital' || p.type === 'volcano');
+    var ownerName = owner && STORY.HOUSES[owner] ? STORY.HOUSES[owner].name : '어느 가문의 땅도 아님';
+    el.setAttribute('aria-label', p.name + ' — ' + p.region + ', ' + ownerName);
+  }
+  function setPinMarks(id, marks) {
+    var el = M.pinEls[id]; if (!el) return;
+    marks = marks || {};
+    el.classList.toggle('is-selected', !!marks.selected);
+    el.classList.remove('is-target-ally', 'is-target-enemy');
+    if (marks.target === 'ally') el.classList.add('is-target-ally');
+    if (marks.target === 'enemy') el.classList.add('is-target-enemy');
+    el.classList.toggle('is-acted', !!marks.acted);
+    el.classList.toggle('is-severed', !!marks.severed);
+  }
+  function clearPinMarks() {
+    Object.keys(M.pinEls).forEach(function (id) { setPinMarks(id, {}); });
+  }
+  function refreshPinLabels() {
+    Object.keys(M.pinEls).forEach(function (id) {
+      var p = M.pins[id], el = M.pinEls[id]; if (!p || !el) return;
+      var lbl = el.querySelector('.pin-label'); if (lbl) lbl.textContent = p.name;
+    });
+  }
+  function setPinLabel(id, text) {
+    var el = M.pinEls[id]; if (!el) return;
+    var lbl = el.querySelector('.pin-label'); if (lbl) lbl.textContent = text;
+  }
+  function lockPins(on) { M.pinsLocked = !!on; }
+
+  /* ───────── 대전략 기본 시야: 가로는 지도를 꽉 채우고, 세로는 동부 화산을 비춘다 ───────── */
+  function resetGameView(instant) {
+    if (M.cinematic) return;
+    var portrait = M.vpW < M.vpH * 0.95;
+    var z, x, y;
+    var vr = visRect();
+    if (portrait) {
+      z = Math.min(coverZ(), Math.max(coverZ() * 0.5, M.vpW / 560));
+      z = Math.max(minZ(), Math.min(maxZ(), z));
+      x = (vr.x0 + vr.x1) / 2 - 960 * z;
+      y = vr.y0 + ((vr.y1 - vr.y0) - H * z) / 2;
+    } else {
+      z = coverZ();
+      x = (vr.x0 + vr.x1) / 2 - W * z / 2;
+      y = (vr.y0 + vr.y1) / 2 - H * z / 2;
+      // 북쪽 핀(설원 초소·화산의 심장 등)이 상단 바 아래로 내려오도록 지도를 살짝 내린다 — 실제 화면 좌표를 재서 맞춘다.
+      var tb = document.getElementById('topbar');
+      var th = (tb && getComputedStyle(tb).display !== 'none') ? tb.offsetHeight : 0;
+      if (th > 0 && M.world) {
+        var probe = clampTarget({ x: x, y: y, z: z });
+        var prev = { x: M.view.x, y: M.view.y, z: M.view.z };
+        var minTop = function () { var t = 1e9; for (var id in M.pinEls) { var r = M.pinEls[id].getBoundingClientRect(); if (r.top < t) t = r.top; } return t; };
+        M.view.x = probe.x; M.view.y = probe.y; M.view.z = probe.z; apply();
+        var p0 = minTop(), w0 = M.world.getBoundingClientRect().top;
+        M.view.y = probe.y + 12; apply();
+        var p1 = minTop(), w1 = M.world.getBoundingClientRect().top;
+        var slopeP = (p1 - p0) / 12, slopeW = (w1 - w0) / 12, dy = 0;
+        if (p0 < th + 8 && slopeP > 0.01) dy = (th + 8 - p0) / slopeP;
+        if (slopeW > 0.01) { var maxDy = (th + 1 - w0) / slopeW; if (dy > maxDy) dy = maxDy; }
+        if (dy > 0) y = probe.y + dy;
+        M.view.x = prev.x; M.view.y = prev.y; M.view.z = prev.z; apply();
+      }
+    }
+    var tv = clampTarget({ x: x, y: y, z: z });
+    if (instant) { M.view.z = tv.z; M.view.x = tv.x; M.view.y = tv.y; apply(); M.target = null; }
+    else { M.target = tv; }
+  }
+
   /* ───────── 외부 제어 ───────── */
   function setWeather(ash) {
     M.ashOn = !!ash;
@@ -468,13 +601,18 @@
   function jumpPin(id, opts) { centerOn(id || 'all', true, opts && opts.zoom); setActivePin(id === 'all' ? null : id); }
 
   function snapshot() {
-    return { x: M.view.x, y: M.view.y, z: M.view.z, active: M.activePin, ash: M.ashOn, cinematic: M.cinematic, pins: Object.keys(M.pinEls).length, ready: M.ready, seaPts: M.seaPts.length };
+    return { x: M.view.x, y: M.view.y, z: M.view.z, active: M.activePin, ash: M.ashOn, cinematic: M.cinematic, pins: Object.keys(M.pinEls).length, ready: M.ready, seaPts: M.seaPts.length, moving: !!M.target };
   }
 
   window.AshuraMap = {
     init: init, resize: resize, focusPin: focusPin, pulsePin: pulsePin, setHotRoute: setHotRoute,
     zoomBy: zoomBy, setCinematic: setCinematic, setWeather: setWeather, setBattlePin: setBattlePin,
     setReduced: setReduced, jumpPin: jumpPin, zoomAround: function (f) { zoomBy(f, M.vpW / 2, M.vpH / 2); },
-    resetView: function () { centerOn(null, false); }, snapshot: snapshot, _M: M
+    resetView: function () { centerOn(null, false); }, resetGameView: resetGameView, snapshot: snapshot, _M: M,
+    setPinOwner: setPinOwner, setPinMarks: setPinMarks, clearPinMarks: clearPinMarks,
+    setPinLabel: setPinLabel, refreshPinLabels: refreshPinLabels, setPinsLocked: lockPins,
+    pinToScreen: pinToScreen, clearActive: clearActive,
+    worldEl: function () { return M.world; }, pinPos: function (id) { var p = M.pins[id]; return p ? { x: p.x, y: p.y } : null; },
+    viewportSize: function () { return { w: M.vpW, h: M.vpH, z: M.view.z }; }
   };
 })();

@@ -324,7 +324,59 @@
       noise({ type: 'lowpass', f0: 220, f1: 60, dur: 1.5, gain: 0.55, attack: 0.18 });
       tone({ type: 'sine', f0: 52, f1: 28, dur: 1.4, gain: 0.4, attack: 0.12, glide: 1.1 });
     },
-    tap: function () { tone({ type: 'sine', f0: 1150, f1: 900, dur: 0.035, gain: 0.07 }); }
+    tap: function () { tone({ type: 'sine', f0: 1150, f1: 900, dur: 0.035, gain: 0.07 }); },
+    /* ── v2.0 전투 효과음 ── */
+    march: function () {
+      noise({ type: 'lowpass', f0: 340, f1: 180, dur: 0.18, gain: 0.32, attack: 0.02 });
+      tone({ type: 'sine', f0: 96, f1: 58, dur: 0.22, gain: 0.3, glide: 0.15 });
+      noise({ type: 'lowpass', f0: 300, f1: 160, dur: 0.18, gain: 0.26, attack: 0.02, delay: 0.2 });
+      tone({ type: 'sine', f0: 90, f1: 54, dur: 0.22, gain: 0.26, glide: 0.15, delay: 0.2 });
+    },
+    hornLong: function () {
+      tone({ type: 'sawtooth', f0: 82, f1: 88, dur: 1.9, gain: 0.2, attack: 0.4, lp: 680 });
+      tone({ type: 'sawtooth', f0: 123, f1: 130, dur: 1.7, gain: 0.14, attack: 0.45, lp: 820, delay: 0.06 });
+      tone({ type: 'triangle', f0: 164, dur: 1.4, gain: 0.07, attack: 0.5, delay: 0.12 });
+      noise({ type: 'bandpass', f0: 420, f1: 260, q: 0.8, dur: 1.3, gain: 0.1, attack: 0.35 });
+    },
+    twang: function () {
+      tone({ type: 'triangle', f0: 520, f1: 240, dur: 0.09, gain: 0.12 });
+      noise({ type: 'bandpass', f0: 2400, f1: 1300, q: 2.2, dur: 0.07, gain: 0.1, attack: 0.004 });
+    },
+    spearHit: function () {
+      noise({ type: 'bandpass', f0: 1500, q: 1.6, dur: 0.06, gain: 0.16, attack: 0.003 });
+      tone({ type: 'square', f0: 210, f1: 120, dur: 0.07, gain: 0.07 });
+    },
+    meteor: function () {
+      noise({ type: 'lowpass', f0: 700, f1: 90, dur: 0.9, gain: 0.6, attack: 0.05 });
+      tone({ type: 'sine', f0: 74, f1: 26, dur: 1.0, gain: 0.5, glide: 0.7, attack: 0.03 });
+      noise({ type: 'highpass', f0: 1900, f1: 700, dur: 0.5, gain: 0.24, attack: 0.01, delay: 0.02 });
+    },
+    volley: function () {
+      for (var i = 0; i < 5; i++) {
+        noise({ type: 'bandpass', f0: 2600 - i * 240, f1: 900, q: 1.4, dur: 0.2, gain: 0.14, attack: 0.03, delay: i * 0.07 });
+        tone({ type: 'triangle', f0: 700 - i * 60, f1: 300, dur: 0.08, gain: 0.05, delay: i * 0.09 });
+      }
+    },
+    gust: function () {
+      noise({ type: 'bandpass', f0: 420, f1: 1500, q: 0.6, dur: 1.3, gain: 0.25, attack: 0.3 });
+      noise({ type: 'highpass', f0: 1800, f1: 3200, dur: 1.1, gain: 0.08, attack: 0.4, delay: 0.15 });
+      tone({ type: 'sine', f0: 180, f1: 300, dur: 0.8, gain: 0.05, attack: 0.2 });
+    },
+    gateHit: function () {
+      noise({ type: 'lowpass', f0: 260, f1: 90, dur: 0.25, gain: 0.42, attack: 0.006 });
+      tone({ type: 'sine', f0: 88, f1: 44, dur: 0.26, gain: 0.34, glide: 0.2 });
+    },
+    victory: function () {
+      tone({ type: 'sawtooth', f0: 131, dur: 0.9, gain: 0.13, attack: 0.08, lp: 900 });
+      tone({ type: 'sawtooth', f0: 196, dur: 0.9, gain: 0.1, attack: 0.1, lp: 1100, delay: 0.12 });
+      tone({ type: 'sawtooth', f0: 262, dur: 1.2, gain: 0.11, attack: 0.12, lp: 1400, delay: 0.26 });
+      tone({ type: 'triangle', f0: 392, dur: 1.3, gain: 0.06, attack: 0.16, delay: 0.4 });
+    },
+    defeat: function () {
+      tone({ type: 'sawtooth', f0: 147, f1: 98, dur: 1.2, gain: 0.12, attack: 0.1, lp: 700 });
+      tone({ type: 'sawtooth', f0: 98, f1: 62, dur: 1.5, gain: 0.13, attack: 0.14, lp: 500, delay: 0.25 });
+      noise({ type: 'lowpass', f0: 300, f1: 80, dur: 1.2, gain: 0.2, attack: 0.2, delay: 0.1 });
+    }
   };
 
   function sfx(name) {
