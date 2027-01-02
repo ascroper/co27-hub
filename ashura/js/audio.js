@@ -15,7 +15,7 @@
     ctx: null, noiseBuf: null,
     elA: null, elB: null, active: null, curId: null,
     moodGroup: 'chronicle', queue: [], qIndex: 0, history: {}, lastByGroup: {},
-    fading: null, listeners: [], unlocked: false, manual: false,
+    fading: null, listeners: [], unlocked: false, manual: false, _battleRestore: null,
     XFADE: 2000
   };
 
@@ -187,6 +187,26 @@
 
   function setMood(mood, opts) {
     var group = MOOD_GROUP[mood] || 'council';
+    // 전투 악장은 사용자가 악장에서 곡을 직접 고른 뒤에도 반드시 끼어든다 — 전투가 끝나면 듣던 곡으로 돌아간다.
+    if (mood === 'battle') {
+      if (A._battleRestore == null && (!A.settings.followMood || A.manual)) {
+        A._battleRestore = { id: A.curId };
+      }
+      if (A.curId && trackById(A.curId) && trackById(A.curId).group === group && A.active && !A.active.paused) { A.moodGroup = group; return; }
+      startGroup(group, opts);
+      return;
+    }
+    if (A._battleRestore) {
+      var br = A._battleRestore; A._battleRestore = null;
+      var bt = br.id ? trackById(br.id) : null;
+      if (bt) {
+        A.moodGroup = bt.group;
+        A.queue = buildQueue(bt.group, bt.id);
+        A.qIndex = 0;
+        playTrack(bt.id);
+        return;
+      }
+    }
     if (!A.settings.followMood) return;
     if (A.manual) { A.manual = false; }
     if (A.curId && trackById(A.curId) && trackById(A.curId).group === group && A.active && !A.active.paused) { A.moodGroup = group; return; }
@@ -196,6 +216,7 @@
   /* ───── 사용자가 직접 고른 곡 ───── */
   function pick(id) {
     var tr = trackById(id); if (!tr) return;
+    A._battleRestore = null;
     A.settings.followMood = false; saveSettings();
     A.manual = true;
     A.moodGroup = tr.group;
@@ -235,7 +256,7 @@
   function setLoop(v) { A.settings.loop = !!v; saveSettings(); emit(); }
   function setFollowMood(v) {
     A.settings.followMood = !!v; saveSettings();
-    if (A.settings.followMood) { A.manual = false; }
+    if (A.settings.followMood) { A.manual = false; A._battleRestore = null; }
     emit();
   }
 
